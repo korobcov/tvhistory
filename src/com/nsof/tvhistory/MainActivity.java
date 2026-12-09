@@ -84,10 +84,14 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(48), dp(24), dp(48), dp(36));
+        root.setClipChildren(false);       // a focused card grows, the frame must not be cut
+        root.setClipToPadding(false);
 
         scroller = new ScrollView(this);
         scroller.setBackgroundColor(0xFF0E0E10);
         scroller.setFocusable(false);
+        scroller.setClipChildren(false);
+        scroller.setClipToPadding(false);
         scroller.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         setContentView(scroller);
@@ -373,6 +377,8 @@ public class MainActivity extends Activity {
 
         LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
+        block.setClipChildren(false);
+        block.setClipToPadding(false);
         if (active) {
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(0xFF1D2B2A);
@@ -448,8 +454,13 @@ public class MainActivity extends Activity {
         } else {
             HorizontalScrollView scroll = new HorizontalScrollView(this);
             scroll.setHorizontalScrollBarEnabled(false);
+            scroll.setClipChildren(false);
+            scroll.setClipToPadding(false);
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setClipChildren(false);
+            line.setClipToPadding(false);
+            line.setPadding(0, dp(4), 0, dp(4));
             List<View> cardsOfShelf = new ArrayList<>();
             shelfCards.put(shelf.id, cardsOfShelf);
 

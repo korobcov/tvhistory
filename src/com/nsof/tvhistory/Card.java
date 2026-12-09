@@ -23,6 +23,7 @@ final class Card extends LinearLayout {
 
     private final ImageView poster;
     private final int widthPx;
+    private View ring;
 
     Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs) {
         super(ctx);
@@ -43,6 +44,17 @@ final class Card extends LinearLayout {
         frame.setCornerRadius(dp(10));
         art.setBackground(frame);
 
+        final View ring = new View(ctx);
+        GradientDrawable ringShape = new GradientDrawable();
+        ringShape.setColor(0x00000000);
+        ringShape.setCornerRadius(dp(10));
+        ringShape.setStroke(dp(2), 0xFF7FD8C9);
+        ring.setBackground(ringShape);
+        ring.setLayoutParams(new FrameLayout.LayoutParams(widthPx, artH));
+        ring.setVisibility(View.GONE);
+        ring.setClickable(false);
+        ring.setFocusable(false);
+
         ImageView blurBack = new ImageView(ctx);
         blurBack.setScaleType(ImageView.ScaleType.CENTER_CROP);
         blurBack.setAlpha(0.55f);
@@ -54,6 +66,8 @@ final class Card extends LinearLayout {
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setLayoutParams(new FrameLayout.LayoutParams(widthPx, artH));
         art.addView(poster);
+        art.addView(ring);
+        this.ring = ring;
         ImageLoader.loadCard(ctx, item.poster, poster, blurBack);
 
         if (item.progress() > 0f && item.progress() < 1f) {
@@ -148,14 +162,10 @@ final class Card extends LinearLayout {
         });
         setOnFocusChangeListener(new OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
-                GradientDrawable ring = new GradientDrawable();
-                ring.setColor(focused ? 0xFF2E2E34 : 0x00000000);
-                ring.setCornerRadius(dp(12));
-                ring.setStroke(dp(2), focused ? 0xFFE8E8EA : 0x00000000);
-                setBackground(ring);
+                if (ring != null) ring.setVisibility(focused ? View.VISIBLE : View.GONE);
                 setElevation(focused ? dp(6) : 0);
                 // 10-foot UI: the focused card must be obvious from across the room.
-                animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f)
+                animate().scaleX(focused ? 1.04f : 1f).scaleY(focused ? 1.04f : 1f)
                         .setDuration(110).start();
             }
         });

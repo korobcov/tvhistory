@@ -56,6 +56,7 @@ public class DetailActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setPadding(dp(48), dp(32), dp(48), dp(36));
+        root.setClipChildren(false);      // a focused button grows: its frame must not be cut
 
         // The picture alone decides the box: adjustViewBounds makes the view take the poster's own
         // aspect ratio, so a horizontal still gets no bands above and below it.
@@ -78,6 +79,8 @@ public class DetailActivity extends Activity {
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         right.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        right.setClipChildren(false);
+        right.setClipToPadding(false);
 
         TextView name = new TextView(this);
         name.setText(title == null ? "" : title);
@@ -103,7 +106,8 @@ public class DetailActivity extends Activity {
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setPadding(0, dp(18), 0, 0);
+        buttons.setPadding(0, dp(18), 0, dp(8));
+        buttons.setClipChildren(false);
 
         View open = makeButton(appName == null ? "Перейти в приложение" : "Перейти в " + appName, true);
         open.setOnClickListener(new View.OnClickListener() {
