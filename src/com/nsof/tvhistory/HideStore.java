@@ -18,10 +18,15 @@ final class HideStore {
         prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** A stable id for a row: its intent when it has one, otherwise the title and its app. */
+    /**
+     * A stable id for a row: title plus app. The provider's intent is not usable here — services
+     * rewrite it (episode ids, timestamps), and a hidden row came back after such a refresh.
+     */
     static String keyOf(Card.Item item) {
-        if (item.intentUri != null && !item.intentUri.isEmpty()) return item.intentUri;
-        return item.title + "|" + (item.app == null ? "" : item.app);
+        String app = item.app == null ? "" : item.app;
+        String title = item.title == null ? "" : item.title.trim().toLowerCase(java.util.Locale.ROOT);
+        if (title.isEmpty() && item.intentUri != null) return item.intentUri;
+        return title + "|" + app;
     }
 
     boolean isHidden(Card.Item item) {

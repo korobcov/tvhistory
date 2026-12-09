@@ -128,7 +128,7 @@ public class DetailActivity extends Activity {
         setContentView(screen);
         open.requestFocus();
 
-        Tmdb.find(title, getIntent().getBooleanExtra("series", false), new Tmdb.Callback() {
+        Tmdb.find(this, title, getIntent().getBooleanExtra("series", false), new Tmdb.Callback() {
             @Override public void onResult(JSONObject item) {
                 if (item == null) {
                     // No TMDB match: the service's own still, blurred, still beats a black page.

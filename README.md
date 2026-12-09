@@ -99,7 +99,9 @@ the home screen.
 - `episode_title` exists in the provider but neither Kinopoisk nor Plex fills it, so only numbers
   are shown.
 - TMDB data is Russian-only (`language=ru`) — easy to make configurable if needed.
-- No caching on disk: posters and descriptions are fetched again on each cold start.
+- Caching: posters and backdrops are kept as JPEG files and TMDB answers as JSON (14 days), both in
+  the app cache, up to 256 MB with oldest-first trimming — a cold start paints instantly instead of
+  downloading a hundred images again.
 
 ## License
 

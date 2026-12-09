@@ -255,7 +255,7 @@ public class MainActivity extends Activity {
             }, new Runnable() {
                 @Override public void run() { askHide(entry); }
             });
-            Tmdb.find(entry.title, entry.series, new Tmdb.Callback() {
+            Tmdb.find(this, entry.title, entry.series, new Tmdb.Callback() {
                 @Override public void onResult(org.json.JSONObject found) {
                     card.setPoster(Tmdb.posterUrl(found));
                 }

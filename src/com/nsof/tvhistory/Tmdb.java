@@ -25,6 +25,9 @@ final class Tmdb {
     private static final String API = "https://api.themoviedb.org/3";
     private static final String KEY = TmdbKey.KEY;
 
+    /** Descriptions and posters change rarely; two weeks keeps it useful without going stale. */
+    private static final long META_TTL = 14L * 24L * 60L * 60L * 1000L;
+
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Map<String, JSONObject> CACHE =
@@ -39,10 +42,21 @@ final class Tmdb {
     private Tmdb() {}
 
     /** Best match for a title: a movie or series object with poster_path, overview, year, vote_average. */
-    static void find(final String title, final boolean preferTv, final Callback cb) {
+    static void find(final android.content.Context ctx, final String title, final boolean preferTv,
+                     final Callback cb) {
         if (title == null || title.isEmpty()) { cb.onResult(null); return; }
-        String cacheKey = (preferTv ? "tv|" : "multi|") + title;
+        final String cacheKey = (preferTv ? "tv|" : "multi|") + title;
         JSONObject hit = CACHE.get(cacheKey);
+        if (hit == null) {
+            String cached = DiskCache.readMeta(ctx, cacheKey, META_TTL);
+            if (cached != null) {
+                try {
+                    hit = new JSONObject(cached);
+                    CACHE.put(cacheKey, hit);
+                } catch (Exception ignored) {
+                }
+            }
+        }
         if (hit != null) { cb.onResult(hit); return; }
         POOL.execute(new Runnable() {
             @Override public void run() {
@@ -52,7 +66,10 @@ final class Tmdb {
                     if (found != null) break;
                 }
                 final JSONObject hitResult = found;
-                if (hitResult != null) CACHE.put(cacheKey, hitResult);
+                if (hitResult != null) {
+                    CACHE.put(cacheKey, hitResult);
+                    DiskCache.writeMeta(ctx, cacheKey, hitResult.toString());
+                }
                 MAIN.post(new Runnable() {
                     @Override public void run() { cb.onResult(hitResult); }
                 });

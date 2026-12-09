@@ -36,13 +36,18 @@ final class ImageLoader {
         view.setTag(token);
         POOL.execute(new Runnable() {
             @Override public void run() {
-                final Bitmap bmp = fetch(ctx, uri);
+                Bitmap bmp = DiskCache.readBitmap(ctx, uri);
+                if (bmp == null) {
+                    bmp = fetch(ctx, uri);
+                    if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                }
                 if (bmp == null) return;
-                CACHE.put(uri, bmp);
+                final Bitmap ready = bmp;
+                CACHE.put(uri, ready);
                 MAIN.post(new Runnable() {
                     @Override public void run() {
                         if (view.getTag() instanceof Integer && ((Integer) view.getTag()) == token)
-                            fit(view, bmp, widthPx);
+                            fit(view, ready, widthPx);
                     }
                 });
             }
@@ -70,13 +75,18 @@ final class ImageLoader {
         view.setTag(token);
         POOL.execute(new Runnable() {
             @Override public void run() {
-                final Bitmap bmp = fetch(ctx, uri);
+                Bitmap bmp = DiskCache.readBitmap(ctx, uri);
+                if (bmp == null) {
+                    bmp = fetch(ctx, uri);
+                    if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                }
                 if (bmp == null) return;
-                CACHE.put(uri, bmp);
+                final Bitmap ready = bmp;
+                CACHE.put(uri, ready);
                 MAIN.post(new Runnable() {
                     @Override public void run() {
                         if (view.getTag() instanceof Integer && ((Integer) view.getTag()) == token)
-                            view.setImageBitmap(bmp);
+                            view.setImageBitmap(ready);
                     }
                 });
             }
@@ -88,7 +98,11 @@ final class ImageLoader {
         if (uri == null || uri.isEmpty()) return;
         POOL.execute(new Runnable() {
             @Override public void run() {
-                Bitmap bmp = fetch(ctx, uri);
+                Bitmap bmp = DiskCache.readBitmap(ctx, uri);
+                if (bmp == null) {
+                    bmp = fetch(ctx, uri);
+                    if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                }
                 if (bmp == null) return;
                 final Bitmap ready = blur(bmp);
                 MAIN.post(new Runnable() {
