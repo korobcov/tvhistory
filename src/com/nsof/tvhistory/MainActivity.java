@@ -140,10 +140,7 @@ public class MainActivity extends Activity {
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
-        // The limit is per row: a global one let the first app take every slot and hid the rest.
-        int shown = 0;
         for (Card.Item item : items) {
-            if (++shown > 24) break;
             final Card.Item entry = item;
             final Card card = new Card(this, entry, new View.OnClickListener() {
                 @Override public void onClick(View v) { open(entry); }
