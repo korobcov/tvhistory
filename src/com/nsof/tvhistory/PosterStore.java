@@ -38,7 +38,9 @@ final class PosterStore {
     }
 
     void put(String key, String url, String title) {
-        sp.edit().putString(key + "#t", title == null ? "" : title).apply();
+        // A failure is not an answer: leave it uncached so the next launch tries again.
+        if (title == null || title.isEmpty() || url == null || url.isEmpty()) return;
+        sp.edit().putString(key + "#t", title).apply();
         put(key, url);
     }
 

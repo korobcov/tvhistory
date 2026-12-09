@@ -512,7 +512,7 @@ public class MainActivity extends Activity {
                         englishTitleIfNeeded(card, itemKey, item.title, item.series, cachedTitle);
                     }
                 }
-                if (cachedTitle == null) {
+                if (cachedTitle == null || cachedTitle.isEmpty()) {
                     final String titleText = item.title;
                     final boolean series = item.series;
                     Tmdb.find(this, titleText, series, new Tmdb.Callback() {
