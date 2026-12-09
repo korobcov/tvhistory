@@ -96,6 +96,8 @@
 Текущая версия — **0.1**. Версия передаётся в `aapt2` из `build.sh` (`VERSION_NAME`,
 `VERSION_CODE`) и видна в настройках, раздел «О приложении».
 
+![О приложении](docs/screenshots/about.png)
+
 Релизы собирает GitHub Actions (`.github/workflows/release.yml`): ставишь тег — APK прикладывается
 к релизу.
 

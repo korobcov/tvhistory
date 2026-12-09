@@ -96,6 +96,8 @@ step, by shelf id, and restored on the next launch; the ends of the list simply 
 Current version: **0.1**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,
 `VERSION_CODE`) and shown in Settings → About.
 
+![About](docs/screenshots/about.png)
+
 Releases are built by GitHub Actions (`.github/workflows/release.yml`): tag a commit and the APK is
 attached to the release.
 
