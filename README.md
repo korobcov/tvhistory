@@ -104,7 +104,7 @@
 
 ## Версия и релизы
 
-Текущая версия — **0.2**. Версия передаётся в `aapt2` из `build.sh` (`VERSION_NAME`,
+Текущая версия — **0.3**. Версия передаётся в `aapt2` из `build.sh` (`VERSION_NAME`,
 `VERSION_CODE`) и видна в настройках, раздел «О приложении».
 
 ![О приложении](docs/screenshots/about.png)
@@ -113,7 +113,7 @@
 к релизу.
 
 ```bash
-git tag v0.2 && git push origin v0.2      # сборка и публикация APK
+git tag v0.3 && git push origin v0.3      # сборка и публикация APK
 ./build.sh                                 # или локально: out/app.apk
 ```
 

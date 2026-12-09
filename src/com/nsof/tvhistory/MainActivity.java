@@ -124,6 +124,11 @@ public class MainActivity extends Activity {
     private void rebuild() {
         loadRows();
         renderShelves(null, 0);
+        getWindow().getDecorView().postDelayed(new Runnable() {
+            @Override public void run() {
+                if (prefs.checkUpdates()) checkUpdates(false);
+            }
+        }, 2500);
     }
 
     private void loadRows() {
@@ -519,6 +524,23 @@ public class MainActivity extends Activity {
 
         blocks.put(shelf.id, block);
         root.addView(block);
+    }
+
+    /** Asks GitHub for a newer release; offers it once per version unless asked by hand. */
+    private void checkUpdates(final boolean manual) {
+        Updater.check(this, new Updater.Callback() {
+            @Override public void onResult(Updater.Release release, String notes) {
+                if (release == null) {
+                    if (manual) {
+                        android.widget.Toast.makeText(MainActivity.this,
+                                T.of("У вас последняя версия"), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                    return;
+                }
+                if (!manual && release.version.equals(prefs.offeredVersion())) return;
+                UpdateUi.offer(MainActivity.this, release, notes);
+            }
+        });
     }
 
     // — rearranging —

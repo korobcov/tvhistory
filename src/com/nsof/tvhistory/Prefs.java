@@ -47,6 +47,14 @@ final class Prefs {
 
     void hideKinopoiskAds(boolean v) { sp.edit().putBoolean("hide_kp_ads", v).apply(); }
 
+    boolean checkUpdates() { return sp.getBoolean("check_updates", true); }
+
+    void checkUpdates(boolean v) { sp.edit().putBoolean("check_updates", v).apply(); }
+
+    String offeredVersion() { return sp.getString("offered_version", ""); }
+
+    void offeredVersion(String v) { sp.edit().putString("offered_version", v).apply(); }
+
     String uiLang() { return sp.getString("ui_lang", LANG_SYSTEM); }
 
     void uiLang(String v) { sp.edit().putString("ui_lang", v).apply(); }

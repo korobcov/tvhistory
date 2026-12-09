@@ -47,6 +47,17 @@ final class T {
         EN.put("Язык интерфейса", "Interface language");
         EN.put("Как в системе", "System language");
         EN.put("Как в интерфейсе", "Same as the interface");
+        EN.put("Доступно обновление ", "Update available: ");
+        EN.put("Обновить", "Update");
+        EN.put("Что нового", "What's new");
+        EN.put("Список изменений пуст", "No release notes");
+        EN.put("Скачиваю обновление…", "Downloading the update…");
+        EN.put("Не удалось скачать обновление: ", "Could not download the update: ");
+        EN.put("Проверить обновления", "Check for updates");
+        EN.put("Обновления", "Updates");
+        EN.put("Проверять при запуске", "Check on start");
+        EN.put("У вас последняя версия", "You have the latest version");
+        EN.put("Не удалось проверить обновления", "Could not check for updates");
         EN.put("Русский", "Russian");
         EN.put("Английский", "English");
         EN.put("Цветовая схема", "Colour scheme");

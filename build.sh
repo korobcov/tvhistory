@@ -3,8 +3,12 @@
 # Works locally and in CI: SDK paths come from env, everything else has sane defaults.
 set -e
 
-VERSION_NAME="${VERSION_NAME:-0.2}"
-VERSION_CODE="${VERSION_CODE:-1}"
+VERSION_NAME="${VERSION_NAME:-0.3}"
+# The code is derived from the name (0.3 → 300) so that a local build and a CI build of the same
+# version compare equal, and every release still updates over the previous one.
+if [ -z "${VERSION_CODE:-}" ]; then
+  VERSION_CODE=$(awk -F. '{m=($2==""?0:$2); p=($3==""?0:$3); printf "%d", $1*10000 + m*100 + p}' <<<"$VERSION_NAME")
+fi
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.local/share/tvbuild/sdk}}"
 BUILD_TOOLS="${BUILD_TOOLS_VERSION:-34.0.0}"

@@ -259,6 +259,23 @@ public class SettingsActivity extends Activity {
 
             default:
                 row(T.of("Версия"), versionName(), null);
+                row(T.of("Проверить обновления"), null, new Runnable() {
+                    @Override public void run() {
+                        Updater.check(SettingsActivity.this, new Updater.Callback() {
+                            @Override public void onResult(final Updater.Release release, final String notes) {
+                                if (release == null) {
+                                    Toast.makeText(SettingsActivity.this, T.of("У вас последняя версия"),
+                                            Toast.LENGTH_SHORT).show();
+                                } else {
+                                    UpdateUi.offer(SettingsActivity.this, release, notes);
+                                }
+                            }
+                        });
+                    }
+                });
+                toggle(T.of("Проверять при запуске"), prefs.checkUpdates(), new Setter() {
+                    @Override public void set(boolean v) { prefs.checkUpdates(v); }
+                });
                 row(T.of("Сборка"), "github.com/korobcov/tvhistory", new Runnable() {
                     @Override public void run() {
                         try {

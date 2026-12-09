@@ -103,7 +103,7 @@ See [CHANGELOG.md](CHANGELOG.md) — written in plain language.
 
 ## Version and releases
 
-Current version: **0.2**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,
+Current version: **0.3**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,
 `VERSION_CODE`) and shown in Settings → About.
 
 ![About](docs/screenshots/about-en.png)
@@ -112,7 +112,7 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`): tag a co
 attached to the release.
 
 ```bash
-git tag v0.2 && git push origin v0.2      # builds and publishes the APK
+git tag v0.3 && git push origin v0.3      # builds and publishes the APK
 ./build.sh                                 # or build locally: out/app.apk
 ```
 
