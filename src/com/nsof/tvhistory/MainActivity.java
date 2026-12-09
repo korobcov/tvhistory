@@ -113,18 +113,33 @@ public class MainActivity extends Activity {
             addRow("Избранное · " + group.getKey(), group.getValue(), "Пусто.");
         }
         if (hideStore.count() > 0) {
-            TextView undo = new TextView(this);
+            final TextView undo = new TextView(this);
             undo.setText("Скрыто: " + hideStore.count() + "  ·  вернуть всё");
-            undo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            undo.setTextColor(0xFF9C9CA6);
-            undo.setPadding(dp(8), dp(24), dp(8), dp(8));
+            undo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            undo.setTextColor(0xFFE8E8EA);
+            undo.setGravity(android.view.Gravity.CENTER);
+            undo.setPadding(dp(26), dp(13), dp(26), dp(13));
+            undo.setBackground(buttonFace(false));
             undo.setFocusable(true);
+            undo.setClickable(true);
+            undo.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override public void onFocusChange(View v, boolean focused) {
+                    undo.setBackground(buttonFace(focused));
+                    undo.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
+                    undo.animate().scaleX(focused ? 1.06f : 1f).scaleY(focused ? 1.06f : 1f)
+                            .setDuration(90).start();
+                }
+            });
             undo.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     hideStore.clear();
                     rebuild();
                 }
             });
+            LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            ulp.setMargins(dp(8), dp(24), 0, dp(8));
+            undo.setLayoutParams(ulp);
             root.addView(undo);
         }
 
