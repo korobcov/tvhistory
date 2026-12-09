@@ -84,7 +84,7 @@ public class DetailActivity extends Activity {
 
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
-        right.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        right.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         right.setClipChildren(false);
         right.setClipToPadding(false);
 
@@ -128,20 +128,55 @@ public class DetailActivity extends Activity {
         });
         buttons.addView(back);
 
-        // Actions sit right under the metadata: the viewer should never scroll to reach them.
+        // Actions under the metadata, then the description: only the description scrolls, the poster
+        // and the buttons stay put.
         right.addView(buttons);
+
         right.removeView(overview);
-        right.addView(overview);
+        final ScrollView description = new ScrollView(this);
+        // The description is its own focus stop: the viewer reaches it with ↓ from the buttons and
+        // scrolls it with ↑↓, while the poster and buttons stay where they are.
+        description.setFocusable(true);
+        description.setClickable(true);
+        description.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                // The frame hugs the text, not the empty rest of the column.
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(dp(10));
+                bg.setColor(focused ? Ui.focusSurface(new Prefs(DetailActivity.this)) : 0x00000000);
+                bg.setStroke(dp(2), focused ? Ui.accent(new Prefs(DetailActivity.this)) : 0x00000000);
+                overview.setBackground(bg);
+                overview.setPadding(dp(16), dp(12), dp(16), dp(12));
+            }
+        });
+        description.setOnKeyListener(new View.OnKeyListener() {
+            @Override public boolean onKey(View v, int code, android.view.KeyEvent e) {
+                if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+                int step = dp(140);
+                if (code == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (description.canScrollVertically(1)) {
+                        description.smoothScrollBy(0, step);
+                        return true;
+                    }
+                    return false;
+                }
+                if (code == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+                    if (description.canScrollVertically(-1)) {
+                        description.smoothScrollBy(0, -step);
+                        return true;
+                    }
+                    return false;
+                }
+                return false;
+            }
+        });
+        description.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        description.addView(overview);
+        right.addView(description);
+
         root.addView(right);
-        // The page scrolls as a whole: the description is long, and a nested scroll view over the
-        // buttons is what made the text run underneath them.
-        ScrollView page = new ScrollView(this);
-        page.setFocusable(false);
-        page.setClipChildren(false);
-        page.setClipToPadding(false);
-        page.addView(root, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        screen.addView(page, new FrameLayout.LayoutParams(
+        screen.addView(root, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(screen);
         open.requestFocus();
