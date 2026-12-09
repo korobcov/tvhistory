@@ -30,17 +30,52 @@ public class SettingsActivity extends Activity {
         prefs = new Prefs(this);
 
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.setBackgroundColor(0xFF0E0E10);
+        scroll.setBackgroundColor(0xFF16161A);
         scroll.setFocusable(false);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(48), dp(28), dp(48), dp(40));
         scroll.addView(content);
         setContentView(scroll);
+
+        // A panel on the right edge, as wide as a fifth of the screen? No: half, and it slides in.
+        android.view.Window w = getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF16161A));
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.52f);
+            w.setLayout(width, LinearLayout.LayoutParams.MATCH_PARENT);
+            w.setGravity(android.view.Gravity.END);
+        }
+        scroll.setTranslationX(getResources().getDisplayMetrics().widthPixels * 0.52f);
+        scroll.post(new Runnable() {
+            @Override public void run() {
+                scroll.setTranslationX(scroll.getWidth());
+                scroll.animate().translationX(0f).setDuration(220).start();
+            }
+        });
         rebuild();
     }
 
+    /** Leaves the way it came in: sliding to the right edge, then closing. */
+    private void closePanel() {
+        View v = getWindow().getDecorView();
+        v.animate().translationX(getResources().getDisplayMetrics().widthPixels * 0.52f)
+                .setDuration(180)
+                .withEndAction(new Runnable() {
+                    @Override public void run() {
+                        SettingsActivity.super.finish();
+                        overridePendingTransition(0, 0);
+                    }
+                }).start();
+    }
+
+    @Override public void onBackPressed() {
+        closePanel();
+    }
+
     private void rebuild() {
+        content.setPadding(dp(44), dp(26), dp(44), dp(36));
+        content.setBackgroundColor(0xFF16161A);
         content.removeAllViews();
         firstFocusable = null;
 

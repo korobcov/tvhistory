@@ -52,7 +52,8 @@ deep link:
 
 ## Settings
 
-Everything lives behind the "Настройки" button in the top-right corner of the list:
+Everything lives behind the "Настройки" button in the top-right corner: it slides in as a panel over
+the shelves, leaving them visible on the left, and slides away again when you press Back.
 
 ![Settings](docs/screenshots/settings.png)
 
