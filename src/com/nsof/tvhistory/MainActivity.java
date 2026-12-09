@@ -488,23 +488,26 @@ public class MainActivity extends Activity {
 
                 final String itemKey = HideStore.keyOf(item) + "|" + prefs.tmdbLangCode();
                 // A poster already known from an earlier launch is painted straight away: no still,
-                // no swap, no blink. Only unknown rows are looked up, in the background.
-                if (item.tmdbPoster == null && posterStore.known(itemKey)) {
-                    item.tmdbPoster = posterStore.get(itemKey);
-                    card.setTitle(posterStore.getTitle(itemKey));
+                // no swap, no blink. Its title is painted too — but if an older build cached only the
+                // poster, the name is still looked up, in the background.
+                String cachedPoster = item.tmdbPoster != null ? item.tmdbPoster
+                        : posterStore.known(itemKey) ? posterStore.get(itemKey) : null;
+                final String cachedTitle = posterStore.getTitle(itemKey);
+                if (cachedPoster != null) {
+                    item.tmdbPoster = cachedPoster;
+                    if (!cachedPoster.isEmpty()) card.setPoster(cachedPoster);
+                    if (cachedTitle != null && !cachedTitle.isEmpty()) card.setTitle(cachedTitle);
                 }
-                if (item.tmdbPoster != null) {
-                    if (!item.tmdbPoster.isEmpty()) card.setPoster(item.tmdbPoster);
-                } else {
+                if (cachedTitle == null) {
                     final String titleText = item.title;
                     final boolean series = item.series;
                     Tmdb.find(this, titleText, series, new Tmdb.Callback() {
                         @Override public void onResult(org.json.JSONObject found) {
                             String url = Tmdb.posterUrl(found);
-                            item.tmdbPoster = url == null ? "" : url;
                             String loc = Tmdb.localizedTitle(found);
+                            item.tmdbPoster = url == null ? "" : url;
                             posterStore.put(itemKey, item.tmdbPoster, loc);
-                            if (url != null) card.setPoster(url);
+                            if (url != null && cachedPoster == null) card.setPoster(url);
                             card.setTitle(loc);
                         }
                     });
@@ -787,8 +790,13 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(dp(14));
         box.setBackground(bg);
 
+        // The dialog names the title the viewer saw on the card, not the service's own spelling.
+        String knownTitle = posterStore.getTitle(HideStore.keyOf(item) + "|" + prefs.tmdbLangCode());
+        if (knownTitle == null || knownTitle.isEmpty()) knownTitle = item.title;
+
         TextView title = new TextView(this);
-        title.setText(item.title);
+        title.setText(knownTitle);
+        title.setMaxLines(2);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTextColor(0xFFF2F2F5);
         box.addView(title);

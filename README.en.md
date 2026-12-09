@@ -9,7 +9,7 @@ and a title page that hands you over to the service instead of silently starting
 Made for boxes and TVs whose stock launcher either has no such rows or drowns them in promo
 banners. Tested on Android TV 9 and 12 boxes.
 
-![Continue watching and Favourites](docs/screenshots/history.png)
+![Continue watching and Favourites](docs/screenshots/history-en.png)
 
 ## What it does
 
@@ -32,7 +32,7 @@ banners. Tested on Android TV 9 and 12 boxes.
   description, and a blurred backdrop taken from TMDB (or from the service's own still when TMDB
   has no match).
 
-![Title page](docs/screenshots/title-page.png)
+![Title page](docs/screenshots/title-page-en.png)
 
 The whole interface is localised: Russian and English, English unless the TV speaks Russian.
 It can be switched in Settings → Display. The TMDB data follows the same choice, so titles,
@@ -42,8 +42,8 @@ descriptions and posters arrive in the selected language when TMDB has them.
 
 Favourites come as one shelf per app, and a held OK offers to take a title off the shelf:
 
-![Favourites from every app](docs/screenshots/favourites-rows.png)
-![Hold OK to hide](docs/screenshots/hide-dialog.png)
+![Favourites from every app](docs/screenshots/favourites-rows-en.png)
+![Hold OK to hide](docs/screenshots/hide-dialog-en.png)
 
 ## The button
 
@@ -62,19 +62,19 @@ Everything lives behind the "Настройки" button in the top-right corner.
 the shelves, leaving them visible on the left. Its first level is the list of sections; pressing one
 opens its rows, and Back steps up to the list (a second Back closes the panel).
 
-![Settings](docs/screenshots/settings.png)
-![A settings section](docs/screenshots/settings-section.png)
+![Settings](docs/screenshots/settings-menu-en.png)
+![A settings section](docs/screenshots/settings-section-en.png)
 
 **Colour schemes.** "Display" has a theme row with six variants (teal, blue, violet, amber, green,
 red). A theme changes the focus frame and the highlighted surfaces; the watched-progress bar keeps its
 own colour so it never merges with the frame.
 
-![Choosing a theme](docs/screenshots/settings-themes.png)
+![Choosing a theme](docs/screenshots/settings-themes-en.png)
 
 Pressing a row opens the list of its options with the current one ticked; the focus stays on that row
 instead of jumping back to the top.
 
-![Choosing an option](docs/screenshots/settings-options.png)
+![Choosing an option](docs/screenshots/settings-options-en.png)
 
 - **Display** — interface language (system / Russian / English), poster size (small / medium / large), the app label, the season/episode
   line, each shelf on or off, and whether Kinopoisk's adverts are filtered out.
@@ -94,8 +94,8 @@ navigation is suspended, ↑↓ swaps it with its neighbour (focus stays on it, 
 it in view), OK or Back finishes and puts the focus back on the button. The order is saved after every
 step, by shelf id, and restored on the next launch; the ends of the list simply ignore the arrow.
 
-![The button appears on its own row](docs/screenshots/sort-button.png)
-![Reordering a shelf](docs/screenshots/reorder.png)
+![The button appears on its own row](docs/screenshots/sort-button-en.png)
+![Reordering a shelf](docs/screenshots/reorder-en.png)
 
 ## What's new
 
@@ -106,7 +106,7 @@ See [CHANGELOG.md](CHANGELOG.md) — written in plain language.
 Current version: **0.1**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,
 `VERSION_CODE`) and shown in Settings → About.
 
-![About](docs/screenshots/about.png)
+![About](docs/screenshots/about-en.png)
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`): tag a commit and the APK is
 attached to the release.
