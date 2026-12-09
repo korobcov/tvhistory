@@ -69,11 +69,23 @@ jobs:
           ./build.sh
           cp out/app.apk "tvhistory-${{ steps.version.outputs.name }}.apk"
 
+      - name: Release notes from the changelog
+        run: |
+          python3 - "${{ steps.version.outputs.name }}" <<'PY'
+          import pathlib, re, sys
+          version = sys.argv[1]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          match = re.search(r"^## \[%s\][^\n]*\n(.*?)(?=^## \[|\Z)" % re.escape(version),
+                            text, re.S | re.M)
+          body = match.group(1).strip() if match else ""
+          pathlib.Path("notes.md").write_text(body or "Смотрите CHANGELOG.md", encoding="utf-8")
+          PY
+
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
           name: "tvhistory ${{ steps.version.outputs.name }}"
           tag_name: ${{ github.ref_name }}
           files: "tvhistory-*.apk"
-          generate_release_notes: true
+          body_path: notes.md
           draft: false
