@@ -31,19 +31,30 @@ final class Card extends LinearLayout {
         setFocusable(true);
         setPadding(dp(6), dp(6), dp(6), dp(6));
 
+        // One frame for every card — a portrait 2:3 tile. Mixed 16:9 and 2:3 art made the row ragged,
+        // and a landscape still is centre-cropped rather than shrunk into a short, sad block.
+        widthPx = W - dp(12);
+        final int artH = (int) (widthPx * 1.5f);
+
         FrameLayout art = new FrameLayout(ctx);
-        art.setLayoutParams(new FrameLayout.LayoutParams(W - dp(12), LayoutParams.WRAP_CONTENT));
+        art.setLayoutParams(new LinearLayout.LayoutParams(widthPx, artH));
         GradientDrawable frame = new GradientDrawable();
-        frame.setColor(0xFF1C1C20);
+        frame.setColor(0xFF141418);
         frame.setCornerRadius(dp(10));
         art.setBackground(frame);
 
-        widthPx = W - dp(12);
+        ImageView blurBack = new ImageView(ctx);
+        blurBack.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        blurBack.setAlpha(0.55f);
+        blurBack.setLayoutParams(new FrameLayout.LayoutParams(widthPx, artH));
+        blurBack.setVisibility(View.GONE);
+        art.addView(blurBack);
+
         poster = new ImageView(ctx);
-        poster.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        poster.setLayoutParams(new FrameLayout.LayoutParams(widthPx, dp(430)));
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setLayoutParams(new FrameLayout.LayoutParams(widthPx, artH));
         art.addView(poster);
-        ImageLoader.load(ctx, item.poster, poster, widthPx);
+        ImageLoader.loadCard(ctx, item.poster, poster, blurBack);
 
         if (item.progress() > 0f && item.progress() < 1f) {
             FrameLayout track = new FrameLayout(ctx);
@@ -66,7 +77,7 @@ final class Card extends LinearLayout {
             TextView app = new TextView(ctx);
             app.setText(item.app);
             app.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            app.setTextColor(0xFFDADAE0);
+            app.setTextColor(0xFFE6E1E6);
             app.setPadding(dp(7), dp(2), dp(7), dp(2));
             GradientDrawable chip = new GradientDrawable();
             chip.setColor(0xCC000000);
@@ -83,7 +94,7 @@ final class Card extends LinearLayout {
         TextView title = new TextView(ctx);
         title.setText(item.title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setTextColor(0xFFE8E8EA);
+        title.setTextColor(0xFFE6E1E6);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPadding(dp(2), dp(7), dp(2), 0);
@@ -95,7 +106,7 @@ final class Card extends LinearLayout {
             TextView ep = new TextView(ctx);
             ep.setText(item.season + " сезон · " + item.episode + " серия");
             ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            ep.setTextColor(0xFF9C9CA6);
+            ep.setTextColor(0xFFCAC4CE);
             ep.setPadding(dp(2), dp(2), dp(2), 0);
             addView(ep);
         }
@@ -152,7 +163,9 @@ final class Card extends LinearLayout {
 
     /** Swaps the provider's still for the real poster once TMDB answers. */
     void setPoster(String uri) {
-        if (uri != null && !uri.isEmpty()) ImageLoader.load(getContext(), uri, poster, widthPx);
+        if (uri != null && !uri.isEmpty()) {
+            ImageLoader.loadCard(getContext(), uri, poster, (ImageView) ((FrameLayout) poster.getParent()).getChildAt(0));
+        }
     }
 
     private int dp(int v) {
