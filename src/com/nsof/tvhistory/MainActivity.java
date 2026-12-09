@@ -64,15 +64,17 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         firstCard = null;
 
-        List<Card.Item> continueWatching = read(WATCH_NEXT, new String[]{
+        List<Card.Item> continueWatching = read(WATCH_NEXT, false, new String[]{
                 "title", "package_name", "type", "poster_art_uri", "intent_uri", "watch_next_type",
                 "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
                 "season_display_number", "episode_display_number", "episode_title"});
-        List<Card.Item> favourites = read(PREVIEW, new String[]{
+        List<Card.Item> favourites = read(PREVIEW, true, new String[]{
                 "title", "package_name", "type", "poster_art_uri", "thumbnail_uri", "intent_uri",
                 "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
                 "season_display_number", "episode_display_number", "episode_title"});
 
+        android.util.Log.i("TVHISTORY", "продолжить=" + continueWatching.size()
+                + " избранное=" + favourites.size());
         if (continueWatching.isEmpty() && favourites.isEmpty()) {
             TextView none = new TextView(this);
             none.setText("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — "
@@ -86,7 +88,30 @@ public class MainActivity extends Activity {
         }
         addRow("Продолжить просмотр", continueWatching,
                 "Пока пусто. Запустите фильм в Кинопоиске, Plex или Lampa — он появится здесь.");
-        addRow("Избранное", favourites, "Приложения пока ничего не добавили в избранное.");
+
+        // One row per app: "Избранное · Кинопоиск", then "Избранное · Plex" and so on.
+        java.util.TreeMap<String, List<Card.Item>> byApp =
+                new java.util.TreeMap<>(java.text.Collator.getInstance(new java.util.Locale("ru", "RU")));
+        for (Card.Item item : favourites) {
+            String key = item.app == null ? "Другое" : item.app;
+            List<Card.Item> bucket = byApp.get(key);
+            if (bucket == null) {
+                bucket = new ArrayList<>();
+                byApp.put(key, bucket);
+            }
+            bucket.add(item);
+        }
+        if (byApp.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText("Приложения пока ничего не добавили в избранное.");
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            none.setTextColor(0xFF7C7C85);
+            none.setPadding(dp(8), 0, 0, dp(16));
+            root.addView(none);
+        }
+        for (java.util.Map.Entry<String, List<Card.Item>> group : byApp.entrySet()) {
+            addRow("Избранное · " + group.getKey(), group.getValue(), "Пусто.");
+        }
         final View focusTarget = firstCard;
         if (focusTarget != null) {
             focusTarget.post(new Runnable() {
@@ -152,7 +177,7 @@ public class MainActivity extends Activity {
     }
 
     /** Reads a table into items, newest first, no duplicates by title. */
-    private List<Card.Item> read(String uri, String[] cols) {
+    private List<Card.Item> read(String uri, boolean groupByApp, String[] cols) {
         List<Card.Item> list = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         ContentResolver cr = getContentResolver();
@@ -200,8 +225,16 @@ public class MainActivity extends Activity {
         } finally {
             if (c != null) c.close();
         }
+        // Favourites are grouped by the app that published them, newest first inside a group.
+        final java.text.Collator ru = java.text.Collator.getInstance(new java.util.Locale("ru", "RU"));
         Collections.sort(list, new java.util.Comparator<Card.Item>() {
             @Override public int compare(Card.Item a, Card.Item b) {
+                if (groupByApp) {
+                    String x = a.app == null ? "\uffff" : a.app;
+                    String y = b.app == null ? "\uffff" : b.app;
+                    int byApp = ru.compare(x, y);
+                    if (byApp != 0) return byApp;
+                }
                 return Long.compare(b.engagement, a.engagement);
             }
         });
