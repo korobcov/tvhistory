@@ -73,6 +73,17 @@ public class MainActivity extends Activity {
                 "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
                 "season_display_number", "episode_display_number", "episode_title"});
 
+        if (continueWatching.isEmpty() && favourites.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — "
+                    + "просмотр появится здесь, а приложения добавят своё в избранное.");
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            none.setTextColor(0xFF9C9CA6);
+            none.setLineSpacing(dp(6), 1f);
+            none.setPadding(dp(8), dp(40), dp(40), 0);
+            root.addView(none);
+            return;
+        }
         addRow("Продолжить просмотр", continueWatching,
                 "Пока пусто. Запустите фильм в Кинопоиске, Plex или Lampa — он появится здесь.");
         addRow("Избранное", favourites, "Приложения пока ничего не добавили в избранное.");
@@ -151,6 +162,7 @@ public class MainActivity extends Activity {
             if (c == null) return list;
             while (c.moveToNext()) {
                 String pkg = str(c, "package_name");
+                if (pkg != null && NOISE.contains(pkg)) continue;
                 android.content.pm.ApplicationInfo ai = appInfo(pkg);
                 if (ai == null) continue;
                 String title = str(c, "title");
@@ -195,6 +207,13 @@ public class MainActivity extends Activity {
         });
         return list.size() > 24 ? new ArrayList<>(list.subList(0, 24)) : list;
     }
+
+    /** Stock launchers and recommendation engines publish promo rows that are pure noise here. */
+    private static final java.util.Set<String> NOISE = new java.util.HashSet<>(java.util.Arrays.asList(
+            "com.google.android.tvlauncher",
+            "com.google.android.tvrecommendations",
+            "com.google.android.videos",
+            "com.android.vending"));
 
     /** A row from an app that is uninstalled or disabled would only show a dead tile. */
     private android.content.pm.ApplicationInfo appInfo(String pkg) {

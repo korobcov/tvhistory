@@ -140,15 +140,24 @@ final class ImageLoader {
                     return in == null ? null : BitmapFactory.decodeStream(in);
                 }
             }
-            HttpURLConnection c = (HttpURLConnection) new URL(uri).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(12000);
-            c.setInstanceFollowRedirects(true);
-            try (InputStream in = c.getInputStream()) {
-                return BitmapFactory.decodeStream(in);
-            } finally {
-                c.disconnect();
+            for (int attempt = 0; attempt < 2; attempt++) {
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(uri).openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(25000);
+                    c.setInstanceFollowRedirects(true);
+                    try (InputStream in = c.getInputStream()) {
+                        Bitmap bmp = BitmapFactory.decodeStream(in);
+                        if (bmp != null) return bmp;
+                    }
+                } catch (Exception e) {
+                    if (attempt == 1) return null;
+                } finally {
+                    if (c != null) c.disconnect();
+                }
             }
+            return null;
         } catch (Exception e) {
             return null;
         }
