@@ -34,6 +34,11 @@ banners. Tested on a Xiaomi Mi Box 3 (Android 9, 2 GB RAM).
 
 ![Title page](docs/screenshots/title-page.png)
 
+Favourites come as one shelf per app, and a held OK offers to take a title off the shelf:
+
+![Favourites from every app](docs/screenshots/favourites-rows.png)
+![Hold OK to hide](docs/screenshots/hide-dialog.png)
+
 ## The button
 
 **«Перейти в Кинопоиск» / «Перейти в Plex»** always leads to that very title, using the service's own
