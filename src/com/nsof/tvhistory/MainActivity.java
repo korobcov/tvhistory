@@ -797,6 +797,9 @@ public class MainActivity extends Activity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        row.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         View hide = dialogButton("Скрыть");
         hide.setOnClickListener(new View.OnClickListener() {
@@ -858,8 +861,8 @@ public class MainActivity extends Activity {
         b.setBackground(face(false));
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
+                // No scale in dialogs: the grown button is clipped by its row and the frame gets cut.
                 b.setBackground(face(focused));
-                b.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(90).start();
             }
         });
         return b;
