@@ -106,6 +106,9 @@ git tag v0.1 && git push origin v0.1      # builds and publishes the APK
 ./build.sh                                 # or build locally: out/app.apk
 ```
 
+Release APKs are signed with the keystore from the secrets (`RELEASE_KEYSTORE_*`), so each build
+installs over the previous one.
+
 Optional secrets: `TMDB_KEY` (compiled in; without it the app asks for a key in its settings) and
 `RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASS` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASS`
 (without them the release is signed with a throwaway debug key, which breaks updates).
