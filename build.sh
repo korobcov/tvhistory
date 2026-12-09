@@ -3,7 +3,7 @@
 # Works locally and in CI: SDK paths come from env, everything else has sane defaults.
 set -e
 
-VERSION_NAME="${VERSION_NAME:-0.1}"
+VERSION_NAME="${VERSION_NAME:-0.2}"
 VERSION_CODE="${VERSION_CODE:-1}"
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.local/share/tvbuild/sdk}}"
