@@ -19,7 +19,7 @@ final class Card extends LinearLayout {
     private final ImageView poster;
     private final int widthPx;
 
-    Card(Context ctx, Item item, View.OnClickListener click) {
+    Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress) {
         super(ctx);
         setOrientation(VERTICAL);
         setFocusable(true);
@@ -95,6 +95,40 @@ final class Card extends LinearLayout {
         }
 
         setOnClickListener(click);
+        setLongClickable(true);
+        setOnLongClickListener(new OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                if (longPress == null) return false;
+                longPress.run();
+                return true;
+            }
+        });
+
+        // A held OK opens the "hide" prompt; a short press stays a plain click.
+        setOnKeyListener(new OnKeyListener() {
+            private long downAt;
+
+            @Override public boolean onKey(View v, int keyCode, android.view.KeyEvent event) {
+                if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                        && keyCode != android.view.KeyEvent.KEYCODE_ENTER) return false;
+                if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                    downAt = android.os.SystemClock.elapsedRealtime();
+                    // A remote that reports the hold through the flag instead of the timing.
+                    if ((event.getFlags() & android.view.KeyEvent.FLAG_LONG_PRESS) != 0 && longPress != null) {
+                        longPress.run();
+                        return true;
+                    }
+                    return false;
+                }
+                if (event.getAction() == android.view.KeyEvent.ACTION_UP) {
+                    if (android.os.SystemClock.elapsedRealtime() - downAt > 700 && longPress != null) {
+                        longPress.run();
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
         setOnFocusChangeListener(new OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 GradientDrawable ring = new GradientDrawable();

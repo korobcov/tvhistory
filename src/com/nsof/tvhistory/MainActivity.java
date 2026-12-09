@@ -32,9 +32,11 @@ public class MainActivity extends Activity {
     private LinearLayout root;
     private android.widget.ScrollView scroller;
     private View firstCard;
+    private HideStore hideStore;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        hideStore = new HideStore(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(36), dp(28), dp(36), dp(28));
@@ -110,12 +112,118 @@ public class MainActivity extends Activity {
         for (java.util.Map.Entry<String, List<Card.Item>> group : byApp.entrySet()) {
             addRow("Избранное · " + group.getKey(), group.getValue(), "Пусто.");
         }
+        if (hideStore.count() > 0) {
+            TextView undo = new TextView(this);
+            undo.setText("Скрыто: " + hideStore.count() + "  ·  вернуть всё");
+            undo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            undo.setTextColor(0xFF9C9CA6);
+            undo.setPadding(dp(8), dp(24), dp(8), dp(8));
+            undo.setFocusable(true);
+            undo.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    hideStore.clear();
+                    rebuild();
+                }
+            });
+            root.addView(undo);
+        }
+
         final View focusTarget = firstCard;
         if (focusTarget != null) {
             focusTarget.post(new Runnable() {
                 @Override public void run() { focusTarget.requestFocus(); }
             });
         }
+    }
+
+    /** Long press on a card: a small panel offering to take it off the shelves. */
+    private void askHide(final Card.Item item) {
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(28), dp(24), dp(28), dp(22));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF1B1B1F);
+        bg.setCornerRadius(dp(14));
+        box.setBackground(bg);
+
+        TextView title = new TextView(this);
+        title.setText("Скрыть с полки?");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTextColor(0xFFF2F2F5);
+        box.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText(item.title);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        sub.setTextColor(0xFF9C9CA6);
+        sub.setPadding(0, dp(8), 0, dp(18));
+        box.addView(sub);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        final View hide = dialogButton("Скрыть");
+        hide.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideStore.hide(item);
+                dialog.dismiss();
+                rebuild();
+            }
+        });
+        row.addView(hide);
+
+        View cancel = dialogButton("Отмена");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(14);
+        cancel.setLayoutParams(lp);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { dialog.dismiss(); }
+        });
+        row.addView(cancel);
+
+        box.addView(row);
+        dialog.setContentView(box);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(0));
+            dialog.getWindow().setLayout(dp(520), LinearLayout.LayoutParams.WRAP_CONTENT);
+        }
+        dialog.show();
+        hide.requestFocus();
+    }
+
+    private View dialogButton(String label) {
+        final TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setGravity(android.view.Gravity.CENTER);
+        b.setPadding(dp(26), dp(13), dp(26), dp(13));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setTextColor(0xFFE8E8EA);
+        b.setBackground(buttonFace(false));
+        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                b.setBackground(buttonFace(focused));
+                b.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
+            }
+        });
+        return b;
+    }
+
+    private android.graphics.drawable.GradientDrawable buttonFace(boolean focused) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setCornerRadius(dp(10));
+        if (focused) {
+            d.setColor(0xFFF4F4F7);
+            d.setStroke(dp(2), 0xFFFFFFFF);
+        } else {
+            d.setColor(0xFF2A2A31);
+            d.setStroke(dp(2), 0xFF565660);
+        }
+        return d;
     }
 
     private void addRow(String title, List<Card.Item> items, String empty) {
@@ -144,6 +252,8 @@ public class MainActivity extends Activity {
             final Card.Item entry = item;
             final Card card = new Card(this, entry, new View.OnClickListener() {
                 @Override public void onClick(View v) { open(entry); }
+            }, new Runnable() {
+                @Override public void run() { askHide(entry); }
             });
             Tmdb.find(entry.title, entry.series, new Tmdb.Callback() {
                 @Override public void onResult(org.json.JSONObject found) {
@@ -207,6 +317,7 @@ public class MainActivity extends Activity {
                         (int) num(c, "season_display_number"), (int) num(c, "episode_display_number"),
                         str(c, "episode_title"));
                 item.engagement = num(c, "last_engagement_time_utc_millis");
+                if (hideStore.isHidden(item)) continue;
                 list.add(item);
             }
         } catch (Exception ignored) {
