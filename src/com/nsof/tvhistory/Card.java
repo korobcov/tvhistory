@@ -28,6 +28,7 @@ final class Card extends LinearLayout {
     Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs) {
         super(ctx);
         final int W = widthFor(prefs);
+        final Ui.Theme theme = Ui.of(prefs);
         setOrientation(VERTICAL);
         setFocusable(true);
         setPadding(dp(6), dp(6), dp(6), dp(6));
@@ -48,7 +49,7 @@ final class Card extends LinearLayout {
         GradientDrawable ringShape = new GradientDrawable();
         ringShape.setColor(0x00000000);
         ringShape.setCornerRadius(dp(10));
-        ringShape.setStroke(dp(2), 0xFF7FD8C9);
+        ringShape.setStroke(dp(2), theme.accent);
         ring.setBackground(ringShape);
         ring.setLayoutParams(new FrameLayout.LayoutParams(widthPx, artH));
         ring.setVisibility(View.GONE);
@@ -79,7 +80,7 @@ final class Card extends LinearLayout {
             art.addView(track);
 
             View fill = new View(ctx);
-            fill.setBackgroundColor(0xFFFF2D2D);   // red like YouTube: the frame is teal, this must differ
+            fill.setBackgroundColor(theme.progress);   // never the same colour as the focus frame
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
                     Math.max(dp(2), (int) ((W - dp(24)) * item.progress())), dp(5));
             flp.gravity = Gravity.BOTTOM;

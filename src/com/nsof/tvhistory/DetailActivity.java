@@ -196,8 +196,8 @@ public class DetailActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(10));
         if (focused) {
-            d.setColor(0xFF2E3A39);
-            d.setStroke(dp(2), 0xFF7FD8C9);
+            d.setColor(Ui.focusSurface(new Prefs(this)));
+            d.setStroke(dp(2), Ui.accent(new Prefs(this)));
         } else {
             d.setColor(0xFF232227);
             d.setStroke(dp(2), 0xFF33323A);

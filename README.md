@@ -59,6 +59,12 @@ opens its rows, and Back steps up to the list (a second Back closes the panel).
 ![Settings](docs/screenshots/settings.png)
 ![A settings section](docs/screenshots/settings-section.png)
 
+**Colour schemes.** "Display" has a theme row with six variants (teal, blue, violet, amber, green,
+red). A theme changes the focus frame and the highlighted surfaces; the watched-progress bar keeps its
+own colour so it never merges with the frame.
+
+![Choosing a theme](docs/screenshots/settings-themes.png)
+
 Pressing a row opens the list of its options with the current one ticked; the focus stays on that row
 instead of jumping back to the top.
 

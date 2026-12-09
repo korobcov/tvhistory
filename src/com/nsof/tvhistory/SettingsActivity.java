@@ -147,6 +147,9 @@ public class SettingsActivity extends Activity {
     private void buildSectionRows() {
         switch (section) {
             case 0:
+                choice("Цветовая схема", Ui.names(), Ui.indexOf(prefs.theme()), new Picker() {
+                    @Override public void pick(int i) { prefs.theme(Ui.THEMES[i].id); }
+                });
                 choice("Размер постеров", new String[]{"Маленькие", "Средние", "Большие"},
                         sizeIndex(), new Picker() {
                             @Override public void pick(int i) {
@@ -584,8 +587,8 @@ public class SettingsActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(10));
         if (focused) {
-            d.setColor(0xFF2E3A39);
-            d.setStroke(dp(2), 0xFF7FD8C9);
+            d.setColor(Ui.focusSurface(prefs));
+            d.setStroke(dp(2), Ui.accent(prefs));
         } else {
             d.setColor(0xFF232227);
             d.setStroke(dp(2), 0xFF33323A);

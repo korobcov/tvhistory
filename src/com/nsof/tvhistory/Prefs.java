@@ -47,6 +47,10 @@ final class Prefs {
 
     void hideKinopoiskAds(boolean v) { sp.edit().putBoolean("hide_kp_ads", v).apply(); }
 
+    String theme() { return sp.getString("theme", "teal"); }
+
+    void theme(String v) { sp.edit().putString("theme", v).apply(); }
+
     // — shelves —
 
     String shelfSort() { return sp.getString("shelf_sort", SORT_NAME); }
