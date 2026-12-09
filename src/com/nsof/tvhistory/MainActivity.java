@@ -296,6 +296,7 @@ public class MainActivity extends Activity {
         detail.putExtra("season", item.season);
         detail.putExtra("episode", item.episode);
         detail.putExtra("episodeTitle", item.episodeTitle);
+        detail.putExtra("pkg", item.pkg);
         startActivity(detail);
     }
 
@@ -330,7 +331,7 @@ public class MainActivity extends Activity {
                         num(c, "last_playback_position_millis"), duration,
                         label(ai), series,
                         (int) num(c, "season_display_number"), (int) num(c, "episode_display_number"),
-                        str(c, "episode_title"));
+                        str(c, "episode_title"), ai.packageName);
                 if (groupByApp && isPromo(intent)) continue;
                 item.engagement = num(c, "last_engagement_time_utc_millis");
                 if (hideStore.isHidden(item)) continue;

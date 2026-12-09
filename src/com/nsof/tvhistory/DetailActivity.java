@@ -28,6 +28,7 @@ public class DetailActivity extends Activity {
     private String appName;
     private int season, episode;
     private String providerPoster;
+    private String appPackage;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -35,6 +36,7 @@ public class DetailActivity extends Activity {
         intentUri = getIntent().getStringExtra("intent");
         appName = getIntent().getStringExtra("app");
         providerPoster = getIntent().getStringExtra("poster");
+        appPackage = getIntent().getStringExtra("pkg");
         season = getIntent().getIntExtra("season", 0);
         episode = getIntent().getIntExtra("episode", 0);
 
@@ -103,9 +105,7 @@ public class DetailActivity extends Activity {
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setPadding(0, dp(18), 0, 0);
 
-        String verb = pageSupported() ? "Открыть в " : "Запустить в ";
-        View open = makeButton(appName == null ? (pageSupported() ? "Открыть" : "Запустить")
-                : verb + appName, true);
+        View open = makeButton(appName == null ? "Перейти в приложение" : "Перейти в " + appName, true);
         open.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openService(); }
         });
@@ -205,7 +205,7 @@ public class DetailActivity extends Activity {
         return sb.toString();
     }
 
-    /** True for services whose link leads to the title's page; others can only start playback. */
+    /** True for services whose link leads to the title's page; the rest only get their app opened. */
     private boolean pageSupported() {
         if (intentUri == null) return false;
         if (intentUri.contains("/library/metadata/")) return false;   // Plex
@@ -219,6 +219,8 @@ public class DetailActivity extends Activity {
         }
         Intent intent;
         try {
+            // Always the exact media: the service's own deep link, only stripped of the playback
+            // parameters where the service has a page for it.
             intent = pageSupported() ? pageIntent(intentUri)
                     : Intent.parseUri(intentUri, Intent.URI_INTENT_SCHEME);
         } catch (Exception e) {

@@ -34,15 +34,16 @@ banners. Tested on a Xiaomi Mi Box 3 (Android 9, 2 GB RAM).
 
 ![Title page](docs/screenshots/title-page.png)
 
-## The button tells you what will happen
+## The button
 
-- **«Открыть в Кинопоиске»** — the service can be sent to the title's page, so the button opens it
-  (`kpatv://seasons?filmId=…`, the series page with its episodes). Nothing starts playing.
-- **«Запустить в Plex»** — Plex for Android TV cannot open an item page by deep link (`plex://preplay`,
-  bare `library/metadata`, `plex://library/…` all end up in the player or on the home screen), so the
-  button honestly says *Start* and starts playback from where you stopped.
+**«Перейти в Кинопоиск» / «Перейти в Plex»** always leads to that very title, using the service's own
+deep link:
 
-Unknown services take the second path: better to start the content than to pretend a page opened.
+- Kinopoisk gets `kpatv://…?filmId=…` stripped of the episode id, so it opens the series page with
+  its episodes instead of resuming one;
+- Plex for Android TV has no page deep link at all (`plex://preplay`, bare `library/metadata`,
+  `plex://library/…` end up in the player or on the home screen), so its own link is used as is —
+  it starts the title from where you stopped.
 
 ## Requirements
 

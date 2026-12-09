@@ -155,11 +155,13 @@ final class Card extends LinearLayout {
         final boolean series;
         final int season, episode;
         final String episodeTitle;
+        final String pkg;
         final long position, duration;
         long engagement;
 
         Item(String title, String poster, String intentUri, long position, long duration, String app,
-             boolean series, int season, int episode, String episodeTitle) {
+             boolean series, int season, int episode, String episodeTitle, String pkg) {
+            this.pkg = pkg;
             this.series = series;
             this.season = season;
             this.episode = episode;
