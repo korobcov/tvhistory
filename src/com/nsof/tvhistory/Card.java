@@ -66,7 +66,6 @@ final class Card extends LinearLayout {
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setLayoutParams(new FrameLayout.LayoutParams(widthPx, artH));
         art.addView(poster);
-        art.addView(ring);
         this.ring = ring;
         ImageLoader.loadCard(ctx, item.poster, poster, blurBack);
 
@@ -74,6 +73,7 @@ final class Card extends LinearLayout {
             FrameLayout track = new FrameLayout(ctx);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(5));
             lp.gravity = Gravity.BOTTOM;
+            lp.setMargins(dp(6), 0, dp(6), dp(6));   // inside the focus frame, not on top of it
             track.setLayoutParams(lp);
             track.setBackgroundColor(0x88000000);
             art.addView(track);
@@ -81,8 +81,9 @@ final class Card extends LinearLayout {
             View fill = new View(ctx);
             fill.setBackgroundColor(0xFF5CD6C0);
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
-                    Math.max(dp(2), (int) ((W - dp(12)) * item.progress())), dp(5));
+                    Math.max(dp(2), (int) ((W - dp(24)) * item.progress())), dp(5));
             flp.gravity = Gravity.BOTTOM;
+            flp.setMargins(dp(6), 0, dp(6), dp(6));
             fill.setLayoutParams(flp);
             art.addView(fill);
         }
@@ -104,6 +105,10 @@ final class Card extends LinearLayout {
             app.setLayoutParams(clp);
             art.addView(app);
         }
+
+        // Last child: the focus frame must sit above the poster, the chip and the progress bar —
+        // drawn earlier, they covered its bottom edge and it looked cut.
+        art.addView(ring, new FrameLayout.LayoutParams(widthPx, artH));
 
         TextView title = new TextView(ctx);
         title.setText(item.title);
