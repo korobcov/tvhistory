@@ -23,10 +23,23 @@ final class Tmdb {
 
     static final String IMG = "https://image.tmdb.org/t/p/w342";
     private static final String API = "https://api.themoviedb.org/3";
-    private static final String KEY = TmdbKey.KEY;
+    private static String key(android.content.Context ctx) { return new Prefs(ctx).tmdbKey(); }
 
-    /** Descriptions and posters change rarely; two weeks keeps it useful without going stale. */
-    private static final long META_TTL = 14L * 24L * 60L * 60L * 1000L;
+    /** Answers TMDB gives for the configured key: 1 when it works, 0 when rejected. */
+    static boolean checkKey(android.content.Context ctx) {
+        java.net.HttpURLConnection c = null;
+        try {
+            String url = API + "/configuration?api_key=" + key(ctx);
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(10000);
+            return c.getResponseCode() == 200;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
 
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -45,10 +58,11 @@ final class Tmdb {
     static void find(final android.content.Context ctx, final String title, final boolean preferTv,
                      final Callback cb) {
         if (title == null || title.isEmpty()) { cb.onResult(null); return; }
-        final String cacheKey = (preferTv ? "tv|" : "multi|") + title;
+        final String cacheKey = (preferTv ? "tv|" : "multi|")
+                + new Prefs(ctx).tmdbLanguage() + "|" + title;
         JSONObject hit = CACHE.get(cacheKey);
         if (hit == null) {
-            String cached = DiskCache.readMeta(ctx, cacheKey, META_TTL);
+            String cached = DiskCache.readMeta(ctx, cacheKey, new Prefs(ctx).metaTtlMs());
             if (cached != null) {
                 try {
                     hit = new JSONObject(cached);
@@ -62,7 +76,7 @@ final class Tmdb {
             @Override public void run() {
                 JSONObject found = null;
                 for (String attempt : attempts(title)) {
-                    found = query(attempt, preferTv);
+                    found = query(ctx, attempt, preferTv);
                     if (found != null) break;
                 }
                 final JSONObject hitResult = found;
@@ -107,11 +121,12 @@ final class Tmdb {
         return path == null || path.isEmpty() ? null : IMG + path;
     }
 
-    private static JSONObject query(String title, boolean preferTv) {
+    private static JSONObject query(android.content.Context ctx, String title, boolean preferTv) {
         HttpURLConnection c = null;
         try {
             String scope = preferTv ? "/search/tv" : "/search/multi";
-            String url = API + scope + "?api_key=" + KEY + "&language=ru&include_adult=false&query="
+            String url = API + scope + "?api_key=" + key(ctx) + "&language=" + new Prefs(ctx).tmdbLanguage()
+                    + "&include_adult=false&query="
                     + URLEncoder.encode(title, "UTF-8");
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(8000);
@@ -186,7 +201,6 @@ final class Tmdb {
         return "tv".equals(item.optString("media_type")) ? "сериал" : "фильм";
     }
 
-    static String apiKey() { return KEY; }
     static String baseApi() { return API; }
     static Uri none() { return null; }
 }

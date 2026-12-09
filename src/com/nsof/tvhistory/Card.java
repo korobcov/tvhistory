@@ -14,13 +14,19 @@ import android.widget.TextView;
 /** One poster tile: the whole art, its title, which app it came from, and a progress bar when partly watched. */
 final class Card extends LinearLayout {
 
-    static final int W = 340;
+    static int widthFor(Prefs prefs) {
+        String size = prefs.posterSize();
+        if (Prefs.SMALL.equals(size)) return 260;
+        if (Prefs.LARGE.equals(size)) return 440;
+        return 340;
+    }
 
     private final ImageView poster;
     private final int widthPx;
 
-    Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress) {
+    Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs) {
         super(ctx);
+        final int W = widthFor(prefs);
         setOrientation(VERTICAL);
         setFocusable(true);
         setPadding(dp(6), dp(6), dp(6), dp(6));
@@ -56,7 +62,7 @@ final class Card extends LinearLayout {
             art.addView(fill);
         }
 
-        if (item.app != null && !item.app.isEmpty()) {
+        if (prefs.showAppLabel() && item.app != null && !item.app.isEmpty()) {
             TextView app = new TextView(ctx);
             app.setText(item.app);
             app.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -85,7 +91,7 @@ final class Card extends LinearLayout {
         addView(art);
         addView(title);
 
-        if (item.season > 0 && item.episode > 0) {
+        if (prefs.showEpisode() && item.season > 0 && item.episode > 0) {
             TextView ep = new TextView(ctx);
             ep.setText(item.season + " сезон · " + item.episode + " серия");
             ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);

@@ -18,7 +18,9 @@ import java.util.Comparator;
  */
 final class DiskCache {
 
-    private static final long MAX_BYTES = 256L * 1024 * 1024;
+    private static long maxBytes(android.content.Context ctx) {
+        return Math.max(64, new Prefs(ctx).imageCacheMb()) * 1024L * 1024L;
+    }
 
     private DiskCache() {}
 
@@ -63,7 +65,7 @@ final class DiskCache {
         } finally {
             closeQuietly(out);
         }
-        trim(d);
+        trim(d, maxBytes(ctx));
     }
 
     /** The cached TMDB answer, or null when it is missing or older than maxAgeMs. */
@@ -101,19 +103,19 @@ final class DiskCache {
     }
 
     /** Oldest first, so a runaway cache cannot fill the box. */
-    private static void trim(File dir) {
+    private static void trim(File dir, long max) {
         File[] files = dir.listFiles();
         if (files == null) return;
         long total = 0;
         for (File f : files) total += f.length();
-        if (total <= MAX_BYTES) return;
+        if (total <= max) return;
         Arrays.sort(files, new Comparator<File>() {
             @Override public int compare(File a, File b) {
                 return Long.compare(a.lastModified(), b.lastModified());
             }
         });
         for (File f : files) {
-            if (total <= MAX_BYTES) break;
+            if (total <= max) break;
             total -= f.length();
             //noinspection ResultOfMethodCallIgnored
             f.delete();

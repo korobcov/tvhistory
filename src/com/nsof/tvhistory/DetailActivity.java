@@ -127,6 +127,14 @@ public class DetailActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(screen);
         open.requestFocus();
+        if (getIntent().getBooleanExtra("openNow", false)) {
+            getWindow().getDecorView().postDelayed(new Runnable() {
+                @Override public void run() {
+                    openService();
+                    finish();
+                }
+            }, 350);
+        }
 
         Tmdb.find(this, title, getIntent().getBooleanExtra("series", false), new Tmdb.Callback() {
             @Override public void onResult(JSONObject item) {

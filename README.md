@@ -50,6 +50,29 @@ deep link:
   `plex://library/…` end up in the player or on the home screen), so its own link is used as is —
   it starts the title from where you stopped.
 
+## Settings
+
+Everything lives behind the "Настройки" button in the top-right corner of the list:
+
+![Settings](docs/screenshots/settings.png)
+
+- **Display** — poster size (small / medium / large), the app label on the poster, the season/episode
+  line, each shelf on or off, and whether Kinopoisk's adverts are filtered out.
+- **Shelves** — order of the shelves (by name / by number of titles / by recency / **manual**), where
+  "Continue watching" goes, and the order inside a shelf.
+- **Presses** — what OK on a card does (title page or straight into the service) and whether a held
+  OK offers to hide.
+- **TMDB and cache** — your own API key (empty means the one compiled in), the language of TMDB data
+  (**the TV's own language by default**, or Russian/English), how long descriptions live, and the
+  image cache with its used size and a clean-up button.
+- **Hidden** — bring hidden titles back.
+
+**Manual order** works the way TV interfaces do it: press **left** on the first card of a shelf — the
+shelf is taken hold of, then ↑↓ moves the shelf, ←→ moves the card, OK finishes. The arrangement is
+stored and the sorting switches to "manual" by itself.
+
+![Moving a shelf](docs/screenshots/move-mode.png)
+
 ## Requirements
 
 - Android 5.0+ (minSdk 21), an Android TV device with a TV provider.

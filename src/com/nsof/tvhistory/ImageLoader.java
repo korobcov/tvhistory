@@ -28,6 +28,11 @@ final class ImageLoader {
 
     private ImageLoader() {}
 
+    /** Called after the user clears the cache on the settings screen. */
+    static void clearMemory() {
+        CACHE.evictAll();
+    }
+
     static void load(final Context ctx, final String uri, final ImageView view, final int widthPx) {
         if (uri == null || uri.isEmpty()) return;
         Bitmap hit = CACHE.get(uri);
@@ -57,7 +62,9 @@ final class ImageLoader {
     /** Shows the whole poster at its own aspect ratio, within a sensible height band. */
     private static void fit(ImageView view, Bitmap bmp, int widthPx) {
         int h = (int) (widthPx * (float) bmp.getHeight() / (float) Math.max(1, bmp.getWidth()));
-        h = Math.max(170, Math.min(430, h));
+        int min = (int) (widthPx * 0.5f);
+        int max = (int) (widthPx * 1.8f);
+        h = Math.max(min, Math.min(max, h));
         android.view.ViewGroup.LayoutParams lp = view.getLayoutParams();
         if (lp != null && lp.height != h) {
             lp.height = h;

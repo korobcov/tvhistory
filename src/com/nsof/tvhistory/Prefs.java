@@ -1,0 +1,150 @@
+package com.nsof.tvhistory;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.util.Locale;
+
+/** Everything the settings screen can change. One place, so the rest of the app only asks for values. */
+final class Prefs {
+
+    static final String SMALL = "small", MEDIUM = "medium", LARGE = "large";
+    static final String SORT_NAME = "name", SORT_COUNT = "count", SORT_RECENT = "recent";
+    static final String SORT_MANUAL = "manual";
+    static final String LANG_SYSTEM = "system", LANG_RU = "ru", LANG_EN = "en";
+
+    private static final String FILE = "settings";
+
+    final SharedPreferences sp;
+
+    Prefs(Context ctx) {
+        sp = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    // — display —
+
+    String posterSize() { return sp.getString("poster_size", MEDIUM); }
+
+    void posterSize(String v) { sp.edit().putString("poster_size", v).apply(); }
+
+    boolean showAppLabel() { return sp.getBoolean("show_app", true); }
+
+    void showAppLabel(boolean v) { sp.edit().putBoolean("show_app", v).apply(); }
+
+    boolean showEpisode() { return sp.getBoolean("show_episode", true); }
+
+    void showEpisode(boolean v) { sp.edit().putBoolean("show_episode", v).apply(); }
+
+    boolean showContinue() { return sp.getBoolean("show_continue", true); }
+
+    void showContinue(boolean v) { sp.edit().putBoolean("show_continue", v).apply(); }
+
+    boolean showFavourites() { return sp.getBoolean("show_favourites", true); }
+
+    void showFavourites(boolean v) { sp.edit().putBoolean("show_favourites", v).apply(); }
+
+    boolean hideKinopoiskAds() { return sp.getBoolean("hide_kp_ads", true); }
+
+    void hideKinopoiskAds(boolean v) { sp.edit().putBoolean("hide_kp_ads", v).apply(); }
+
+    // — shelves —
+
+    String shelfSort() { return sp.getString("shelf_sort", SORT_NAME); }
+
+    void shelfSort(String v) { sp.edit().putString("shelf_sort", v).apply(); }
+
+    boolean continueFirst() { return sp.getBoolean("continue_first", true); }
+
+    void continueFirst(boolean v) { sp.edit().putBoolean("continue_first", v).apply(); }
+
+    String itemSort() { return sp.getString("item_sort", SORT_RECENT); }
+
+    // — manual order, as the owner arranged it with the remote —
+
+    /** Shelf labels in the order they were placed. */
+    java.util.List<String> shelfOrder() {
+        return split(sp.getString("shelf_order", ""));
+    }
+
+    void shelfOrder(java.util.List<String> order) {
+        sp.edit().putString("shelf_order", join(order)).apply();
+    }
+
+    /** Item keys inside one shelf, in the placed order. */
+    java.util.List<String> itemOrder(String shelf) {
+        return split(sp.getString("item_order_" + shelf, ""));
+    }
+
+    void itemOrder(String shelf, java.util.List<String> order) {
+        sp.edit().putString("item_order_" + shelf, join(order)).apply();
+    }
+
+    private static java.util.List<String> split(String raw) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (raw == null || raw.isEmpty()) return out;
+        for (String part : raw.split("\n")) if (!part.isEmpty()) out.add(part);
+        return out;
+    }
+
+    private static String join(java.util.List<String> parts) {
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.indexOf('\n') >= 0) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(p);
+        }
+        return sb.toString();
+    }
+
+    void itemSort(String v) { sp.edit().putString("item_sort", v).apply(); }
+
+    // — presses —
+
+    boolean clickOpensService() { return sp.getBoolean("click_service", false); }
+
+    void clickOpensService(boolean v) { sp.edit().putBoolean("click_service", v).apply(); }
+
+    boolean longPressHide() { return sp.getBoolean("long_hide", true); }
+
+    void longPressHide(boolean v) { sp.edit().putBoolean("long_hide", v).apply(); }
+
+    // — tmdb and cache —
+
+    /** The key typed on the TV; empty means the one compiled in at build time. */
+    String tmdbKey() {
+        String own = sp.getString("tmdb_key", "").trim();
+        return own.isEmpty() ? TmdbKey.KEY : own;
+    }
+
+    boolean hasOwnKey() { return !sp.getString("tmdb_key", "").trim().isEmpty(); }
+
+    void tmdbKey(String v) { sp.edit().putString("tmdb_key", v == null ? "" : v.trim()).apply(); }
+
+    String langSetting() { return sp.getString("tmdb_lang", LANG_SYSTEM); }
+
+    void langSetting(String v) { sp.edit().putString("tmdb_lang", v).apply(); }
+
+    /** What TMDB should answer in: the chosen language, or the TV's own by default. */
+    String tmdbLanguage() {
+        String set = langSetting();
+        if (LANG_RU.equals(set)) return "ru-RU";
+        if (LANG_EN.equals(set)) return "en-US";
+        String sys = Locale.getDefault().getLanguage();
+        if ("ru".equals(sys)) return "ru-RU";
+        if ("en".equals(sys)) return "en-US";
+        return "en-US";
+    }
+
+    int metaTtlDays() { return sp.getInt("meta_ttl_days", 14); }
+
+    void metaTtlDays(int v) { sp.edit().putInt("meta_ttl_days", v).apply(); }
+
+    long metaTtlMs() {
+        int days = metaTtlDays();
+        return days <= 0 ? Long.MAX_VALUE : days * 24L * 60L * 60L * 1000L;
+    }
+
+    int imageCacheMb() { return sp.getInt("cache_mb", 256); }
+
+    void imageCacheMb(int v) { sp.edit().putInt("cache_mb", v).apply(); }
+}
