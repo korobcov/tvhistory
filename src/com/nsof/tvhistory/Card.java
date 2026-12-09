@@ -79,7 +79,7 @@ final class Card extends LinearLayout {
             art.addView(track);
 
             View fill = new View(ctx);
-            fill.setBackgroundColor(0xFF5CD6C0);
+            fill.setBackgroundColor(0xFFFF2D2D);   // red like YouTube: the frame is teal, this must differ
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
                     Math.max(dp(2), (int) ((W - dp(24)) * item.progress())), dp(5));
             flp.gravity = Gravity.BOTTOM;
