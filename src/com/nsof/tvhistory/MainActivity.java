@@ -380,10 +380,13 @@ public class MainActivity extends Activity {
         sort.setBackground(face(false));
         sort.setFocusable(true);
         sort.setClickable(true);
+        // Hidden until the viewer presses left on the first card of this row: the list stays clean.
+        sort.setVisibility(active ? View.VISIBLE : View.GONE);
         sort.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
                 ((TextView) v).setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
+                if (!focused && !shelf.id.equals(reorderingId)) v.setVisibility(View.GONE);
             }
         });
         sort.setOnClickListener(new View.OnClickListener() {
@@ -530,11 +533,14 @@ public class MainActivity extends Activity {
             if (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
                 View focused = getCurrentFocus();
                 if (focused instanceof Card && isRowStart(focused)) {
-                    View sort = sortButtons.get(String.valueOf(focused.getTag()));
+                    final View sort = sortButtons.get(String.valueOf(focused.getTag()));
                     if (sort != null) {
-                        final View target = sort;
-                        target.post(new Runnable() {
-                            @Override public void run() { target.requestFocus(); }
+                        sort.setVisibility(View.VISIBLE);
+                        sort.setAlpha(0f);
+                        sort.setTranslationX(-dp(10));
+                        sort.animate().alpha(1f).translationX(0f).setDuration(120).start();
+                        sort.post(new Runnable() {
+                            @Override public void run() { sort.requestFocus(); }
                         });
                         return true;
                     }
