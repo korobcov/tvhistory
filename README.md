@@ -57,6 +57,11 @@ the shelves, leaving them visible on the left, and slides away again when you pr
 
 ![Settings](docs/screenshots/settings.png)
 
+Pressing a row opens the list of its options with the current one ticked; the focus stays on that row
+instead of jumping back to the top.
+
+![Choosing an option](docs/screenshots/settings-options.png)
+
 - **Display** — poster size (small / medium / large), the app label on the poster, the season/episode
   line, each shelf on or off, and whether Kinopoisk's adverts are filtered out.
 - **Shelves** — order of the shelves (by name / by number of titles / by recency / **manual**), where
