@@ -155,13 +155,30 @@ final class Updater {
         }, "update-download").start();
     }
 
+    /** Allowed to hand an APK to the installer? Since Android 8 this is a per-app toggle. */
+    static boolean canInstall(Context ctx) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return true;
+        return ctx.getPackageManager().canRequestPackageInstalls();
+    }
+
+    /** Opens the system screen where the app is allowed to install updates. */
+    static void requestInstallPermission(Context ctx) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + ctx.getPackageName()));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(i);
+    }
+
     /** Asks the system installer to take over; it shows its own confirmation. */
+    @SuppressWarnings("deprecation")
     static void install(Context ctx, File apk) {
         Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + apk.getName());
-        Intent i = new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // ACTION_INSTALL_PACKAGE goes straight to the installer; plain VIEW may offer a chooser.
+        Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE).setData(uri);
+        i.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         ctx.startActivity(i);
     }
 

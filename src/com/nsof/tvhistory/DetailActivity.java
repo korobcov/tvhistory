@@ -263,11 +263,9 @@ public class DetailActivity extends Activity {
         if (kind != null) sb.append(sb.length() > 0 ? "  •  " : "").append(kind);
         if (rating > 0) sb.append(sb.length() > 0 ? "  •  " : "")
                 .append(String.format(java.util.Locale.ROOT, "%.1f", rating)).append(" TMDB");
-        if (season > 0 && episode > 0) sb.append(sb.length() > 0 ? "  •  " : "")
-                .append(season)
-                .append(T.isRussian() ? " сезон, " : " season, ")
-                .append(episode)
-                .append(T.isRussian() ? " серия" : " episode");
+        if (season > 0 && episode > 0) {
+            sb.append(sb.length() > 0 ? "  •  " : "").append(T.seasonEpisode(season, episode));
+        }
         if (appName != null) sb.append(sb.length() > 0 ? "  •  " : "").append(appName);
         return sb.toString();
     }

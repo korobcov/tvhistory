@@ -58,6 +58,8 @@ final class T {
         EN.put("Проверять при запуске", "Check on start");
         EN.put("У вас последняя версия", "You have the latest version");
         EN.put("Не удалось проверить обновления", "Could not check for updates");
+        EN.put("Разрешите установку", "Allow the install");
+        EN.put("Разрешить", "Allow");
         EN.put("Русский", "Russian");
         EN.put("Английский", "English");
         EN.put("Цветовая схема", "Colour scheme");

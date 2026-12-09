@@ -93,7 +93,11 @@ final class UpdateUi {
         dialog.show();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            dialog.getWindow().setLayout(dp(host, 820), dp(host, 560));
+            dialog.getWindow().setGravity(Gravity.CENTER);
+            android.util.DisplayMetrics dm = host.getResources().getDisplayMetrics();
+            int width = Math.min(dp(host, 820), Math.round(dm.widthPixels * 0.86f));
+            int height = Math.min(dp(host, 560), Math.round(dm.heightPixels * 0.80f));
+            dialog.getWindow().setLayout(width, height);
         }
         update.requestFocus();
     }
@@ -122,8 +126,12 @@ final class UpdateUi {
                 text.setText(status);
             }
 
-            @Override public void onDone(File apk) {
+            @Override public void onDone(final File apk) {
                 progress.dismiss();
+                if (!Updater.canInstall(host)) {
+                    askPermission(host, apk);
+                    return;
+                }
                 Updater.install(host, apk);
             }
 
@@ -133,6 +141,65 @@ final class UpdateUi {
                         Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    /** Android 8+ needs the viewer to allow installs from this app once. */
+    private static void askPermission(final Activity host, final File apk) {
+        final Dialog dialog = new Dialog(host);
+        LinearLayout box = new LinearLayout(host);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(host, 28), dp(host, 24), dp(host, 28), dp(host, 20));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF1B1B1F);
+        bg.setCornerRadius(dp(host, 14));
+        box.setBackground(bg);
+
+        TextView title = new TextView(host);
+        title.setText(T.of("Разрешите установку"));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTextColor(0xFFF2F2F5);
+        box.addView(title);
+
+        TextView text = new TextView(host);
+        text.setText(T.of("Android просит разрешить этому приложению устанавливать обновления. "
+                + "Включите переключатель и вернитесь сюда."));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        text.setTextColor(0xFFCFCFD6);
+        text.setPadding(0, dp(host, 8), 0, dp(host, 16));
+        box.addView(text);
+
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setClipChildren(false);
+
+        View allow = button(host, T.of("Разрешить"), true);
+        allow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dialog.dismiss();
+                Updater.requestInstallPermission(host);
+            }
+        });
+        row.addView(allow);
+
+        View cancel = button(host, T.of("Отмена"), false);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        clp.leftMargin = dp(host, 16);
+        cancel.setLayoutParams(clp);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { dialog.dismiss(); }
+        });
+        row.addView(cancel);
+        box.addView(row);
+
+        dialog.setContentView(box);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            dialog.getWindow().setGravity(Gravity.CENTER);
+            dialog.getWindow().setLayout(dp(host, 700), LinearLayout.LayoutParams.WRAP_CONTENT);
+        }
+        allow.requestFocus();
     }
 
     private static View button(Activity host, String label, boolean primary) {

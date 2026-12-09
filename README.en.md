@@ -97,6 +97,17 @@ step, by shelf id, and restored on the next launch; the ends of the list simply 
 ![The button appears on its own row](docs/screenshots/sort-button-en.png)
 ![Reordering a shelf](docs/screenshots/reorder-en.png)
 
+## Updates
+
+The app checks GitHub releases itself and, when a newer version exists, offers the update: it lists
+what changed since the installed version and shows two buttons, Update and Cancel. Update downloads
+the APK and hands it to the system installer, which asks for the usual confirmation.
+
+![Update offered](docs/screenshots/update-offer.png)
+
+The check can be turned off (About → "Check on start") or run by hand ("Check for updates"). Once,
+Android asks to allow this app to install APKs; the app opens that switch for you.
+
 ## What's new
 
 See [CHANGELOG.md](CHANGELOG.md) — written in plain language.
