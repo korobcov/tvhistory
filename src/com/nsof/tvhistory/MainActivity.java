@@ -1,0 +1,229 @@
+package com.nsof.tvhistory;
+
+import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** "Продолжить просмотр" and "Избранное" read from the TV provider's Watch Next and preview programs. */
+public class MainActivity extends Activity {
+
+    private static final String PERM = "android.permission.READ_TV_LISTINGS";
+    private static final String WATCH_NEXT = "content://android.media.tv/watch_next_program";
+    private static final String PREVIEW = "content://android.media.tv/preview_program";
+
+    private LinearLayout root;
+    private android.widget.ScrollView scroller;
+    private View firstCard;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(36), dp(28), dp(36), dp(28));
+        scroller = new android.widget.ScrollView(this);
+        scroller.setFocusable(false);
+        scroller.setBackgroundColor(0xFF0E0E10);
+        scroller.addView(root, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+        setContentView(scroller);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (checkSelfPermission(PERM) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{PERM}, 1);
+        }
+        rebuild();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
+        super.onRequestPermissionsResult(code, p, g);
+        rebuild();
+    }
+
+    private void rebuild() {
+        root.removeAllViews();
+        firstCard = null;
+
+        List<Card.Item> continueWatching = read(WATCH_NEXT, new String[]{
+                "title", "package_name", "type", "poster_art_uri", "intent_uri", "watch_next_type",
+                "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
+                "season_display_number", "episode_display_number", "episode_title"});
+        List<Card.Item> favourites = read(PREVIEW, new String[]{
+                "title", "package_name", "type", "poster_art_uri", "thumbnail_uri", "intent_uri",
+                "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
+                "season_display_number", "episode_display_number", "episode_title"});
+
+        addRow("Продолжить просмотр", continueWatching,
+                "Пока пусто. Запустите фильм в Кинопоиске, Plex или Lampa — он появится здесь.");
+        addRow("Избранное", favourites, "Приложения пока ничего не добавили в избранное.");
+        final View focusTarget = firstCard;
+        if (focusTarget != null) {
+            focusTarget.post(new Runnable() {
+                @Override public void run() { focusTarget.requestFocus(); }
+            });
+        }
+    }
+
+    private void addRow(String title, List<Card.Item> items, String empty) {
+        TextView head = new TextView(this);
+        head.setText(title);
+        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        head.setTextColor(0xFFB9B9C0);
+        head.setPadding(dp(8), dp(18), 0, dp(12));
+        root.addView(head);
+
+        if (items.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText(empty);
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            none.setTextColor(0xFF7C7C85);
+            none.setPadding(dp(8), 0, 0, dp(16));
+            root.addView(none);
+            return;
+        }
+
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        for (Card.Item item : items) {
+            final Card.Item entry = item;
+            final Card card = new Card(this, entry, new View.OnClickListener() {
+                @Override public void onClick(View v) { open(entry); }
+            });
+            Tmdb.find(entry.title, entry.series, new Tmdb.Callback() {
+                @Override public void onResult(org.json.JSONObject found) {
+                    card.setPoster(Tmdb.posterUrl(found));
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Card.W, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(16);
+            card.setLayoutParams(lp);
+            line.addView(card);
+            if (firstCard == null) firstCard = card;
+        }
+        scroll.addView(line);
+        root.addView(scroll);
+    }
+
+    /** A card opens the title's page; only its button hands over to the service. */
+    private void open(Card.Item item) {
+        Intent detail = new Intent(this, DetailActivity.class);
+        detail.putExtra("title", item.title);
+        detail.putExtra("intent", item.intentUri);
+        detail.putExtra("app", item.app);
+        detail.putExtra("poster", item.poster);
+        detail.putExtra("series", item.series);
+        detail.putExtra("season", item.season);
+        detail.putExtra("episode", item.episode);
+        detail.putExtra("episodeTitle", item.episodeTitle);
+        startActivity(detail);
+    }
+
+    /** Reads a table into items, newest first, no duplicates by title. */
+    private List<Card.Item> read(String uri, String[] cols) {
+        List<Card.Item> list = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        ContentResolver cr = getContentResolver();
+        Cursor c = null;
+        try {
+            c = cr.query(Uri.parse(uri), cols, null, null, null);
+            if (c == null) return list;
+            while (c.moveToNext()) {
+                String pkg = str(c, "package_name");
+                android.content.pm.ApplicationInfo ai = appInfo(pkg);
+                if (ai == null) continue;
+                String title = str(c, "title");
+                String intent = str(c, "intent_uri");
+                if (title == null && intent == null) continue;
+                String key = title == null ? "id:" + intent : title.trim().toLowerCase();
+                if (!seen.add(key)) continue;
+                String art = str(c, "poster_art_uri");
+                if (art == null) art = str(c, "thumbnail_uri");
+                if (intent != null && list.size() < 6) {
+                    android.util.Log.i("TVHISTORY", "INTENT " + pkg + " -> " + intent);
+                }
+                if (list.size() < 3) {
+                    StringBuilder all = new StringBuilder();
+                    for (int i = 0; i < c.getColumnCount(); i++) {
+                        all.append(c.getColumnName(i)).append('=').append(c.getString(i)).append(" | ");
+                    }
+                    android.util.Log.i("TVHISTORY", uri + " ROW: " + all);
+                }
+                int type = (int) num(c, "type");
+                long duration = num(c, "duration_millis");
+                // A nine-minute entry is an episode, whatever the provider typed it as; that keeps a
+                // "Луана" cartoon from being matched to the 1968 film of the same name.
+                boolean series = type == 1 || type == 2 || type == 4
+                        || (duration > 0 && duration < 45L * 60L * 1000L);
+                Card.Item item = new Card.Item(title, art, intent,
+                        num(c, "last_playback_position_millis"), duration,
+                        label(ai), series,
+                        (int) num(c, "season_display_number"), (int) num(c, "episode_display_number"),
+                        str(c, "episode_title"));
+                item.engagement = num(c, "last_engagement_time_utc_millis");
+                list.add(item);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        Collections.sort(list, new java.util.Comparator<Card.Item>() {
+            @Override public int compare(Card.Item a, Card.Item b) {
+                return Long.compare(b.engagement, a.engagement);
+            }
+        });
+        return list.size() > 24 ? new ArrayList<>(list.subList(0, 24)) : list;
+    }
+
+    /** A row from an app that is uninstalled or disabled would only show a dead tile. */
+    private android.content.pm.ApplicationInfo appInfo(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return null;
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+            return ai.enabled ? ai : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String label(android.content.pm.ApplicationInfo ai) {
+        if (ai == null) return null;
+        CharSequence cs = getPackageManager().getApplicationLabel(ai);
+        return cs == null ? null : cs.toString();
+    }
+
+    private static String str(Cursor c, String col) {
+        int i = c.getColumnIndex(col);
+        return i < 0 || c.isNull(i) ? null : c.getString(i);
+    }
+
+    private static long num(Cursor c, String col) {
+        int i = c.getColumnIndex(col);
+        return i < 0 || c.isNull(i) ? 0L : c.getLong(i);
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+}

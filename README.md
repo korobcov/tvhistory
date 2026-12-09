@@ -1,0 +1,101 @@
+# TV History
+
+[Русский](README.ru.md) · **English**
+
+A small launcher-independent Android TV app that turns the system's **Continue watching** and
+**Favourites** lists into a proper screen: real posters, descriptions, season and episode numbers,
+and a title page that hands you over to the service instead of silently starting a video.
+
+Made for boxes and TVs whose stock launcher either has no such rows or drowns them in promo
+banners. Tested on a Xiaomi Mi Box 3 (Android 9, 2 GB RAM).
+
+![Continue watching and Favourites](docs/screenshots/history.png)
+
+## What it does
+
+- Reads the **TV provider** tables `watch_next_program` (Continue watching) and
+  `preview_program` (Favourites) — the same data Google TV's own rows are built from.
+- Fills in **posters, backdrops and descriptions from TMDB**, in Russian, matched by title and,
+  where possible, by media type: an entry shorter than 45 minutes is looked up as a series, so a
+  cartoon "Луана" is not confused with the 1968 film of the same name.
+- Shows **season and episode numbers** (`1 сезон · 49 серия`) on the card and on the title page.
+- Drops rows published by uninstalled or disabled apps — otherwise you get dead tiles.
+- De-duplicates by title and sorts by last-watched time.
+- Opens a **title page** when you press a card, not the player: poster, year, type, TMDB rating,
+  description, and a blurred backdrop taken from TMDB (or from the service's own still when TMDB
+  has no match).
+
+![Title page](docs/screenshots/title-page.png)
+
+## The button tells you what will happen
+
+- **«Открыть в Кинопоиске»** — the service can be sent to the title's page, so the button opens it
+  (`kpatv://seasons?filmId=…`, the series page with its episodes). Nothing starts playing.
+- **«Запустить в Plex»** — Plex for Android TV cannot open an item page by deep link (`plex://preplay`,
+  bare `library/metadata`, `plex://library/…` all end up in the player or on the home screen), so the
+  button honestly says *Start* and starts playback from where you stopped.
+
+Unknown services take the second path: better to start the content than to pretend a page opened.
+
+## Requirements
+
+- Android 5.0+ (minSdk 21), an Android TV device with a TV provider.
+- At least one app that actually publishes Watch Next or preview rows. Kinopoisk and Plex do;
+  Lampa and TorrServe do not — their history lives inside them.
+- A free **TMDB API key** to build.
+
+## Build
+
+No Gradle: `aapt2`, `javac`, `d8`, `zipalign` and `apksigner` are enough.
+
+```bash
+# 1. Point build.sh at your JDK and Android SDK (edit BT, PLATFORM, JAVA_HOME)
+# 2. Provide the TMDB key: a file beside build.sh or an environment variable
+echo YOUR_TMDB_V3_KEY > tmdb.key
+
+./build.sh            # -> out/app.apk
+```
+
+`tmdb.key` and the generated `TmdbKey.java` are git-ignored: the key is compiled in, never committed.
+
+## Install
+
+```bash
+adb connect 192.168.1.83:5555
+adb install -r out/app.apk
+# runtime permission: on screen, or from the shell
+adb shell pm grant com.nsof.tvhistory android.permission.READ_TV_LISTINGS
+```
+
+If the device refuses a self-signed APK with `INSTALL_FAILED_VERIFICATION_FAILURE`, disable the
+installer verifier for the moment of installing:
+
+```bash
+adb shell settings put global verifier_verify_adb_installs 0
+adb install -r out/app.apk
+adb shell settings put global verifier_verify_adb_installs 1
+```
+
+The app is a normal leanback-launcher app, so it shows up in any launcher; it does not try to be
+the home screen.
+
+## Layout notes
+
+- Cards size themselves to the poster's aspect ratio; the list scrolls vertically, so both rows
+  never have to fit on one screen.
+- The title page's picture is sized by `adjustViewBounds`, so a horizontal still gets no grey bands
+  above and below it.
+- Buttons are custom views: dark chip at rest, white fill with dark text and a slight scale-up on
+  focus — the stock TV buttons are almost invisible from a sofa.
+
+## Known limitations
+
+- Plex offers no deep link to an item page (see above).
+- `episode_title` exists in the provider but neither Kinopoisk nor Plex fills it, so only numbers
+  are shown.
+- TMDB data is Russian-only (`language=ru`) — easy to make configurable if needed.
+- No caching on disk: posters and descriptions are fetched again on each cold start.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

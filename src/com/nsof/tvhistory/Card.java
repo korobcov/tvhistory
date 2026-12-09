@@ -1,0 +1,146 @@
+package com.nsof.tvhistory;
+
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** One poster tile: the whole art, its title, which app it came from, and a progress bar when partly watched. */
+final class Card extends LinearLayout {
+
+    static final int W = 340;
+
+    private final ImageView poster;
+    private final int widthPx;
+
+    Card(Context ctx, Item item, View.OnClickListener click) {
+        super(ctx);
+        setOrientation(VERTICAL);
+        setFocusable(true);
+        setPadding(dp(6), dp(6), dp(6), dp(6));
+
+        FrameLayout art = new FrameLayout(ctx);
+        art.setLayoutParams(new FrameLayout.LayoutParams(W - dp(12), LayoutParams.WRAP_CONTENT));
+        GradientDrawable frame = new GradientDrawable();
+        frame.setColor(0xFF1C1C20);
+        frame.setCornerRadius(dp(10));
+        art.setBackground(frame);
+
+        widthPx = W - dp(12);
+        poster = new ImageView(ctx);
+        poster.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        poster.setLayoutParams(new FrameLayout.LayoutParams(widthPx, dp(430)));
+        art.addView(poster);
+        ImageLoader.load(ctx, item.poster, poster, widthPx);
+
+        if (item.progress() > 0f && item.progress() < 1f) {
+            FrameLayout track = new FrameLayout(ctx);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(5));
+            lp.gravity = Gravity.BOTTOM;
+            track.setLayoutParams(lp);
+            track.setBackgroundColor(0x88000000);
+            art.addView(track);
+
+            View fill = new View(ctx);
+            fill.setBackgroundColor(0xFF5CD6C0);
+            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
+                    Math.max(dp(2), (int) ((W - dp(12)) * item.progress())), dp(5));
+            flp.gravity = Gravity.BOTTOM;
+            fill.setLayoutParams(flp);
+            art.addView(fill);
+        }
+
+        if (item.app != null && !item.app.isEmpty()) {
+            TextView app = new TextView(ctx);
+            app.setText(item.app);
+            app.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            app.setTextColor(0xFFDADAE0);
+            app.setPadding(dp(7), dp(2), dp(7), dp(2));
+            GradientDrawable chip = new GradientDrawable();
+            chip.setColor(0xCC000000);
+            chip.setCornerRadius(dp(5));
+            app.setBackground(chip);
+            FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
+                    LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            clp.gravity = Gravity.BOTTOM | Gravity.START;
+            clp.setMargins(dp(6), 0, 0, dp(9));
+            app.setLayoutParams(clp);
+            art.addView(app);
+        }
+
+        TextView title = new TextView(ctx);
+        title.setText(item.title);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTextColor(0xFFE8E8EA);
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setPadding(dp(2), dp(7), dp(2), 0);
+
+        addView(art);
+        addView(title);
+
+        if (item.season > 0 && item.episode > 0) {
+            TextView ep = new TextView(ctx);
+            ep.setText(item.season + " сезон · " + item.episode + " серия");
+            ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            ep.setTextColor(0xFF9C9CA6);
+            ep.setPadding(dp(2), dp(2), dp(2), 0);
+            addView(ep);
+        }
+
+        setOnClickListener(click);
+        setOnFocusChangeListener(new OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                GradientDrawable ring = new GradientDrawable();
+                ring.setColor(focused ? 0xFF2E2E34 : 0x00000000);
+                ring.setCornerRadius(dp(12));
+                ring.setStroke(dp(2), focused ? 0xFFE8E8EA : 0x00000000);
+                setBackground(ring);
+                setElevation(focused ? dp(6) : 0);
+            }
+        });
+    }
+
+    /** Swaps the provider's still for the real poster once TMDB answers. */
+    void setPoster(String uri) {
+        if (uri != null && !uri.isEmpty()) ImageLoader.load(getContext(), uri, poster, widthPx);
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    static final class Item {
+        final String title, poster, intentUri, app;
+        final boolean series;
+        final int season, episode;
+        final String episodeTitle;
+        final long position, duration;
+        long engagement;
+
+        Item(String title, String poster, String intentUri, long position, long duration, String app,
+             boolean series, int season, int episode, String episodeTitle) {
+            this.series = series;
+            this.season = season;
+            this.episode = episode;
+            this.episodeTitle = episodeTitle;
+            this.title = title == null || title.trim().isEmpty() ? "Без названия" : title.trim();
+            this.poster = poster;
+            this.intentUri = intentUri;
+            this.position = position;
+            this.duration = duration;
+            this.app = app;
+        }
+
+        float progress() {
+            if (duration <= 0) return 0f;
+            return Math.min(1f, (float) position / (float) duration);
+        }
+    }
+}

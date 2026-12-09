@@ -1,0 +1,175 @@
+package com.nsof.tvhistory;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Posters and descriptions from TMDB, looked up by the title the TV provider gives us. */
+final class Tmdb {
+
+    static final String IMG = "https://image.tmdb.org/t/p/w342";
+    private static final String API = "https://api.themoviedb.org/3";
+    private static final String KEY = TmdbKey.KEY;
+
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Map<String, JSONObject> CACHE =
+            new LinkedHashMap<String, JSONObject>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, JSONObject> e) {
+                    return size() > 64;
+                }
+            };
+
+    interface Callback { void onResult(JSONObject result); }
+
+    private Tmdb() {}
+
+    /** Best match for a title: a movie or series object with poster_path, overview, year, vote_average. */
+    static void find(final String title, final boolean preferTv, final Callback cb) {
+        if (title == null || title.isEmpty()) { cb.onResult(null); return; }
+        String cacheKey = (preferTv ? "tv|" : "multi|") + title;
+        JSONObject hit = CACHE.get(cacheKey);
+        if (hit != null) { cb.onResult(hit); return; }
+        POOL.execute(new Runnable() {
+            @Override public void run() {
+                JSONObject found = null;
+                for (String attempt : attempts(title)) {
+                    found = query(attempt, preferTv);
+                    if (found != null) break;
+                }
+                final JSONObject hitResult = found;
+                if (hitResult != null) CACHE.put(cacheKey, hitResult);
+                MAIN.post(new Runnable() {
+                    @Override public void run() { cb.onResult(hitResult); }
+                });
+            }
+        });
+    }
+
+    /**
+     * Variants worth looking up. A single-word cut ("Луана" out of "Луана. Специальные эпизоды")
+     * brings back an unrelated film of the same name, so a cut must keep at least two words.
+     */
+    private static java.util.List<String> attempts(String title) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        out.add(title);
+        int cut = title.lastIndexOf(". ");
+        if (cut > 0) {
+            String head = title.substring(0, cut).trim();
+            if (head.split(" ").length >= 2) out.add(head);
+        }
+        int colon = title.indexOf(':');
+        if (colon > 1) out.add(title.substring(0, colon).trim());
+        return out;
+    }
+
+    /** The wide still used as the page background. */
+    static String backdropUrl(JSONObject item) {
+        if (item == null) return null;
+        String path = item.optString("backdrop_path", null);
+        return path == null || path.isEmpty() ? null : "https://image.tmdb.org/t/p/w1280" + path;
+    }
+
+    static String posterUrl(JSONObject item) {
+        if (item == null) return null;
+        String path = item.optString("poster_path", null);
+        return path == null || path.isEmpty() ? null : IMG + path;
+    }
+
+    private static JSONObject query(String title, boolean preferTv) {
+        HttpURLConnection c = null;
+        try {
+            String scope = preferTv ? "/search/tv" : "/search/multi";
+            String url = API + scope + "?api_key=" + KEY + "&language=ru&include_adult=false&query="
+                    + URLEncoder.encode(title, "UTF-8");
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(10000);
+            int code = c.getResponseCode();
+            android.util.Log.i("TVHISTORY", "tmdb " + code + " " + (preferTv ? "tv" : "multi") + " «" + title + "»");
+            StringBuilder body = new StringBuilder();
+            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+            String line;
+            while ((line = r.readLine()) != null) body.append(line);
+            r.close();
+
+            JSONArray results = new JSONObject(body.toString()).optJSONArray("results");
+            if (results == null || results.length() == 0) return null;
+
+            JSONObject best = null;
+            double bestScore = -1;
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject o = results.optJSONObject(i);
+                if (o == null) continue;
+                String type = o.optString("media_type");
+                if ("person".equals(type)) continue;
+                String name = o.optString("title", o.optString("name", ""));
+                double score = similarity(title, name);
+                if (o.optString("poster_path", null) == null) score -= 0.3;
+                if (score > bestScore) { bestScore = score; best = o; }
+            }
+            if (best == null || bestScore < 0.45) return null;
+
+            String date = best.optString("release_date", best.optString("first_air_date", ""));
+            if (date != null && date.length() >= 4) best.put("year", date.substring(0, 4));
+            best.put("media_type", best.optString("media_type", preferTv ? "tv" : "movie"));
+            return best;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    /** Crude title similarity: normalised shared-token ratio, enough to reject wrong matches. */
+    private static double similarity(String a, String b) {
+        String x = normalise(a), y = normalise(b);
+        if (x.equals(y)) return 1.0;
+        if (x.contains(y) || y.contains(x)) return 0.8;
+        String[] p = x.split(" "), q = y.split(" ");
+        int same = 0;
+        for (String w1 : p) for (String w2 : q) if (w1.equals(w2) && w1.length() > 2) { same++; break; }
+        return p.length == 0 ? 0 : (double) same / Math.max(p.length, q.length);
+    }
+
+    private static String normalise(String s) {
+        return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    static String text(JSONObject item, String name) {
+        if (item == null) return null;
+        String v = item.optString(name, null);
+        return v == null || v.isEmpty() ? null : v;
+    }
+
+    static double rating(JSONObject item) {
+        return item == null ? 0 : item.optDouble("vote_average", 0);
+    }
+
+    static String year(JSONObject item) {
+        return item == null ? null : item.optString("year", null);
+    }
+
+    static String kind(JSONObject item) {
+        if (item == null) return null;
+        return "tv".equals(item.optString("media_type")) ? "сериал" : "фильм";
+    }
+
+    static String apiKey() { return KEY; }
+    static String baseApi() { return API; }
+    static Uri none() { return null; }
+}

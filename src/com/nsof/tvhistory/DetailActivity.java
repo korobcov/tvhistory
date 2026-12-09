@@ -1,0 +1,254 @@
+package com.nsof.tvhistory;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+/** A title's own page: poster and description from TMDB, and only then a button into the service. */
+public class DetailActivity extends Activity {
+
+    private ImageView poster;
+    private ImageView backdrop;
+    private TextView meta;
+    private TextView overview;
+    private String intentUri;
+    private String appName;
+    private int season, episode;
+    private String providerPoster;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        final String title = getIntent().getStringExtra("title");
+        intentUri = getIntent().getStringExtra("intent");
+        appName = getIntent().getStringExtra("app");
+        providerPoster = getIntent().getStringExtra("poster");
+        season = getIntent().getIntExtra("season", 0);
+        episode = getIntent().getIntExtra("episode", 0);
+
+        FrameLayout screen = new FrameLayout(this);
+        screen.setBackgroundColor(0xFF0E0E10);
+
+        backdrop = new ImageView(this);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        screen.addView(backdrop, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0xE60E0E10);
+        screen.addView(scrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setPadding(dp(40), dp(30), dp(40), dp(30));
+
+        // The picture alone decides the box: adjustViewBounds makes the view take the poster's own
+        // aspect ratio, so a horizontal still gets no bands above and below it.
+        FrameLayout posterBox = new FrameLayout(this);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                dp(360), LinearLayout.LayoutParams.WRAP_CONTENT);
+        plp.rightMargin = dp(36);
+        plp.gravity = Gravity.TOP;
+        posterBox.setLayoutParams(plp);
+
+        poster = new ImageView(this);
+        poster.setAdjustViewBounds(true);
+        poster.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        poster.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        posterBox.addView(poster);
+        root.addView(posterBox);
+        ImageLoader.loadFill(this, providerPoster, poster);
+
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+
+        TextView name = new TextView(this);
+        name.setText(title == null ? "" : title);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        name.setTextColor(0xFFF2F2F5);
+        right.addView(name);
+
+        meta = new TextView(this);
+        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        meta.setTextColor(0xFF9C9CA6);
+        meta.setPadding(0, dp(8), 0, dp(14));
+        right.addView(meta);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        overview = new TextView(this);
+        overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        overview.setTextColor(0xFFCFCFD6);
+        overview.setLineSpacing(dp(4), 1f);
+        scroll.addView(overview);
+        right.addView(scroll);
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setPadding(0, dp(18), 0, 0);
+
+        String verb = pageSupported() ? "Открыть в " : "Запустить в ";
+        View open = makeButton(appName == null ? (pageSupported() ? "Открыть" : "Запустить")
+                : verb + appName, true);
+        open.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openService(); }
+        });
+        buttons.addView(open);
+
+        View back = makeButton("Назад", false);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        blp.leftMargin = dp(16);
+        back.setLayoutParams(blp);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { finish(); }
+        });
+        buttons.addView(back);
+
+        right.addView(buttons);
+        root.addView(right);
+        screen.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(screen);
+        open.requestFocus();
+
+        Tmdb.find(title, getIntent().getBooleanExtra("series", false), new Tmdb.Callback() {
+            @Override public void onResult(JSONObject item) {
+                if (item == null) {
+                    // No TMDB match: the service's own still, blurred, still beats a black page.
+                    ImageLoader.loadBackdrop(DetailActivity.this, providerPoster, backdrop);
+                    meta.setText(metaLine(null, null, 0));
+                    overview.setText("Описание не найдено.");
+                    return;
+                }
+                String url = Tmdb.posterUrl(item);
+                if (url != null) ImageLoader.loadFill(DetailActivity.this, url, poster);
+                String bg = Tmdb.backdropUrl(item);
+                if (bg != null) ImageLoader.loadBackdrop(DetailActivity.this, bg, backdrop);
+                meta.setText(metaLine(Tmdb.year(item), Tmdb.kind(item), Tmdb.rating(item)));
+                String text = Tmdb.text(item, "overview");
+                overview.setText(text == null ? "Описание не найдено." : text);
+            }
+        });
+    }
+
+    /**
+     * Hands over to the service, but at the title's page: Plex resume links carry viewOffset and
+     * playbackOrigin, which start the video, so they are dropped; Kinopoisk's seasons link is reduced
+     * to the series (no episodeId) so it opens the series page instead of resuming an episode.
+     */
+    /**
+     * A TV button: unfocused is a quiet dark chip, focused turns white with dark text, so the focus is
+     * obvious from across the room.
+     */
+    private View makeButton(String label, final boolean primary) {
+        final TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(30), dp(15), dp(30), dp(15));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setTextColor(0xFFE8E8EA);
+        b.setBackground(buttonFace(false));
+        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                b.setBackground(buttonFace(focused));
+                b.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
+                b.setElevation(focused ? dp(8) : 0);
+                b.animate().scaleX(focused ? 1.06f : 1f).scaleY(focused ? 1.06f : 1f)
+                        .setDuration(90).start();
+            }
+        });
+        return b;
+    }
+
+    private GradientDrawable buttonFace(boolean focused) {
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(dp(10));
+        if (focused) {
+            d.setColor(0xFFF4F4F7);
+            d.setStroke(dp(2), 0xFFFFFFFF);
+        } else {
+            d.setColor(0xFF2A2A31);
+            d.setStroke(dp(2), 0xFF565660);
+        }
+        return d;
+    }
+
+    /** "2010 • сериал • 8.5 TMDB • 9 сезон, 1 серия • Plex" — the parts that are known. */
+    private String metaLine(String year, String kind, double rating) {
+        StringBuilder sb = new StringBuilder();
+        if (year != null) sb.append(year);
+        if (kind != null) sb.append(sb.length() > 0 ? "  •  " : "").append(kind);
+        if (rating > 0) sb.append(sb.length() > 0 ? "  •  " : "")
+                .append(String.format(java.util.Locale.ROOT, "%.1f", rating)).append(" TMDB");
+        if (season > 0 && episode > 0) sb.append(sb.length() > 0 ? "  •  " : "")
+                .append(season).append(" сезон, ").append(episode).append(" серия");
+        if (appName != null) sb.append(sb.length() > 0 ? "  •  " : "").append(appName);
+        return sb.toString();
+    }
+
+    /** True for services whose link leads to the title's page; others can only start playback. */
+    private boolean pageSupported() {
+        if (intentUri == null) return false;
+        if (intentUri.contains("/library/metadata/")) return false;   // Plex
+        return intentUri.contains("kpatv");                            // Kinopoisk
+    }
+
+    private void openService() {
+        if (intentUri == null || intentUri.isEmpty()) {
+            Toast.makeText(this, "Этот сервис не дал ссылку на запуск", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent;
+        try {
+            intent = pageSupported() ? pageIntent(intentUri)
+                    : Intent.parseUri(intentUri, Intent.URI_INTENT_SCHEME);
+        } catch (Exception e) {
+            Toast.makeText(this, "Не удалось открыть: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Не удалось открыть: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private Intent pageIntent(String uri) throws Exception {
+        Intent parsed = Intent.parseUri(uri, Intent.URI_INTENT_SCHEME);
+        android.net.Uri data = parsed.getData();
+        if (data != null && "kpatv".equals(data.getScheme())) {
+            String filmId = data.getQueryParameter("filmId");
+            if (filmId != null) {
+                Intent page = new Intent(Intent.ACTION_VIEW,
+                        android.net.Uri.parse("kpatv://seasons?filmId=" + filmId));
+                page.setPackage("ru.kinopoisk.tv");
+                return page;
+            }
+        }
+        return parsed;
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+}

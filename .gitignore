@@ -1,0 +1,7 @@
+build/
+out/
+*.apk
+tmdb.key
+debug.keystore
+*.iml
+.idea/
