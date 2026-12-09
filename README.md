@@ -23,6 +23,9 @@ banners. Tested on a Xiaomi Mi Box 3 (Android 9, 2 GB RAM).
 - Favourites come as **one row per app** — "Избранное · Кинопоиск", then "Избранное · Plex" — instead of
   one long mixed row, and **every** entry is shown: there is no card limit.
 - De-duplicates by title and sorts by last-watched time.
+- **Hold OK** on a card to hide it from your shelves (nothing is removed from the service — the TV
+  provider only lets an app delete rows it published itself). A footer line shows how many are
+  hidden and brings them all back.
 - Opens a **title page** when you press a card, not the player: poster, year, type, TMDB rating,
   description, and a blurred backdrop taken from TMDB (or from the service's own still when TMDB
   has no match).
