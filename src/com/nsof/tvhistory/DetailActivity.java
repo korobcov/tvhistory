@@ -55,7 +55,7 @@ public class DetailActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setPadding(dp(40), dp(30), dp(40), dp(30));
+        root.setPadding(dp(48), dp(32), dp(48), dp(36));
 
         // The picture alone decides the box: adjustViewBounds makes the view take the poster's own
         // aspect ratio, so a horizontal still gets no bands above and below it.
@@ -95,7 +95,7 @@ public class DetailActivity extends Activity {
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         overview = new TextView(this);
-        overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         overview.setTextColor(0xFFCFCFD6);
         overview.setLineSpacing(dp(4), 1f);
         scroll.addView(overview);

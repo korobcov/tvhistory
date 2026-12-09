@@ -51,6 +51,12 @@ public class MainActivity extends Activity {
     private final List<Shelf> shelves = new ArrayList<>();
     private final Map<String, View> sortButtons = new HashMap<>();
     private final Map<String, View> blocks = new HashMap<>();
+    private final Map<String, List<View>> shelfCards = new HashMap<>();
+    private View gearView;
+    /** Where the focus must land after a rebuild: the card that was opened, or the gear button. */
+    private String returnShelfId;
+    private int returnIndex = -1;
+    private boolean returnToGear;
     private final Map<String, ApplicationInfo> appCache = new LinkedHashMap<>();
 
     private View focusAfterRebuild;
@@ -77,7 +83,7 @@ public class MainActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(30), dp(18), dp(30), dp(28));
+        root.setPadding(dp(48), dp(24), dp(48), dp(36));
 
         scroller = new ScrollView(this);
         scroller.setBackgroundColor(0xFF0E0E10);
@@ -281,6 +287,7 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         sortButtons.clear();
         blocks.clear();
+        shelfCards.clear();
         firstCard = null;
         focusAfterRebuild = null;
 
@@ -340,6 +347,15 @@ public class MainActivity extends Activity {
         }
 
         View target = focusAfterRebuild;
+        if (target == null && returnToGear) {
+            target = gearView;
+            returnToGear = false;
+        }
+        if (target == null && returnShelfId != null) {
+            target = cardAt(returnShelfId, returnIndex);
+            returnShelfId = null;
+            returnIndex = -1;
+        }
         if (target == null && reorderingId != null) target = sortButtons.get(reorderingId);
         if (target == null) target = firstCard;
         if (target != null) {
@@ -372,10 +388,12 @@ public class MainActivity extends Activity {
 
         TextView sort = new TextView(this);
         sort.setText("↑\n↓");
-        sort.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        sort.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         sort.setLineSpacing(0f, 0.85f);
         sort.setGravity(Gravity.CENTER);
-        sort.setPadding(dp(10), dp(4), dp(10), dp(4));
+        sort.setPadding(dp(12), dp(6), dp(12), dp(6));
+        sort.setMinHeight(dp(48));
+        sort.setMinWidth(dp(48));
         sort.setTextColor(0xFFE8E8EA);
         sort.setBackground(face(false));
         sort.setFocusable(true);
@@ -434,6 +452,8 @@ public class MainActivity extends Activity {
             scroll.setHorizontalScrollBarEnabled(false);
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
+            List<View> cardsOfShelf = new ArrayList<>();
+            shelfCards.put(shelf.id, cardsOfShelf);
 
             for (int i = 0; i < shelf.items.size(); i++) {
                 final Card.Item item = shelf.items.get(i);
@@ -449,6 +469,7 @@ public class MainActivity extends Activity {
                 lp.rightMargin = dp(16);
                 card.setLayoutParams(lp);
                 line.addView(card);
+                cardsOfShelf.add(card);
 
                 if (firstCard == null) firstCard = card;
 
@@ -548,6 +569,13 @@ public class MainActivity extends Activity {
             }
         }
         return super.dispatchKeyEvent(e);
+    }
+
+    private View cardAt(String shelfId, int index) {
+        List<View> cards = shelfCards.get(shelfId);
+        if (cards == null || cards.isEmpty()) return null;
+        int i = Math.max(0, Math.min(index, cards.size() - 1));
+        return cards.get(i);
     }
 
     private boolean allEmpty() {
@@ -665,6 +693,14 @@ public class MainActivity extends Activity {
     }
 
     private void open(Card.Item item) {
+        for (Shelf s : shelves) {
+            int i = s.items.indexOf(item);
+            if (i >= 0) {
+                returnShelfId = s.id;
+                returnIndex = i;
+                break;
+            }
+        }
         Intent detail = new Intent(this, DetailActivity.class);
         detail.putExtra("title", item.title);
         detail.putExtra("intent", item.intentUri);
@@ -684,7 +720,7 @@ public class MainActivity extends Activity {
     private void addGearRow() {
         TextView gear = new TextView(this);
         gear.setText("Настройки");
-        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         gear.setTextColor(0xFF9C9CA6);
         gear.setPadding(dp(14), dp(8), dp(14), dp(8));
         gear.setFocusable(true);
@@ -697,6 +733,7 @@ public class MainActivity extends Activity {
         });
         gear.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                returnToGear = true;
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
         });
@@ -704,6 +741,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.END);
         row.addView(gear);
+        gearView = gear;
         root.addView(row);
     }
 
@@ -736,9 +774,27 @@ public class MainActivity extends Activity {
         View hide = dialogButton("Скрыть");
         hide.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                int index = shelf.items.indexOf(item);
                 hideStore.hide(item);
                 dialog.dismiss();
                 rebuild();
+                // Hiding one card must not throw the viewer back to the top of the screen.
+                View next = cardAt(shelf.id, index);
+                if (next != null) {
+                    final View target = next;
+                    target.post(new Runnable() {
+                        @Override public void run() { target.requestFocus(); }
+                    });
+                } else {
+                    View sort = sortButtons.get(shelf.id);
+                    if (sort != null) {
+                        sort.setVisibility(View.VISIBLE);
+                        final View target = sort;
+                        target.post(new Runnable() {
+                            @Override public void run() { target.requestFocus(); }
+                        });
+                    }
+                }
             }
         });
         row.addView(hide);

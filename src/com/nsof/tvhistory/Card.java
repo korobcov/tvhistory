@@ -65,7 +65,7 @@ final class Card extends LinearLayout {
         if (prefs.showAppLabel() && item.app != null && !item.app.isEmpty()) {
             TextView app = new TextView(ctx);
             app.setText(item.app);
-            app.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            app.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             app.setTextColor(0xFFDADAE0);
             app.setPadding(dp(7), dp(2), dp(7), dp(2));
             GradientDrawable chip = new GradientDrawable();
@@ -82,7 +82,7 @@ final class Card extends LinearLayout {
 
         TextView title = new TextView(ctx);
         title.setText(item.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTextColor(0xFFE8E8EA);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -94,7 +94,7 @@ final class Card extends LinearLayout {
         if (prefs.showEpisode() && item.season > 0 && item.episode > 0) {
             TextView ep = new TextView(ctx);
             ep.setText(item.season + " сезон · " + item.episode + " серия");
-            ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             ep.setTextColor(0xFF9C9CA6);
             ep.setPadding(dp(2), dp(2), dp(2), 0);
             addView(ep);
@@ -143,6 +143,9 @@ final class Card extends LinearLayout {
                 ring.setStroke(dp(2), focused ? 0xFFE8E8EA : 0x00000000);
                 setBackground(ring);
                 setElevation(focused ? dp(6) : 0);
+                // 10-foot UI: the focused card must be obvious from across the room.
+                animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f)
+                        .setDuration(110).start();
             }
         });
     }

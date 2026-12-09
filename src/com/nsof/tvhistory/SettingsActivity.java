@@ -42,7 +42,7 @@ public class SettingsActivity extends Activity {
         scroll.setFocusable(false);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(44), dp(26), dp(44), dp(36));
+        content.setPadding(dp(48), dp(28), dp(48), dp(36));
         scroll.addView(content);
         setContentView(scroll);
 
