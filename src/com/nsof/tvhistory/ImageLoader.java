@@ -193,7 +193,7 @@ final class ImageLoader {
 
     /** Just sets the bitmap, without touching the view's size: for a fixed-size view. */
     static void loadFill(final Context ctx, final String uri, final ImageView view) {
-        view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        // The caller decides how the picture fits; forcing a scale type here cropped the title page.
         if (uri == null || uri.isEmpty()) return;
         Bitmap hit = CACHE.get(uri);
         if (hit != null) { view.setImageBitmap(hit); return; }
