@@ -746,9 +746,18 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
         });
+        TextView appTitle = new TextView(this);
+        appTitle.setText("История");
+        appTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        appTitle.setTextColor(0xFFCAC4CE);
+        appTitle.setPadding(dp(6), 0, 0, 0);
+
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.END);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        row.addView(appTitle, titleLp);
         row.addView(gear);
         gearView = gear;
         root.addView(row);

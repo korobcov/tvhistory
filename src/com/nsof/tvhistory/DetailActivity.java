@@ -63,14 +63,18 @@ public class DetailActivity extends Activity {
         // The picture alone decides the box: adjustViewBounds makes the view take the poster's own
         // aspect ratio, so a horizontal still gets no bands above and below it.
         FrameLayout posterBox = new FrameLayout(this);
+        // Width follows the picture, height is capped: a 2:3 poster otherwise ran off the bottom
+        // edge of the screen with no margin at all.
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                dp(360), LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         plp.rightMargin = dp(36);
         plp.gravity = Gravity.TOP;
         posterBox.setLayoutParams(plp);
 
         poster = new ImageView(this);
         poster.setAdjustViewBounds(true);
+        poster.setMaxHeight(dp(430));
+        poster.setMaxWidth(dp(330));
         poster.setScaleType(ImageView.ScaleType.FIT_CENTER);
         poster.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
@@ -104,9 +108,8 @@ public class DetailActivity extends Activity {
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        // Clear of the poster column and with room for the frame: the buttons used to sit right at
-        // the edge, so the outline looked cut.
-        buttons.setPadding(dp(36), dp(24), dp(12), dp(20));
+        // Flush with the text column: the row must not be indented relative to the title.
+        buttons.setPadding(0, dp(24), 0, dp(20));
         buttons.setClipChildren(false);
 
         View open = makeButton(appName == null ? "Перейти в приложение" : "Перейти в " + appName, true);
@@ -125,7 +128,10 @@ public class DetailActivity extends Activity {
         });
         buttons.addView(back);
 
+        // Actions sit right under the metadata: the viewer should never scroll to reach them.
         right.addView(buttons);
+        right.removeView(overview);
+        right.addView(overview);
         root.addView(right);
         // The page scrolls as a whole: the description is long, and a nested scroll view over the
         // buttons is what made the text run underneath them.

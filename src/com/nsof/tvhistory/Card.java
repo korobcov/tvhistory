@@ -117,7 +117,7 @@ final class Card extends LinearLayout {
         title.setTextColor(0xFFE6E1E6);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        title.setPadding(dp(2), dp(7), dp(2), 0);
+        title.setPadding(0, dp(7), 0, 0);
 
         addView(art);
         addView(title);
@@ -127,7 +127,7 @@ final class Card extends LinearLayout {
             ep.setText(item.season + " сезон · " + item.episode + " серия");
             ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             ep.setTextColor(0xFFCAC4CE);
-            ep.setPadding(dp(2), dp(2), dp(2), 0);
+            ep.setPadding(0, dp(2), 0, 0);
             addView(ep);
         }
 
