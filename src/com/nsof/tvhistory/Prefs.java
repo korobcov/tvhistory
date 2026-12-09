@@ -47,6 +47,10 @@ final class Prefs {
 
     void hideKinopoiskAds(boolean v) { sp.edit().putBoolean("hide_kp_ads", v).apply(); }
 
+    String uiLang() { return sp.getString("ui_lang", LANG_SYSTEM); }
+
+    void uiLang(String v) { sp.edit().putString("ui_lang", v).apply(); }
+
     String theme() { return sp.getString("theme", "teal"); }
 
     void theme(String v) { sp.edit().putString("theme", v).apply(); }

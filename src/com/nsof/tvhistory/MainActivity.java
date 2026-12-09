@@ -80,6 +80,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = new Prefs(this);
+        T.init(prefs);
         hideStore = new HideStore(this);
         posterStore = new PosterStore(this);
 
@@ -106,6 +107,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        T.init(prefs);   // the interface language may have been changed in the settings panel
         if (checkSelfPermission(PERM) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{PERM}, 1);
         }
@@ -137,7 +139,7 @@ public class MainActivity extends Activity {
                 "season_display_number", "episode_display_number", "episode_title"});
 
         if (prefs.showContinue()) {
-            shelves.add(new Shelf(CONTINUE_ID, "Продолжить просмотр", cont, true));
+            shelves.add(new Shelf(CONTINUE_ID, T.of("Продолжить просмотр"), cont, true));
         }
         if (prefs.showFavourites()) {
             // grouped by package, so the shelf id stays the same even if the label is worded differently
@@ -156,7 +158,7 @@ public class MainActivity extends Activity {
             }
             for (Map.Entry<String, List<Card.Item>> e : byPkg.entrySet()) {
                 String pkg = e.getKey();
-                shelves.add(new Shelf("app:" + pkg, "Избранное · " + labels.get(pkg), e.getValue(), false));
+                shelves.add(new Shelf("app:" + pkg, T.of("Избранное · ") + labels.get(pkg), e.getValue(), false));
             }
         }
 
@@ -275,7 +277,7 @@ public class MainActivity extends Activity {
 
     /** Item order is stored per shelf; the old storage used the shelf label, so keep that key. */
     private String shelfTitleKey(Shelf shelf) {
-        return shelf.continueShelf ? "" : shelf.title.replace("Избранное · ", "");
+        return shelf.continueShelf ? "" : shelf.title.replace(T.of("Избранное · "), "");
     }
 
     private static long newest(List<Card.Item> items) {
@@ -301,8 +303,8 @@ public class MainActivity extends Activity {
 
         if (shelves.isEmpty() || allEmpty()) {
             TextView none = new TextView(this);
-            none.setText("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — "
-                    + "просмотр появится здесь, а приложения добавят своё в избранное.");
+            none.setText(T.of("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — ")
+                    + T.of("просмотр появится здесь, а приложения добавят своё в избранное."));
             none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             none.setTextColor(0xFF9C9CA6);
             none.setLineSpacing(dp(6), 1f);
@@ -315,7 +317,7 @@ public class MainActivity extends Activity {
 
         if (hideStore.count() > 0) {
             final TextView undo = new TextView(this);
-            undo.setText("Скрыто: " + hideStore.count() + "  ·  вернуть всё");
+            undo.setText(T.hiddenCount(hideStore.count()));
             undo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             undo.setTextColor(0xFFE6E1E6);
             undo.setGravity(Gravity.CENTER);
@@ -434,7 +436,7 @@ public class MainActivity extends Activity {
 
         if (active) {
             TextView hint = new TextView(this);
-            hint.setText("   ↑↓ переместить · ОК готово");
+            hint.setText(T.of("   ↑↓ переместить · ОК готово"));
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             hint.setTextColor(0xFF5CD6C0);
             header.addView(hint);
@@ -448,7 +450,7 @@ public class MainActivity extends Activity {
 
         if (shelf.items.isEmpty()) {
             TextView none = new TextView(this);
-            none.setText("Пока пусто. Запустите фильм — он появится здесь.");
+            none.setText(T.of("Пока пусто. Запустите фильм — он появится здесь."));
             none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             none.setTextColor(0xFF7C7C85);
             none.setPadding(dp(8), 0, 0, dp(12));
@@ -737,7 +739,7 @@ public class MainActivity extends Activity {
 
     private void addGearRow() {
         TextView gear = new TextView(this);
-        gear.setText("Настройки");
+        gear.setText(T.of("Настройки"));
         gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         gear.setTextColor(0xFFCAC4CE);
         gear.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -756,7 +758,7 @@ public class MainActivity extends Activity {
             }
         });
         TextView appTitle = new TextView(this);
-        appTitle.setText("История");
+        appTitle.setText(T.of("История"));
         appTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         appTitle.setTextColor(0xFFCAC4CE);
         appTitle.setPadding(dp(6), 0, 0, 0);
@@ -801,7 +803,7 @@ public class MainActivity extends Activity {
         row.setClipToPadding(false);
         row.setPadding(dp(2), dp(2), dp(2), dp(2));
 
-        View hide = dialogButton("Скрыть");
+        View hide = dialogButton(T.of("Скрыть"));
         hide.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 int index = shelf.items.indexOf(item);
@@ -829,7 +831,7 @@ public class MainActivity extends Activity {
         });
         row.addView(hide);
 
-        View cancel = dialogButton("Отмена");
+        View cancel = dialogButton(T.of("Отмена"));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         clp.leftMargin = dp(12);

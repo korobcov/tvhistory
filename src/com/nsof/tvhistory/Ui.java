@@ -42,7 +42,7 @@ final class Ui {
 
     static String[] names() {
         String[] out = new String[THEMES.length];
-        for (int i = 0; i < THEMES.length; i++) out[i] = THEMES[i].name;
+        for (int i = 0; i < THEMES.length; i++) out[i] = T.of(THEMES[i].name);
         return out;
     }
 

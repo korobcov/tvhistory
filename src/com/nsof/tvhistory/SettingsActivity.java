@@ -26,7 +26,7 @@ import java.util.Map;
 public class SettingsActivity extends Activity {
 
     private static final String[] SECTIONS =
-            {"Отображение", "Полки", "Нажатия", "TMDB и кеш", "Скрытое", "О приложении"};
+            {T.of("Отображение"), T.of("Полки"), T.of("Нажатия"), T.of("TMDB и кеш"), T.of("Скрытое"), T.of("О приложении")};
 
     private Prefs prefs;
     private LinearLayout rows;
@@ -46,6 +46,7 @@ public class SettingsActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = new Prefs(this);
+        T.init(prefs);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -53,7 +54,7 @@ public class SettingsActivity extends Activity {
         box.setPadding(dp(40), dp(26), dp(40), dp(30));
 
         title = new TextView(this);
-        title.setText("Настройки");
+        title.setText(T.of("Настройки"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         title.setTextColor(0xFFF2F2F5);
         title.setPadding(dp(6), 0, 0, dp(16));
@@ -111,7 +112,7 @@ public class SettingsActivity extends Activity {
         firstRow = null;
 
         if (level == 0) {
-            title.setText("Настройки");
+            title.setText(T.of("Настройки"));
             for (int i = 0; i < SECTIONS.length; i++) sectionRow(i);
         } else {
             title.setText(SECTIONS[section]);
@@ -147,35 +148,44 @@ public class SettingsActivity extends Activity {
     private void buildSectionRows() {
         switch (section) {
             case 0:
-                choice("Цветовая схема", Ui.names(), Ui.indexOf(prefs.theme()), new Picker() {
+                choice(T.of("Язык интерфейса"),
+                        new String[]{T.of("Как в системе"), T.of("Русский"), T.of("Английский")},
+                        uiLangIndex(), new Picker() {
+                            @Override public void pick(int i) {
+                                prefs.uiLang(i == 1 ? Prefs.LANG_RU
+                                        : i == 2 ? Prefs.LANG_EN : Prefs.LANG_SYSTEM);
+                                T.init(prefs);
+                            }
+                        });
+                choice(T.of("Цветовая схема"), Ui.names(), Ui.indexOf(prefs.theme()), new Picker() {
                     @Override public void pick(int i) { prefs.theme(Ui.THEMES[i].id); }
                 });
-                choice("Размер постеров", new String[]{"Маленькие", "Средние", "Большие"},
+                choice(T.of("Размер постеров"), new String[]{T.of("Маленькие"), T.of("Средние"), T.of("Большие")},
                         sizeIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.posterSize(i == 0 ? Prefs.SMALL : i == 2 ? Prefs.LARGE : Prefs.MEDIUM);
                             }
                         });
-                toggle("Метка приложения на постере", prefs.showAppLabel(), new Setter() {
+                toggle(T.of("Метка приложения на постере"), prefs.showAppLabel(), new Setter() {
                     @Override public void set(boolean v) { prefs.showAppLabel(v); }
                 });
-                toggle("Сезон и серия на карточке", prefs.showEpisode(), new Setter() {
+                toggle(T.of("Сезон и серия на карточке"), prefs.showEpisode(), new Setter() {
                     @Override public void set(boolean v) { prefs.showEpisode(v); }
                 });
-                toggle("Полка «Продолжить просмотр»", prefs.showContinue(), new Setter() {
+                toggle(T.of("Полка «Продолжить просмотр»"), prefs.showContinue(), new Setter() {
                     @Override public void set(boolean v) { prefs.showContinue(v); }
                 });
-                toggle("Полки «Избранное»", prefs.showFavourites(), new Setter() {
+                toggle(T.of("Полки «Избранное»"), prefs.showFavourites(), new Setter() {
                     @Override public void set(boolean v) { prefs.showFavourites(v); }
                 });
-                toggle("Прятать рекламу Кинопоиска", prefs.hideKinopoiskAds(), new Setter() {
+                toggle(T.of("Прятать рекламу Кинопоиска"), prefs.hideKinopoiskAds(), new Setter() {
                     @Override public void set(boolean v) { prefs.hideKinopoiskAds(v); }
                 });
                 break;
 
             case 1:
-                choice("Сортировка полок",
-                        new String[]{"По названию", "По количеству", "По свежести", "Вручную"},
+                choice(T.of("Сортировка полок"),
+                        new String[]{T.of("По названию"), T.of("По количеству"), T.of("По свежести"), T.of("Вручную")},
                         shelfSortIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.shelfSort(i == 1 ? Prefs.SORT_COUNT
@@ -183,54 +193,54 @@ public class SettingsActivity extends Activity {
                                         : i == 3 ? Prefs.SORT_MANUAL : Prefs.SORT_NAME);
                             }
                         });
-                choice("«Продолжить просмотр»", new String[]{"Сверху", "Снизу"},
+                choice(T.of("«Продолжить просмотр»"), new String[]{T.of("Сверху"), T.of("Снизу")},
                         prefs.continueFirst() ? 0 : 1, new Picker() {
                             @Override public void pick(int i) { prefs.continueFirst(i == 0); }
                         });
-                choice("Порядок внутри полки",
-                        new String[]{"По свежести", "По названию", "Вручную"},
+                choice(T.of("Порядок внутри полки"),
+                        new String[]{T.of("По свежести"), T.of("По названию"), T.of("Вручную")},
                         itemSortIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.itemSort(i == 1 ? Prefs.SORT_NAME
                                         : i == 2 ? Prefs.SORT_MANUAL : Prefs.SORT_RECENT);
                             }
                         });
-                hint("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК");
+                hint(T.of("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК"));
                 break;
 
             case 2:
-                choice("ОК на карточке", new String[]{"Страница фильма", "Сразу в сервис"},
+                choice(T.of("ОК на карточке"), new String[]{T.of("Страница фильма"), T.of("Сразу в сервис")},
                         prefs.clickOpensService() ? 1 : 0, new Picker() {
                             @Override public void pick(int i) { prefs.clickOpensService(i == 1); }
                         });
-                toggle("Долгое ОК: меню «Скрыть»", prefs.longPressHide(), new Setter() {
+                toggle(T.of("Долгое ОК: меню «Скрыть»"), prefs.longPressHide(), new Setter() {
                     @Override public void set(boolean v) { prefs.longPressHide(v); }
                 });
                 break;
 
             case 3:
-                row("Ключ TMDB", prefs.hasOwnKey() ? "свой" : "встроенный", new Runnable() {
+                row(T.of("Ключ TMDB"), prefs.hasOwnKey() ? T.of("свой") : T.of("встроенный"), new Runnable() {
                     @Override public void run() { askKey(); }
                 });
                 if (prefs.hasOwnKey()) {
-                    row("Проверить ключ", "запрос", new Runnable() {
+                    row(T.of("Проверить ключ"), T.of("запрос"), new Runnable() {
                         @Override public void run() { checkKey(); }
                     });
                 }
-                choice("Язык данных TMDB", new String[]{"Как в системе", "Русский", "Английский"},
+                choice(T.of("Язык данных TMDB"), new String[]{T.of("Как в системе"), T.of("Русский"), T.of("Английский")},
                         langIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.langSetting(i == 1 ? Prefs.LANG_RU
                                         : i == 2 ? Prefs.LANG_EN : Prefs.LANG_SYSTEM);
                             }
                         });
-                choice("Описания обновлять", new String[]{"7 дней", "14 дней", "30 дней", "Никогда"},
+                choice(T.of("Описания обновлять"), new String[]{T.of("7 дней"), T.of("14 дней"), T.of("30 дней"), T.of("Никогда")},
                         ttlIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.metaTtlDays(i == 0 ? 7 : i == 1 ? 14 : i == 2 ? 30 : 0);
                             }
                         });
-                row("Кеш картинок", usedCache() + " из " + prefs.imageCacheMb() + " МБ",
+                row(T.of("Кеш картинок"), T.cacheSize(usedCacheMb(), prefs.imageCacheMb()),
                         new Runnable() {
                             @Override public void run() { askClearCache(); }
                         });
@@ -238,18 +248,18 @@ public class SettingsActivity extends Activity {
 
             case 4:
                 final HideStore hiddenStore = new HideStore(this);
-                row("Вернуть все скрытые", String.valueOf(hiddenStore.count()), new Runnable() {
+                row(T.of("Вернуть все скрытые"), String.valueOf(hiddenStore.count()), new Runnable() {
                     @Override public void run() {
                         hiddenStore.clear();
                         rebuild();
                     }
                 });
-                hint("Скрытые позиции остаются в сервисе, но не показываются на полках");
+                hint(T.of("Скрытые позиции остаются в сервисе, но не показываются на полках"));
                 break;
 
             default:
-                row("Версия", versionName(), null);
-                row("Сборка", "github.com/korobcov/tvhistory", new Runnable() {
+                row(T.of("Версия"), versionName(), null);
+                row(T.of("Сборка"), "github.com/korobcov/tvhistory", new Runnable() {
                     @Override public void run() {
                         try {
                             startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
@@ -258,10 +268,10 @@ public class SettingsActivity extends Activity {
                         }
                     }
                 });
-                hint("Приложение читает ряды Android TV и показывает постеры и описания из TMDB");
+                hint(T.of("Приложение читает ряды Android TV и показывает постеры и описания из TMDB"));
                 break;
         }
-        hint("Назад — к списку настроек");
+        hint(T.of("Назад — к списку настроек"));
     }
 
     // — rows —
@@ -277,7 +287,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void toggle(String label, final boolean value, final Setter setter) {
-        choice(label, new String[]{"Да", "Нет"}, value ? 0 : 1, new Picker() {
+        choice(label, new String[]{T.of("Да"), T.of("Нет")}, value ? 0 : 1, new Picker() {
             @Override public void pick(int i) { setter.set(i == 0); }
         });
     }
@@ -408,13 +418,13 @@ public class SettingsActivity extends Activity {
         box.setBackground(bg);
 
         TextView t = new TextView(this);
-        t.setText("Ключ TMDB API");
+        t.setText(T.of("Ключ TMDB API"));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         t.setTextColor(0xFFF2F2F5);
         box.addView(t);
 
         TextView hint = new TextView(this);
-        hint.setText("Пусто — используется встроенный из сборки");
+        hint.setText(T.of("Пусто — используется встроенный из сборки"));
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         hint.setTextColor(0xFF8C8C96);
         hint.setPadding(0, dp(6), 0, dp(12));
@@ -433,18 +443,18 @@ public class SettingsActivity extends Activity {
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setPadding(0, dp(16), 0, 0);
 
-        View save = dialogButton("Сохранить");
+        View save = dialogButton(T.of("Сохранить"));
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 prefs.tmdbKey(input.getText().toString());
                 d.dismiss();
-                focusRow = "Ключ TMDB";
+                focusRow = T.of("Ключ TMDB");
                 rebuild();
             }
         });
         buttons.addView(save);
 
-        View cancel = dialogButton("Отмена");
+        View cancel = dialogButton(T.of("Отмена"));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(12);
@@ -465,14 +475,14 @@ public class SettingsActivity extends Activity {
     }
 
     private void checkKey() {
-        Toast.makeText(this, "Проверяю…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, T.of("Проверяю…"), Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override public void run() {
                 final boolean ok = Tmdb.checkKey(SettingsActivity.this);
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         Toast.makeText(SettingsActivity.this,
-                                ok ? "Ключ рабочий" : "Ключ не принят TMDB", Toast.LENGTH_LONG).show();
+                                ok ? T.of("Ключ рабочий") : T.of("Ключ не принят TMDB"), Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -490,13 +500,13 @@ public class SettingsActivity extends Activity {
         box.setBackground(bg);
 
         TextView t = new TextView(this);
-        t.setText("Очистить кеш картинок?");
+        t.setText(T.of("Очистить кеш картинок?"));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         t.setTextColor(0xFFF2F2F5);
         box.addView(t);
 
         TextView sub = new TextView(this);
-        sub.setText("Постеры загрузятся заново при следующем запуске");
+        sub.setText(T.of("Постеры загрузятся заново при следующем запуске"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         sub.setTextColor(0xFF9C9CA6);
         sub.setPadding(0, dp(8), 0, dp(16));
@@ -505,18 +515,18 @@ public class SettingsActivity extends Activity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
 
-        View ok = dialogButton("Очистить");
+        View ok = dialogButton(T.of("Очистить"));
         ok.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 clearImageCache();
                 d.dismiss();
-                focusRow = "Кеш картинок";
+                focusRow = T.of("Кеш картинок");
                 rebuild();
             }
         });
         buttons.addView(ok);
 
-        View cancel = dialogButton("Отмена");
+        View cancel = dialogButton(T.of("Отмена"));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(12);
@@ -575,12 +585,12 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    private String usedCache() {
+    private long usedCacheMb() {
         File dir = new File(getCacheDir(), "img");
         File[] files = dir.listFiles();
         long total = 0;
         if (files != null) for (File f : files) total += f.length();
-        return (total / (1024 * 1024)) + " МБ";
+        return total / (1024 * 1024);
     }
 
     private int sizeIndex() {
@@ -597,6 +607,11 @@ public class SettingsActivity extends Activity {
     private int itemSortIndex() {
         String v = prefs.itemSort();
         return Prefs.SORT_NAME.equals(v) ? 1 : Prefs.SORT_MANUAL.equals(v) ? 2 : 0;
+    }
+
+    private int uiLangIndex() {
+        String v = prefs.uiLang();
+        return Prefs.LANG_RU.equals(v) ? 1 : Prefs.LANG_EN.equals(v) ? 2 : 0;
     }
 
     private int langIndex() {

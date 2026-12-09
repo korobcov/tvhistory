@@ -1,150 +1,157 @@
-# TV History
+# История для Android TV
 
-[Русский](README.ru.md) · **English**
+**Русский** · [English](README.en.md)
 
-A small launcher-independent Android TV app that turns the system's **Continue watching** and
-**Favourites** lists into a proper screen: real posters, descriptions, season and episode numbers,
-and a title page that hands you over to the service instead of silently starting a video.
+Маленькое приложение для Android TV, которое превращает системные списки **«Продолжить
+просмотр»** и **«Избранное»** в нормальный экран: настоящие постеры, описания, номера сезонов и
+серий и страница фильма, с которой уже осознанно переходишь в сервис — вместо того чтобы видео
+запускалось само.
 
-Made for boxes and TVs whose stock launcher either has no such rows or drowns them in promo
-banners. Tested on Android TV 9 and 12 boxes.
+Сделано для приставок и телевизоров, где у штатного лаунчера таких рядов нет вовсе или они
+утоплены в рекламных баннерах. Проверено на Android TV 9 и 12.
 
-![Continue watching and Favourites](docs/screenshots/history.png)
+![Продолжить просмотр и Избранное](docs/screenshots/history.png)
 
-## What it does
+## Что умеет
 
-- Reads the **TV provider** tables `watch_next_program` (Continue watching) and
-  `preview_program` (Favourites) — the same data Google TV's own rows are built from.
-- Fills in **posters, backdrops and descriptions from TMDB**, in Russian, matched by title and,
-  where possible, by media type: an entry shorter than 45 minutes is looked up as a series, so a
-  cartoon "Луана" is not confused with the 1968 film of the same name.
-- Shows **season and episode numbers** (`1 сезон · 49 серия`) on the card and on the title page.
-- Drops rows published by uninstalled or disabled apps — otherwise you get dead tiles.
-- Drops the adverts services slip into their favourites: Kinopoisk marks them with `ad_vendor`/`ad_type`
-  in the deep link, and its section banners ("Новый раздел…") have no film id at all.
-- Favourites come as **one row per app** — "Избранное · Кинопоиск", then "Избранное · Plex" — instead of
-  one long mixed row, and **every** entry is shown: there is no card limit.
-- De-duplicates by title and sorts by last-watched time.
-- **Hold OK** on a card to hide it from your shelves (nothing is removed from the service — the TV
-  provider only lets an app delete rows it published itself). A footer line shows how many are
-  hidden and brings them all back.
-- Opens a **title page** when you press a card, not the player: poster, year, type, TMDB rating,
-  description, and a blurred backdrop taken from TMDB (or from the service's own still when TMDB
-  has no match).
+- Читает таблицы **TV-провайдера**: `watch_next_program` (продолжить просмотр) и
+  `preview_program` (избранное) — из них же строит свои ряды Google TV.
+- Подтягивает **постеры, кадры и описания из TMDB** (язык — как в системе, можно переключить), сопоставляя по названию и, где
+  можно, по типу: запись короче 45 минут ищется как сериал, поэтому мультфильм «Луана» не
+  путается с фильмом 1968 года с тем же названием.
+- Показывает **сезон и серию** («1 сезон · 49 серия») на карточке и на странице фильма.
+- Отбрасывает записи от удалённых и выключенных приложений — иначе остаются мёртвые плитки.
+- Отбрасывает рекламу, которую сервисы подмешивают в избранное: у Кинопоиска это глубокая ссылка
+  с `ad_vendor`/`ad_type`, а баннеры разделов («Новый раздел в Кинопоиске») вообще без id фильма.
+- «Избранное» выводится **отдельной полкой на каждое приложение**: «Избранное · Кинопоиск»,
+  ниже «Избранное · Plex» и так далее, а не одной общей лентой. Показываются **все** записи,
+  ограничения на количество карточек нет.
+- Схлопывает дубли по названию и сортирует по времени последнего просмотра.
+- **Долгое нажатие ОК** на карточке — «Скрыть с полки». В сервисе запись остаётся: TV-провайдер
+  разрешает приложению удалять только те строки, которые оно само опубликовало. Внизу списка
+  видно, сколько скрыто, и кнопка «вернуть всё».
+- По нажатию открывает **страницу фильма**, а не плеер: постер, год, тип, рейтинг TMDB, описание
+  и размытый фон — кадр из TMDB (или кадр самого сервиса, если в TMDB совпадения нет).
 
-![Title page](docs/screenshots/title-page.png)
+![Страница фильма](docs/screenshots/title-page.png)
 
-Favourites come as one shelf per app, and a held OK offers to take a title off the shelf:
+Интерфейс переводится целиком: русский и английский, по умолчанию — язык системы (если он не
+русский, интерфейс английский). Переключается в настройках, раздел «Отображение».
 
-![Favourites from every app](docs/screenshots/favourites-rows.png)
-![Hold OK to hide](docs/screenshots/hide-dialog.png)
+![Настройки на английском](docs/screenshots/settings-en.png)
 
-## The button
+Избранное выводится отдельной полкой на каждое приложение, а зажатый ОК предлагает убрать тайтл с полки:
 
-**«Перейти в Кинопоиск» / «Перейти в Plex»** always leads to that very title, using the service's own
-deep link:
+![Избранное по приложениям](docs/screenshots/favourites-rows.png)
+![Скрыть по долгому ОК](docs/screenshots/hide-dialog.png)
 
-- Kinopoisk gets `kpatv://…?filmId=…` stripped of the episode id, so it opens the series page with
-  its episodes instead of resuming one;
-- Plex for Android TV has no page deep link at all (`plex://preplay`, bare `library/metadata`,
-  `plex://library/…` end up in the player or on the home screen), so its own link is used as is —
-  it starts the title from where you stopped.
+## Кнопка
 
-## Settings
+**«Перейти в Кинопоиск» / «Перейти в Plex»** — всегда к этому самому тайтлу, по ссылке сервиса:
 
-Everything lives behind the "Настройки" button in the top-right corner. A narrow panel slides in over
-the shelves, leaving them visible on the left. Its first level is the list of sections; pressing one
-opens its rows, and Back steps up to the list (a second Back closes the panel).
+- Кинопоиску отдаётся `kpatv://…?filmId=…` без id серии, поэтому открывается страница сериала
+  с сериями, а не воспроизведение конкретной;
+- у Plex для Android TV страницы по ссылке нет вообще (`plex://preplay`, голый `library/metadata`,
+  `plex://library/…` приводят в плеер или на главный экран), поэтому используется его же ссылка —
+  она запускает тайтл с места остановки.
 
-![Settings](docs/screenshots/settings.png)
-![A settings section](docs/screenshots/settings-section.png)
+## Настройки
 
-**Colour schemes.** "Display" has a theme row with six variants (teal, blue, violet, amber, green,
-red). A theme changes the focus frame and the highlighted surfaces; the watched-progress bar keeps its
-own colour so it never merges with the frame.
+Всё за кнопкой «Настройки» в правом верхнем углу. Справа выезжает узкая панель поверх полок —
+полки остаются видны слева. Первый уровень — список разделов; нажатие на раздел открывает его пункты,
+«Назад» поднимает к списку разделов, ещё одно «Назад» закрывает панель.
 
-![Choosing a theme](docs/screenshots/settings-themes.png)
+![Настройки](docs/screenshots/settings.png)
+![Раздел настроек](docs/screenshots/settings-section.png)
 
-Pressing a row opens the list of its options with the current one ticked; the focus stays on that row
-instead of jumping back to the top.
+**Цветовые схемы.** В «Отображении» есть пункт «Цветовая схема» — шесть вариантов (бирюзовая,
+синяя, фиолетовая, янтарная, зелёная, красная). Тема меняет цвет рамки фокуса и подсветки строк;
+полоса просмотра остаётся отдельного цвета, чтобы не сливаться с рамкой.
 
-![Choosing an option](docs/screenshots/settings-options.png)
+![Выбор цветовой схемы](docs/screenshots/settings-themes.png)
 
-- **Display** — poster size (small / medium / large), the app label on the poster, the season/episode
-  line, each shelf on or off, and whether Kinopoisk's adverts are filtered out.
-- **Shelves** — order of the shelves (by name / by number of titles / by recency / **manual**), where
-  "Continue watching" goes, and the order inside a shelf.
-- **Presses** — what OK on a card does (title page or straight into the service) and whether a held
-  OK offers to hide.
-- **TMDB and cache** — your own API key (empty means the one compiled in), the language of TMDB data
-  (**the TV's own language by default**, or Russian/English), how long descriptions live, and the
-  image cache with its used size and a clean-up button.
-- **Hidden** — bring hidden titles back.
+Нажатие на строку открывает список её вариантов с отметкой текущего; фокус остаётся на этой строке,
+а не улетает в начало.
 
-**Reordering shelves.** The `↑↓` button is not on screen by itself: press **left** on the first card
-of a row and it slides in next to that row's title, already focused; move the focus away and it is
-gone again. OK starts moving that shelf: it gets a highlighted frame, the usual up/down
-navigation is suspended, ↑↓ swaps it with its neighbour (focus stays on it, the list scrolls to keep
-it in view), OK or Back finishes and puts the focus back on the button. The order is saved after every
-step, by shelf id, and restored on the next launch; the ends of the list simply ignore the arrow.
+![Выбор варианта](docs/screenshots/settings-options.png)
 
-![The button appears on its own row](docs/screenshots/sort-button.png)
-![Reordering a shelf](docs/screenshots/reorder.png)
+- **Отображение** — язык интерфейса (как в системе / русский / английский), размер постеров (маленькие / средние / большие), метка приложения на постере,
+  строка сезона и серии, включение каждой полки, фильтр рекламы Кинопоиска.
+- **Полки** — порядок полок (по названию / по количеству / по свежести / **вручную**), где стоит
+  «Продолжить просмотр», и порядок внутри полки.
+- **Нажатия** — что делает ОК на карточке (страница фильма или сразу в сервис) и предлагает ли
+  долгое ОК скрыть позицию.
+- **TMDB и кеш** — свой ключ API (пусто — встроенный из сборки), язык данных TMDB (**по умолчанию
+  язык телевизора**, можно русский или английский), сколько живут описания, кеш картинок с занятым
+  размером и кнопкой очистки.
+- **Скрытое** — вернуть скрытые позиции.
 
-## Version and releases
+**Порядок полок.** Кнопки `↑↓` на экране нет: нажимаешь **влево** на первой карточке ряда — она
+выезжает слева от названия именно этой полки и сразу в фокусе. Уводишь фокус — кнопка исчезает. ОК начинает перемещение: полка получает рамку, обычная навигация
+вверх/вниз приостанавливается, ↑↓ меняет её местами с соседней (фокус остаётся на ней, список
+прокручивается, чтобы полка была видна), ОК или «Назад» завершают и возвращают фокус на кнопку.
+Порядок сохраняется после каждого шага по id полки и восстанавливается при запуске; на краях списка
+стрелка просто игнорируется.
 
-Current version: **0.1**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,
-`VERSION_CODE`) and shown in Settings → About.
+![Кнопка появляется у своей полки](docs/screenshots/sort-button.png)
+![Перемещение полки](docs/screenshots/reorder.png)
 
-![About](docs/screenshots/about.png)
+## Версия и релизы
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`): tag a commit and the APK is
-attached to the release.
+Текущая версия — **0.1**. Версия передаётся в `aapt2` из `build.sh` (`VERSION_NAME`,
+`VERSION_CODE`) и видна в настройках, раздел «О приложении».
+
+![О приложении](docs/screenshots/about.png)
+
+Релизы собирает GitHub Actions (`.github/workflows/release.yml`): ставишь тег — APK прикладывается
+к релизу.
 
 ```bash
-git tag v0.1 && git push origin v0.1      # builds and publishes the APK
-./build.sh                                 # or build locally: out/app.apk
+git tag v0.1 && git push origin v0.1      # сборка и публикация APK
+./build.sh                                 # или локально: out/app.apk
 ```
 
-Release APKs are signed with the keystore from the secrets (`RELEASE_KEYSTORE_*`), so each build
-installs over the previous one.
+Релизные APK подписываются ключом из секретов (`RELEASE_KEYSTORE_*`), поэтому обновление
+ставится поверх предыдущей версии.
 
-Optional secrets: `TMDB_KEY` (compiled in; without it the app asks for a key in its settings) and
-`RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASS` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASS`
-(without them the release is signed with a throwaway debug key, which breaks updates).
+Необязательные секреты: `TMDB_KEY` (вшивается в сборку; без него приложение попросит ключ
+в настройках) и `RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASS` / `RELEASE_KEY_ALIAS` /
+`RELEASE_KEY_PASS` (без них релиз подписывается одноразовым отладочным ключом, и обновления
+поверх установленной версии не встанут).
 
-## Requirements
+## Требования
 
-- Android 5.0+ (minSdk 21), an Android TV device with a TV provider.
-- At least one app that actually publishes Watch Next or preview rows. Kinopoisk and Plex do;
-  Lampa and TorrServe do not — their history lives inside them.
-- A free **TMDB API key** to build.
+- Android 5.0+ (minSdk 21), устройство с TV-провайдером.
+- Хотя бы одно приложение, которое реально пишет в эти таблицы. Кинопоиск и Plex пишут;
+  Lampa и TorrServe — нет, у них история внутри них самих.
+- Бесплатный **ключ TMDB API** для сборки.
 
-## Build
+## Сборка
 
-No Gradle: `aapt2`, `javac`, `d8`, `zipalign` and `apksigner` are enough.
+Gradle не нужен: достаточно `aapt2`, `javac`, `d8`, `zipalign` и `apksigner`.
 
 ```bash
-# 1. Point build.sh at your JDK and Android SDK (edit BT, PLATFORM, JAVA_HOME)
-# 2. Provide the TMDB key: a file beside build.sh or an environment variable
+# 1. В build.sh поправить пути к JDK и Android SDK (BT, PLATFORM, JAVA_HOME)
+# 2. Положить ключ TMDB рядом с build.sh или задать переменной окружения
 echo YOUR_TMDB_V3_KEY > tmdb.key
 
 ./build.sh            # -> out/app.apk
 ```
 
-`tmdb.key` and the generated `TmdbKey.java` are git-ignored: the key is compiled in, never committed.
+`tmdb.key` и сгенерированный `TmdbKey.java` в репозиторий не попадают: ключ вкомпилируется,
+но не коммитится.
 
-## Install
+## Установка
 
 ```bash
-adb connect <device-ip>:5555
+adb connect <ip-приставки>:5555
 adb install -r out/app.apk
-# runtime permission: on screen, or from the shell
+# разрешение выдаётся диалогом на экране либо командой
 adb shell pm grant com.nsof.tvhistory android.permission.READ_TV_LISTINGS
 ```
 
-If the device refuses a self-signed APK with `INSTALL_FAILED_VERIFICATION_FAILURE`, disable the
-installer verifier for the moment of installing:
+Если устройство отказывается ставить APK со своей подписью
+(`INSTALL_FAILED_VERIFICATION_FAILURE`), на время установки отключите проверку установщика:
 
 ```bash
 adb shell settings put global verifier_verify_adb_installs 0
@@ -152,28 +159,27 @@ adb install -r out/app.apk
 adb shell settings put global verifier_verify_adb_installs 1
 ```
 
-The app is a normal leanback-launcher app, so it shows up in any launcher; it does not try to be
-the home screen.
+Приложение — обычное leanback-приложение, видно в любом лаунчере; домашним экраном оно быть не
+пытается.
 
-## Layout notes
+## Про вёрстку
 
-- Cards size themselves to the poster's aspect ratio; the list scrolls vertically, so both rows
-  never have to fit on one screen.
-- The title page's picture is sized by `adjustViewBounds`, so a horizontal still gets no grey bands
-  above and below it.
-- Buttons are custom views: dark chip at rest, white fill with dark text and a slight scale-up on
-  focus — the stock TV buttons are almost invisible from a sofa.
+- Карточки подстраивают высоту под пропорции постера, список прокручивается по вертикали — оба
+  ряда не обязаны влезать на один экран.
+- Картинка на странице фильма подгоняется через `adjustViewBounds`, поэтому у горизонтального
+  кадра нет серых полос сверху и снизу.
+- Кнопки — свои: в покое тёмная плашка, в фокусе белая заливка с тёмным текстом и лёгкое
+  увеличение: штатные кнопки на телевизоре почти не подсвечиваются.
 
-## Known limitations
+## Известные ограничения
 
-- Plex offers no deep link to an item page (see above).
-- `episode_title` exists in the provider but neither Kinopoisk nor Plex fills it, so only numbers
-  are shown.
-- TMDB data is Russian-only (`language=ru`) — easy to make configurable if needed.
-- Caching: posters and backdrops are kept as JPEG files and TMDB answers as JSON (14 days), both in
-  the app cache, up to 256 MB with oldest-first trimming — a cold start paints instantly instead of
-  downloading a hundred images again.
+- У Plex нет ссылки на страницу тайтла (см. выше).
+- Поле `episode_title` в таблице есть, но ни Кинопоиск, ни Plex его не заполняют — показываем
+  только номера.
+- Кеш на диске есть: постеры и кадры лежат JPEG-файлами, ответы TMDB — JSON с временем жизни
+  14 дней; всё в кеше приложения, до 256 МБ, старые файлы удаляются первыми. Холодный старт
+  рисует постеры сразу, без повторной загрузки сотни картинок.
 
-## License
+## Лицензия
 
-MIT — see [LICENSE](LICENSE).
+MIT — см. [LICENSE](LICENSE).

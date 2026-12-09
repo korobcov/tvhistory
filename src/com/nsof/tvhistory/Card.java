@@ -124,7 +124,7 @@ final class Card extends LinearLayout {
 
         if (prefs.showEpisode() && item.season > 0 && item.episode > 0) {
             TextView ep = new TextView(ctx);
-            ep.setText(item.season + " сезон · " + item.episode + " серия");
+            ep.setText(T.seasonEpisode(item.season, item.episode));
             ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             ep.setTextColor(0xFFCAC4CE);
             ep.setPadding(0, dp(2), 0, 0);
@@ -209,7 +209,7 @@ final class Card extends LinearLayout {
             this.season = season;
             this.episode = episode;
             this.episodeTitle = episodeTitle;
-            this.title = title == null || title.trim().isEmpty() ? "Без названия" : title.trim();
+            this.title = title == null || title.trim().isEmpty() ? T.of("Без названия") : title.trim();
             this.poster = poster;
             this.intentUri = intentUri;
             this.position = position;

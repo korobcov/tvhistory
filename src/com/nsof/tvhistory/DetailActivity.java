@@ -32,6 +32,7 @@ public class DetailActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        T.init(new Prefs(this));
         final String title = getIntent().getStringExtra("title");
         intentUri = getIntent().getStringExtra("intent");
         appName = getIntent().getStringExtra("app");
@@ -111,13 +112,13 @@ public class DetailActivity extends Activity {
         buttons.setPadding(0, dp(24), 0, dp(20));
         buttons.setClipChildren(false);
 
-        View open = makeButton(appName == null ? "Перейти в приложение" : "Перейти в " + appName, true);
+        View open = makeButton(appName == null ? T.of("Перейти в приложение") : T.of("Перейти в ") + appName, true);
         open.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openService(); }
         });
         buttons.addView(open);
 
-        View back = makeButton("Назад", false);
+        View back = makeButton(T.of("Назад"), false);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         blp.leftMargin = dp(16);
@@ -194,7 +195,7 @@ public class DetailActivity extends Activity {
                     // No TMDB match: the service's own still, blurred, still beats a black page.
                     ImageLoader.loadBackdrop(DetailActivity.this, providerPoster, backdrop);
                     meta.setText(metaLine(null, null, 0));
-                    overview.setText("Описание не найдено.");
+                    overview.setText(T.of("Описание не найдено."));
                     return;
                 }
                 String url = Tmdb.posterUrl(item);
@@ -203,7 +204,7 @@ public class DetailActivity extends Activity {
                 if (bg != null) ImageLoader.loadBackdrop(DetailActivity.this, bg, backdrop);
                 meta.setText(metaLine(Tmdb.year(item), Tmdb.kind(item), Tmdb.rating(item)));
                 String text = Tmdb.text(item, "overview");
-                overview.setText(text == null ? "Описание не найдено." : text);
+                overview.setText(text == null ? T.of("Описание не найдено.") : text);
             }
         });
     }
@@ -260,7 +261,10 @@ public class DetailActivity extends Activity {
         if (rating > 0) sb.append(sb.length() > 0 ? "  •  " : "")
                 .append(String.format(java.util.Locale.ROOT, "%.1f", rating)).append(" TMDB");
         if (season > 0 && episode > 0) sb.append(sb.length() > 0 ? "  •  " : "")
-                .append(season).append(" сезон, ").append(episode).append(" серия");
+                .append(season)
+                .append(T.isRussian() ? " сезон, " : " season, ")
+                .append(episode)
+                .append(T.isRussian() ? " серия" : " episode");
         if (appName != null) sb.append(sb.length() > 0 ? "  •  " : "").append(appName);
         return sb.toString();
     }
@@ -274,7 +278,7 @@ public class DetailActivity extends Activity {
 
     private void openService() {
         if (intentUri == null || intentUri.isEmpty()) {
-            Toast.makeText(this, "Этот сервис не дал ссылку на запуск", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, T.of("Этот сервис не дал ссылку на запуск"), Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent;
@@ -284,14 +288,14 @@ public class DetailActivity extends Activity {
             intent = pageSupported() ? pageIntent(intentUri)
                     : Intent.parseUri(intentUri, Intent.URI_INTENT_SCHEME);
         } catch (Exception e) {
-            Toast.makeText(this, "Не удалось открыть: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, T.of("Не удалось открыть: ") + e.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(this, "Не удалось открыть: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, T.of("Не удалось открыть: ") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
