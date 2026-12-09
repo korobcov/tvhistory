@@ -55,7 +55,9 @@ public class DetailActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setPadding(dp(48), dp(32), dp(48), dp(36));
+        // Generous bottom padding: the page scrolls the focused button into view, and without it the
+        // button's frame ended up flush with the screen edge and looked cut.
+        root.setPadding(dp(48), dp(32), dp(48), dp(110));
         root.setClipChildren(false);      // a focused button grows: its frame must not be cut
 
         // The picture alone decides the box: adjustViewBounds makes the view take the poster's own
@@ -78,7 +80,7 @@ public class DetailActivity extends Activity {
 
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
-        right.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        right.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         right.setClipChildren(false);
         right.setClipToPadding(false);
 
@@ -94,19 +96,17 @@ public class DetailActivity extends Activity {
         meta.setPadding(0, dp(8), 0, dp(14));
         right.addView(meta);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         overview = new TextView(this);
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         overview.setTextColor(0xFFCFCFD6);
         overview.setLineSpacing(dp(4), 1f);
-        scroll.addView(overview);
-        right.addView(scroll);
+        right.addView(overview);
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setPadding(dp(10), dp(20), dp(10), dp(14));
+        // Clear of the poster column and with room for the frame: the buttons used to sit right at
+        // the edge, so the outline looked cut.
+        buttons.setPadding(dp(36), dp(24), dp(12), dp(20));
         buttons.setClipChildren(false);
 
         View open = makeButton(appName == null ? "Перейти в приложение" : "Перейти в " + appName, true);
@@ -127,7 +127,15 @@ public class DetailActivity extends Activity {
 
         right.addView(buttons);
         root.addView(right);
-        screen.addView(root, new FrameLayout.LayoutParams(
+        // The page scrolls as a whole: the description is long, and a nested scroll view over the
+        // buttons is what made the text run underneath them.
+        ScrollView page = new ScrollView(this);
+        page.setFocusable(false);
+        page.setClipChildren(false);
+        page.setClipToPadding(false);
+        page.addView(root, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        screen.addView(page, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(screen);
         open.requestFocus();
@@ -181,11 +189,10 @@ public class DetailActivity extends Activity {
         b.setBackground(buttonFace(false));
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
+                // No scale and no shadow on TV buttons: both get clipped by the row and the frame
+                // then reads as broken. The tinted fill with an accent outline is enough.
                 b.setBackground(buttonFace(focused));
                 b.setTextColor(0xFFE6E1E6);
-                b.setElevation(focused ? dp(8) : 0);
-                b.animate().scaleX(focused ? 1.02f : 1f).scaleY(focused ? 1.02f : 1f)
-                        .setDuration(90).start();
             }
         });
         return b;
