@@ -22,6 +22,7 @@ final class Card extends LinearLayout {
     }
 
     private final ImageView poster;
+    private TextView titleView;
     private final int widthPx;
     private View ring;
 
@@ -111,7 +112,8 @@ final class Card extends LinearLayout {
         // drawn earlier, they covered its bottom edge and it looked cut.
         art.addView(ring, new FrameLayout.LayoutParams(widthPx, artH));
 
-        TextView title = new TextView(ctx);
+        final TextView title = new TextView(ctx);
+        titleView = title;
         title.setText(item.title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTextColor(0xFFE6E1E6);
@@ -178,6 +180,11 @@ final class Card extends LinearLayout {
     }
 
     /** Swaps the provider's still for the real poster once TMDB answers. */
+    /** TMDB knows the title in the chosen language; the provider's own may be in another one. */
+    void setTitle(String name) {
+        if (name != null && !name.isEmpty() && titleView != null) titleView.setText(name);
+    }
+
     void setPoster(String uri) {
         if (uri != null && !uri.isEmpty()) {
             // Fade the new picture in instead of cutting to it: the swap was visible as a blink.

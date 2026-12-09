@@ -198,6 +198,9 @@ public class DetailActivity extends Activity {
                     overview.setText(T.of("Описание не найдено."));
                     return;
                 }
+                // The provider's name may be in another language than the poster and the description.
+                String localized = Tmdb.localizedTitle(item);
+                if (localized != null) name.setText(localized);
                 String url = Tmdb.posterUrl(item);
                 if (url != null) ImageLoader.loadFill(DetailActivity.this, url, poster);
                 String bg = Tmdb.backdropUrl(item);

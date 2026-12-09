@@ -486,11 +486,12 @@ public class MainActivity extends Activity {
 
                 if (firstCard == null) firstCard = card;
 
-                final String itemKey = HideStore.keyOf(item);
+                final String itemKey = HideStore.keyOf(item) + "|" + prefs.tmdbLangCode();
                 // A poster already known from an earlier launch is painted straight away: no still,
                 // no swap, no blink. Only unknown rows are looked up, in the background.
                 if (item.tmdbPoster == null && posterStore.known(itemKey)) {
                     item.tmdbPoster = posterStore.get(itemKey);
+                    card.setTitle(posterStore.getTitle(itemKey));
                 }
                 if (item.tmdbPoster != null) {
                     if (!item.tmdbPoster.isEmpty()) card.setPoster(item.tmdbPoster);
@@ -501,8 +502,10 @@ public class MainActivity extends Activity {
                         @Override public void onResult(org.json.JSONObject found) {
                             String url = Tmdb.posterUrl(found);
                             item.tmdbPoster = url == null ? "" : url;
-                            posterStore.put(itemKey, item.tmdbPoster);
+                            String loc = Tmdb.localizedTitle(found);
+                            posterStore.put(itemKey, item.tmdbPoster, loc);
                             if (url != null) card.setPoster(url);
+                            card.setTitle(loc);
                         }
                     });
                 }

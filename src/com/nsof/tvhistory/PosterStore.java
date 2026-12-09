@@ -23,6 +23,16 @@ final class PosterStore {
         return sp.getString(key, null);
     }
 
+    /** The title TMDB gave for that row, in the language it was asked for. */
+    String getTitle(String key) {
+        return sp.getString(key + "#t", null);
+    }
+
+    void put(String key, String url, String title) {
+        sp.edit().putString(key + "#t", title == null ? "" : title).apply();
+        put(key, url);
+    }
+
     void put(String key, String url) {
         if (sp.getInt("count", 0) > MAX_ENTRIES) sp.edit().clear().putInt("count", 0).apply();
         sp.edit().putString(key, url == null ? "" : url)

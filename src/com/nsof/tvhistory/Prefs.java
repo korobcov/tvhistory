@@ -137,16 +137,18 @@ final class Prefs {
 
     void langSetting(String v) { sp.edit().putString("tmdb_lang", v).apply(); }
 
-    /** What TMDB should answer in: the chosen language, or the TV's own by default. */
+    /** What TMDB should answer in: the chosen language, or — by default — the interface language. */
     String tmdbLanguage() {
         String set = langSetting();
+        if (LANG_SYSTEM.equals(set)) set = T.isRussian() ? LANG_RU : LANG_EN;
         if (LANG_RU.equals(set)) return "ru-RU";
         if (LANG_EN.equals(set)) return "en-US";
         String sys = Locale.getDefault().getLanguage();
-        if ("ru".equals(sys)) return "ru-RU";
-        if ("en".equals(sys)) return "en-US";
-        return "en-US";
+        return "ru".equals(sys) ? "ru-RU" : "en-US";
     }
+
+    /** Two letters, for keys that must not be shared between languages. */
+    String tmdbLangCode() { return tmdbLanguage().substring(0, 2); }
 
     int metaTtlDays() { return sp.getInt("meta_ttl_days", 14); }
 

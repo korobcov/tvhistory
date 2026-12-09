@@ -153,6 +153,7 @@ final class Tmdb {
             if (results == null || results.length() == 0) return null;
 
             JSONObject best = null;
+            JSONObject firstWithPoster = null;
             double bestScore = -1;
             for (int i = 0; i < results.length(); i++) {
                 JSONObject o = results.optJSONObject(i);
@@ -160,11 +161,24 @@ final class Tmdb {
                 String type = o.optString("media_type");
                 if ("person".equals(type)) continue;
                 String name = o.optString("title", o.optString("name", ""));
-                double score = similarity(title, name);
-                if (o.optString("poster_path", null) == null) score -= 0.3;
+                // The query comes from the provider and may be in another language than the answer,
+                // so the original title counts too — otherwise a Russian query finds nothing in
+                // an English response and the card keeps its untranslated name.
+                String original = o.optString("original_title",
+                        o.optString("original_name", ""));
+                double score = Math.max(similarity(title, name), similarity(title, original));
+                boolean hasPoster = o.optString("poster_path", null) != null;
+                if (!hasPoster) score -= 0.3;
+                if (hasPoster && firstWithPoster == null) firstWithPoster = o;
                 if (score > bestScore) { bestScore = score; best = o; }
             }
-            if (best == null || bestScore < 0.45) return null;
+            if (best == null || bestScore < 0.45) {
+                // The query comes from the provider in one language and the answer in another, so a
+                // Cyrillic name can never look similar to an English one. TMDB has already ranked
+                // the results for that query, so its first plausible hit is the best guess.
+                if (firstWithPoster != null && hasCyrillic(title)) best = firstWithPoster;
+                else return null;
+            }
 
             String date = best.optString("release_date", best.optString("first_air_date", ""));
             if (date != null && date.length() >= 4) best.put("year", date.substring(0, 4));
@@ -188,8 +202,23 @@ final class Tmdb {
         return p.length == 0 ? 0 : (double) same / Math.max(p.length, q.length);
     }
 
+    private static boolean hasCyrillic(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x0400 && c <= 0x04FF) return true;
+        }
+        return false;
+    }
+
     private static String normalise(String s) {
         return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    /** The title TMDB answered with, in the language that was requested. */
+    static String localizedTitle(JSONObject item) {
+        if (item == null) return null;
+        return text(item, "name") != null ? text(item, "name") : text(item, "title");
     }
 
     static String text(JSONObject item, String name) {
@@ -208,7 +237,7 @@ final class Tmdb {
 
     static String kind(JSONObject item) {
         if (item == null) return null;
-        return "tv".equals(item.optString("media_type")) ? "сериал" : "фильм";
+        return T.of("tv".equals(item.optString("media_type")) ? "сериал" : "фильм");
     }
 
     static String baseApi() { return API; }

@@ -46,6 +46,7 @@ final class T {
         EN.put("О приложении", "About");
         EN.put("Язык интерфейса", "Interface language");
         EN.put("Как в системе", "System language");
+        EN.put("Как в интерфейсе", "Same as the interface");
         EN.put("Русский", "Russian");
         EN.put("Английский", "English");
         EN.put("Цветовая схема", "Colour scheme");

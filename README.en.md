@@ -35,7 +35,8 @@ banners. Tested on Android TV 9 and 12 boxes.
 ![Title page](docs/screenshots/title-page.png)
 
 The whole interface is localised: Russian and English, English unless the TV speaks Russian.
-It can be switched in Settings → Display.
+It can be switched in Settings → Display. The TMDB data follows the same choice, so titles,
+descriptions and posters arrive in the selected language when TMDB has them.
 
 ![Settings in English](docs/screenshots/settings-en.png)
 
