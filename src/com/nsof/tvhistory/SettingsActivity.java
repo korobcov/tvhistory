@@ -26,7 +26,7 @@ import java.util.Map;
 public class SettingsActivity extends Activity {
 
     private static final String[] SECTIONS =
-            {"Отображение", "Полки", "Нажатия", "TMDB и кеш", "Скрытое"};
+            {"Отображение", "Полки", "Нажатия", "TMDB и кеш", "Скрытое", "О приложении"};
 
     private Prefs prefs;
     private LinearLayout rows;
@@ -236,7 +236,7 @@ public class SettingsActivity extends Activity {
                         });
                 break;
 
-            default:
+            case 4:
                 final HideStore hiddenStore = new HideStore(this);
                 row("Вернуть все скрытые", String.valueOf(hiddenStore.count()), new Runnable() {
                     @Override public void run() {
@@ -245,6 +245,20 @@ public class SettingsActivity extends Activity {
                     }
                 });
                 hint("Скрытые позиции остаются в сервисе, но не показываются на полках");
+                break;
+
+            default:
+                row("Версия", versionName(), null);
+                row("Сборка", "github.com/korobcov/tvhistory", new Runnable() {
+                    @Override public void run() {
+                        try {
+                            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://github.com/korobcov/tvhistory")));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                });
+                hint("Приложение читает ряды Android TV и показывает постеры и описания из TMDB");
                 break;
         }
         hint("Назад — к списку настроек");
@@ -296,9 +310,14 @@ public class SettingsActivity extends Activity {
         val.setTextColor(0xFFCAC4CE);
         line.addView(val);
 
-        line.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { action.run(); }
-        });
+        if (action != null) {
+            line.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { action.run(); }
+            });
+        } else {
+            line.setClickable(false);
+            line.setFocusable(false);   // an informational row, not a control
+        }
         line.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
@@ -546,6 +565,14 @@ public class SettingsActivity extends Activity {
             f.delete();
         }
         ImageLoader.clearMemory();
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private String usedCache() {

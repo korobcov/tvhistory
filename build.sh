@@ -1,21 +1,33 @@
 #!/bin/bash
+# Builds the APK without Gradle: aapt2 + javac + d8 + zipalign + apksigner.
+# Works locally and in CI: SDK paths come from env, everything else has sane defaults.
 set -e
-BT=~/.local/share/tvbuild/sdk/build-tools/34.0.0
-PLATFORM=~/.local/share/tvbuild/sdk/platforms/android-34/android.jar
-export JAVA_HOME=~/.local/share/tvbuild/jdk
-export PATH="$JAVA_HOME/bin:$PATH"
-KEYSTORE="$HOME/git/tvhistory/debug.keystore"
 
-# TMDB API key lives in tmdb.key (git-ignored) or $TMDB_KEY; it is compiled in, not committed.
+VERSION_NAME="${VERSION_NAME:-0.1}"
+VERSION_CODE="${VERSION_CODE:-1}"
+
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.local/share/tvbuild/sdk}}"
+BUILD_TOOLS="${BUILD_TOOLS_VERSION:-34.0.0}"
+BT="$SDK/build-tools/$BUILD_TOOLS"
+PLATFORM="${PLATFORM_JAR:-$(ls "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)}"
+[ -x "$BT/aapt2" ] || { echo "Нет build-tools в $BT" >&2; exit 1; }
+[ -f "$PLATFORM" ] || { echo "Нет android.jar в $SDK/platforms" >&2; exit 1; }
+
+if [ -z "${JAVA_HOME:-}" ] && [ -d "$HOME/.local/share/tvbuild/jdk" ]; then
+  export JAVA_HOME="$HOME/.local/share/tvbuild/jdk"
+fi
+[ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH"
+
+# The TMDB key is compiled in, never committed: tmdb.key or $TMDB_KEY. An empty key is allowed —
+# then the app asks for one in its settings.
 if [ -z "${TMDB_KEY:-}" ] && [ -f tmdb.key ]; then
   TMDB_KEY="$(tr -d '[:space:]' < tmdb.key)"
 fi
-: "${TMDB_KEY:?Задайте ключ TMDB: переменная TMDB_KEY или файл tmdb.key}"
+TMDB_KEY="${TMDB_KEY:-}"
 
 rm -rf build out
-mkdir -p build/classes build/dex out
+mkdir -p build/classes build/dex build/gen out
 
-mkdir -p build/gen
 cat > build/gen/TmdbKey.java <<JAVA
 package com.nsof.tvhistory;
 
@@ -28,19 +40,26 @@ JAVA
 
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o out/base.apk -I "$PLATFORM" --manifest AndroidManifest.xml \
-  --min-sdk-version 21 --target-sdk-version 28 build/res.zip
+  --min-sdk-version 21 --target-sdk-version 28 \
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" build/res.zip
 
 javac -source 8 -target 8 -nowarn -bootclasspath "$PLATFORM" -d build/classes \
   $(find src build/gen -name '*.java')
 "$BT/d8" --lib "$PLATFORM" --min-api 28 --output build/dex $(find build/classes -name '*.class')
-
 (cd build/dex && zip -q "$OLDPWD/out/base.apk" classes.dex)
 "$BT/zipalign" -f 4 out/base.apk out/aligned.apk
 
+# Signing: CI supplies its own keystore and passwords; locally a throwaway debug key is fine.
+KEYSTORE="${KEYSTORE_PATH:-$PWD/debug.keystore}"
+KS_PASS="${KEYSTORE_PASS:-android}"
+KEY_ALIAS="${KEY_ALIAS:-k}"
+KEY_PASS="${KEY_PASS:-android}"
 if [ ! -f "$KEYSTORE" ]; then
-  keytool -genkeypair -keystore "$KEYSTORE" -alias k -storepass android -keypass android \
-    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=tvhistory" >/dev/null 2>&1
+  keytool -genkeypair -keystore "$KEYSTORE" -alias "$KEY_ALIAS" -storepass "$KS_PASS" \
+    -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=tvhistory" >/dev/null 2>&1
 fi
-"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+"$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
+  --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" \
   --out out/app.apk out/aligned.apk
-echo "готово: out/app.apk"
+
+echo "готово: out/app.apk ($VERSION_NAME, code $VERSION_CODE)"

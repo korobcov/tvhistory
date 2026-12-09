@@ -7,7 +7,7 @@ A small launcher-independent Android TV app that turns the system's **Continue w
 and a title page that hands you over to the service instead of silently starting a video.
 
 Made for boxes and TVs whose stock launcher either has no such rows or drowns them in promo
-banners. Tested on a Xiaomi Mi Box 3 (Android 9, 2 GB RAM).
+banners. Tested on Android TV 9 and 12 boxes.
 
 ![Continue watching and Favourites](docs/screenshots/history.png)
 
@@ -91,6 +91,23 @@ step, by shelf id, and restored on the next launch; the ends of the list simply 
 ![The button appears on its own row](docs/screenshots/sort-button.png)
 ![Reordering a shelf](docs/screenshots/reorder.png)
 
+## Version and releases
+
+Current version: **0.1**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,
+`VERSION_CODE`) and shown in Settings → About.
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`): tag a commit and the APK is
+attached to the release.
+
+```bash
+git tag v0.1 && git push origin v0.1      # builds and publishes the APK
+./build.sh                                 # or build locally: out/app.apk
+```
+
+Optional secrets: `TMDB_KEY` (compiled in; without it the app asks for a key in its settings) and
+`RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASS` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASS`
+(without them the release is signed with a throwaway debug key, which breaks updates).
+
 ## Requirements
 
 - Android 5.0+ (minSdk 21), an Android TV device with a TV provider.
@@ -115,7 +132,7 @@ echo YOUR_TMDB_V3_KEY > tmdb.key
 ## Install
 
 ```bash
-adb connect 192.168.1.83:5555
+adb connect <device-ip>:5555
 adb install -r out/app.apk
 # runtime permission: on screen, or from the shell
 adb shell pm grant com.nsof.tvhistory android.permission.READ_TV_LISTINGS
