@@ -73,8 +73,6 @@ public class MainActivity extends Activity {
                 "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
                 "season_display_number", "episode_display_number", "episode_title"});
 
-        android.util.Log.i("TVHISTORY", "продолжить=" + continueWatching.size()
-                + " избранное=" + favourites.size());
         if (continueWatching.isEmpty() && favourites.isEmpty()) {
             TextView none = new TextView(this);
             none.setText("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — "
@@ -142,7 +140,10 @@ public class MainActivity extends Activity {
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
+        // The limit is per row: a global one let the first app take every slot and hid the rest.
+        int shown = 0;
         for (Card.Item item : items) {
+            if (++shown > 24) break;
             final Card.Item entry = item;
             final Card card = new Card(this, entry, new View.OnClickListener() {
                 @Override public void onClick(View v) { open(entry); }
@@ -197,16 +198,6 @@ public class MainActivity extends Activity {
                 if (!seen.add(key)) continue;
                 String art = str(c, "poster_art_uri");
                 if (art == null) art = str(c, "thumbnail_uri");
-                if (intent != null && list.size() < 6) {
-                    android.util.Log.i("TVHISTORY", "INTENT " + pkg + " -> " + intent);
-                }
-                if (list.size() < 3) {
-                    StringBuilder all = new StringBuilder();
-                    for (int i = 0; i < c.getColumnCount(); i++) {
-                        all.append(c.getColumnName(i)).append('=').append(c.getString(i)).append(" | ");
-                    }
-                    android.util.Log.i("TVHISTORY", uri + " ROW: " + all);
-                }
                 int type = (int) num(c, "type");
                 long duration = num(c, "duration_millis");
                 // A nine-minute entry is an episode, whatever the provider typed it as; that keeps a
@@ -238,7 +229,7 @@ public class MainActivity extends Activity {
                 return Long.compare(b.engagement, a.engagement);
             }
         });
-        return list.size() > 24 ? new ArrayList<>(list.subList(0, 24)) : list;
+        return list;
     }
 
     /** Stock launchers and recommendation engines publish promo rows that are pure noise here. */
