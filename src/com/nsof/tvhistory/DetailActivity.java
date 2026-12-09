@@ -106,7 +106,7 @@ public class DetailActivity extends Activity {
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setPadding(0, dp(18), 0, dp(8));
+        buttons.setPadding(dp(10), dp(20), dp(10), dp(14));
         buttons.setClipChildren(false);
 
         View open = makeButton(appName == null ? "Перейти в приложение" : "Перейти в " + appName, true);
@@ -184,7 +184,7 @@ public class DetailActivity extends Activity {
                 b.setBackground(buttonFace(focused));
                 b.setTextColor(0xFFE6E1E6);
                 b.setElevation(focused ? dp(8) : 0);
-                b.animate().scaleX(focused ? 1.06f : 1f).scaleY(focused ? 1.06f : 1f)
+                b.animate().scaleX(focused ? 1.02f : 1f).scaleY(focused ? 1.02f : 1f)
                         .setDuration(90).start();
             }
         });
@@ -194,7 +194,7 @@ public class DetailActivity extends Activity {
     /** Material dark roles: focus is an accent-tinted surface with an outline, text stays light. */
     private GradientDrawable buttonFace(boolean focused) {
         GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(10));
+        d.setCornerRadius(dp(12));
         if (focused) {
             d.setColor(Ui.focusSurface(new Prefs(this)));
             d.setStroke(dp(2), Ui.accent(new Prefs(this)));
