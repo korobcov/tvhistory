@@ -157,6 +157,21 @@ echo YOUR_TMDB_V3_KEY > tmdb.key
 
 ## Install
 
+The easy way, no computer needed:
+
+1. Download the latest release: [Releases](https://github.com/korobcov/tvhistory/releases/latest)
+   → `tvhistory-<version>.apk`.
+2. Copy it to a USB flash drive (any drive formatted as FAT32 or exFAT will do).
+3. Plug the drive into the TV box and open it with a file manager (Files, X-plore, or the box's own
+   explorer). If there is none, install one from Google Play.
+4. Run the APK and confirm the install. Android will ask to allow installs from unknown sources —
+   allow it for the file manager.
+5. On the first launch the app asks for access to TV listings — allow it.
+
+After that the drive is not needed: the app installs new versions itself (see "Updates").
+
+Over the network, from a computer:
+
 ```bash
 adb connect <device-ip>:5555
 adb install -r out/app.apk
