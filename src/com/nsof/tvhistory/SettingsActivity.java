@@ -11,61 +11,92 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Settings. Every row that has a choice opens a list of the options with the current one marked —
- * Google's guidance for TV settings — instead of cycling through values on press.
+ * Settings in a narrow panel on the right. The first level lists the sections; pressing one drills
+ * into its rows, and Back goes up to the list again (and only from the list does it close the panel).
  */
 public class SettingsActivity extends Activity {
 
+    private static final String[] SECTIONS =
+            {"Отображение", "Полки", "Нажатия", "TMDB и кеш", "Скрытое"};
+
     private Prefs prefs;
-    private LinearLayout content;
-    private View firstFocusable;
-    private final Map<String, View> rowViews = new HashMap<>();
-    /** Row to put the focus back on after a rebuild: pressing a setting should not throw you to the top. */
+    private LinearLayout rows;
+    private ScrollView scroller;
+    private TextView title;
+    private View panel;
+
+    /** 0 — the list of sections, 1 — the rows of {@link #section}. */
+    private int level;
+    private int section;
     private String focusRow;
+    private int focusSectionItem = -1;
+    private View firstRow;
+
+    private final Map<String, View> rowViews = new HashMap<>();
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = new Prefs(this);
 
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.setBackgroundColor(0xFF16161A);
-        scroll.setFocusable(false);
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(48), dp(28), dp(48), dp(36));
-        scroll.addView(content);
-        setContentView(scroll);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackgroundColor(0xFF16161A);
+        box.setPadding(dp(40), dp(26), dp(40), dp(30));
+
+        title = new TextView(this);
+        title.setText("Настройки");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        title.setTextColor(0xFFF2F2F5);
+        title.setPadding(dp(6), 0, 0, dp(16));
+        box.addView(title);
+
+        rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        scroller = new ScrollView(this);
+        scroller.setFocusable(false);
+        scroller.addView(rows, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        box.addView(scroller, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        panel = box;
+        setContentView(box);
 
         android.view.Window w = getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0xFF16161A));
-            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.52f);
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.46f);
             w.setLayout(width, LinearLayout.LayoutParams.MATCH_PARENT);
             w.setGravity(Gravity.END);
         }
-        scroll.setTranslationX(getResources().getDisplayMetrics().widthPixels * 0.52f);
-        scroll.post(new Runnable() {
+        box.setTranslationX(getResources().getDisplayMetrics().widthPixels * 0.46f);
+        box.post(new Runnable() {
             @Override public void run() {
-                scroll.setTranslationX(scroll.getWidth());
-                scroll.animate().translationX(0f).setDuration(220).start();
+                box.setTranslationX(box.getWidth());
+                box.animate().translationX(0f).setDuration(220).start();
             }
         });
         rebuild();
     }
 
     @Override public void onBackPressed() {
+        if (level == 1) {
+            focusSectionItem = section;
+            level = 0;
+            rebuild();
+            return;
+        }
         View v = getWindow().getDecorView();
-        v.animate().translationX(getResources().getDisplayMetrics().widthPixels * 0.52f)
+        v.animate().translationX(getResources().getDisplayMetrics().widthPixels * 0.46f)
                 .setDuration(180).start();
         v.postDelayed(new Runnable() {
             @Override public void run() { finish(); }
@@ -75,111 +106,26 @@ public class SettingsActivity extends Activity {
     // — building —
 
     private void rebuild() {
-        content.removeAllViews();
+        rows.removeAllViews();
         rowViews.clear();
-        firstFocusable = null;
+        firstRow = null;
 
-        TextView title = new TextView(this);
-        title.setText("Настройки");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        title.setTextColor(0xFFF2F2F5);
-        title.setPadding(dp(6), 0, 0, dp(10));
-        content.addView(title);
-
-        header("Отображение");
-        choice("Размер постеров", new String[]{"Маленькие", "Средние", "Большие"},
-                sizeIndex(), new Picker() {
-                    @Override public void pick(int i) {
-                        prefs.posterSize(i == 0 ? Prefs.SMALL : i == 2 ? Prefs.LARGE : Prefs.MEDIUM);
-                    }
-                });
-        toggle("Метка приложения на постере", prefs.showAppLabel(), new Setter() {
-            @Override public void set(boolean v) { prefs.showAppLabel(v); }
-        });
-        toggle("Сезон и серия на карточке", prefs.showEpisode(), new Setter() {
-            @Override public void set(boolean v) { prefs.showEpisode(v); }
-        });
-        toggle("Полка «Продолжить просмотр»", prefs.showContinue(), new Setter() {
-            @Override public void set(boolean v) { prefs.showContinue(v); }
-        });
-        toggle("Полки «Избранное»", prefs.showFavourites(), new Setter() {
-            @Override public void set(boolean v) { prefs.showFavourites(v); }
-        });
-        toggle("Прятать рекламу Кинопоиска", prefs.hideKinopoiskAds(), new Setter() {
-            @Override public void set(boolean v) { prefs.hideKinopoiskAds(v); }
-        });
-
-        header("Полки");
-        choice("Сортировка полок", new String[]{"По названию", "По количеству", "По свежести", "Вручную"},
-                shelfSortIndex(), new Picker() {
-                    @Override public void pick(int i) {
-                        prefs.shelfSort(i == 1 ? Prefs.SORT_COUNT
-                                : i == 2 ? Prefs.SORT_RECENT
-                                : i == 3 ? Prefs.SORT_MANUAL : Prefs.SORT_NAME);
-                    }
-                });
-        choice("«Продолжить просмотр»", new String[]{"Сверху", "Снизу"},
-                prefs.continueFirst() ? 0 : 1, new Picker() {
-                    @Override public void pick(int i) { prefs.continueFirst(i == 0); }
-                });
-        choice("Порядок внутри полки", new String[]{"По свежести", "По названию", "Вручную"},
-                itemSortIndex(), new Picker() {
-                    @Override public void pick(int i) {
-                        prefs.itemSort(i == 1 ? Prefs.SORT_NAME
-                                : i == 2 ? Prefs.SORT_MANUAL : Prefs.SORT_RECENT);
-                    }
-                });
-        hint("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК");
-
-        header("Нажатия");
-        choice("ОК на карточке", new String[]{"Страница фильма", "Сразу в сервис"},
-                prefs.clickOpensService() ? 1 : 0, new Picker() {
-                    @Override public void pick(int i) { prefs.clickOpensService(i == 1); }
-                });
-        toggle("Долгое ОК: меню «Скрыть»", prefs.longPressHide(), new Setter() {
-            @Override public void set(boolean v) { prefs.longPressHide(v); }
-        });
-
-        header("TMDB и кеш");
-        row("Ключ TMDB", prefs.hasOwnKey() ? "свой" : "встроенный", new Runnable() {
-            @Override public void run() { askKey(); }
-        });
-        if (prefs.hasOwnKey()) {
-            row("Проверить ключ", "запрос", new Runnable() {
-                @Override public void run() { checkKey(); }
-            });
-        }
-        choice("Язык данных TMDB", new String[]{"Как в системе", "Русский", "Английский"},
-                langIndex(), new Picker() {
-                    @Override public void pick(int i) {
-                        prefs.langSetting(i == 1 ? Prefs.LANG_RU
-                                : i == 2 ? Prefs.LANG_EN : Prefs.LANG_SYSTEM);
-                    }
-                });
-        choice("Описания обновлять", new String[]{"7 дней", "14 дней", "30 дней", "Никогда"},
-                ttlIndex(), new Picker() {
-                    @Override public void pick(int i) {
-                        prefs.metaTtlDays(i == 0 ? 7 : i == 1 ? 14 : i == 2 ? 30 : 0);
-                    }
-                });
-        row("Кеш картинок", usedCache() + " из " + prefs.imageCacheMb() + " МБ", new Runnable() {
-            @Override public void run() { askClearCache(); }
-        });
-
-        final HideStore hidden = new HideStore(this);
-        if (hidden.count() > 0) {
-            header("Скрытое");
-            row("Вернуть все скрытые", String.valueOf(hidden.count()), new Runnable() {
-                @Override public void run() {
-                    hidden.clear();
-                    rebuild();
-                }
-            });
+        if (level == 0) {
+            title.setText("Настройки");
+            for (int i = 0; i < SECTIONS.length; i++) sectionRow(i);
+        } else {
+            title.setText(SECTIONS[section]);
+            buildSectionRows();
         }
 
-        View target = focusRow == null ? null : rowViews.get(focusRow);
-        if (target == null) target = firstFocusable;
+        View target = null;
+        if (focusRow != null) target = rowViews.get(focusRow);
         focusRow = null;
+        if (target == null && level == 0 && focusSectionItem >= 0) {
+            target = rowViews.get(SECTIONS[focusSectionItem]);
+        }
+        focusSectionItem = -1;
+        if (target == null) target = firstRow;
         if (target != null) {
             final View f = target;
             f.post(new Runnable() {
@@ -188,24 +134,129 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    // — rows —
-
-    private void header(String text) {
-        TextView h = new TextView(this);
-        h.setText(text);
-        h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        h.setTextColor(0xFF8C8C96);
-        h.setPadding(dp(6), dp(22), 0, dp(8));
-        content.addView(h);
+    private void sectionRow(final int index) {
+        row(SECTIONS[index], "›", new Runnable() {
+            @Override public void run() {
+                section = index;
+                level = 1;
+                rebuild();
+            }
+        });
     }
+
+    private void buildSectionRows() {
+        switch (section) {
+            case 0:
+                choice("Размер постеров", new String[]{"Маленькие", "Средние", "Большие"},
+                        sizeIndex(), new Picker() {
+                            @Override public void pick(int i) {
+                                prefs.posterSize(i == 0 ? Prefs.SMALL : i == 2 ? Prefs.LARGE : Prefs.MEDIUM);
+                            }
+                        });
+                toggle("Метка приложения на постере", prefs.showAppLabel(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showAppLabel(v); }
+                });
+                toggle("Сезон и серия на карточке", prefs.showEpisode(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showEpisode(v); }
+                });
+                toggle("Полка «Продолжить просмотр»", prefs.showContinue(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showContinue(v); }
+                });
+                toggle("Полки «Избранное»", prefs.showFavourites(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showFavourites(v); }
+                });
+                toggle("Прятать рекламу Кинопоиска", prefs.hideKinopoiskAds(), new Setter() {
+                    @Override public void set(boolean v) { prefs.hideKinopoiskAds(v); }
+                });
+                break;
+
+            case 1:
+                choice("Сортировка полок",
+                        new String[]{"По названию", "По количеству", "По свежести", "Вручную"},
+                        shelfSortIndex(), new Picker() {
+                            @Override public void pick(int i) {
+                                prefs.shelfSort(i == 1 ? Prefs.SORT_COUNT
+                                        : i == 2 ? Prefs.SORT_RECENT
+                                        : i == 3 ? Prefs.SORT_MANUAL : Prefs.SORT_NAME);
+                            }
+                        });
+                choice("«Продолжить просмотр»", new String[]{"Сверху", "Снизу"},
+                        prefs.continueFirst() ? 0 : 1, new Picker() {
+                            @Override public void pick(int i) { prefs.continueFirst(i == 0); }
+                        });
+                choice("Порядок внутри полки",
+                        new String[]{"По свежести", "По названию", "Вручную"},
+                        itemSortIndex(), new Picker() {
+                            @Override public void pick(int i) {
+                                prefs.itemSort(i == 1 ? Prefs.SORT_NAME
+                                        : i == 2 ? Prefs.SORT_MANUAL : Prefs.SORT_RECENT);
+                            }
+                        });
+                hint("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК");
+                break;
+
+            case 2:
+                choice("ОК на карточке", new String[]{"Страница фильма", "Сразу в сервис"},
+                        prefs.clickOpensService() ? 1 : 0, new Picker() {
+                            @Override public void pick(int i) { prefs.clickOpensService(i == 1); }
+                        });
+                toggle("Долгое ОК: меню «Скрыть»", prefs.longPressHide(), new Setter() {
+                    @Override public void set(boolean v) { prefs.longPressHide(v); }
+                });
+                break;
+
+            case 3:
+                row("Ключ TMDB", prefs.hasOwnKey() ? "свой" : "встроенный", new Runnable() {
+                    @Override public void run() { askKey(); }
+                });
+                if (prefs.hasOwnKey()) {
+                    row("Проверить ключ", "запрос", new Runnable() {
+                        @Override public void run() { checkKey(); }
+                    });
+                }
+                choice("Язык данных TMDB", new String[]{"Как в системе", "Русский", "Английский"},
+                        langIndex(), new Picker() {
+                            @Override public void pick(int i) {
+                                prefs.langSetting(i == 1 ? Prefs.LANG_RU
+                                        : i == 2 ? Prefs.LANG_EN : Prefs.LANG_SYSTEM);
+                            }
+                        });
+                choice("Описания обновлять", new String[]{"7 дней", "14 дней", "30 дней", "Никогда"},
+                        ttlIndex(), new Picker() {
+                            @Override public void pick(int i) {
+                                prefs.metaTtlDays(i == 0 ? 7 : i == 1 ? 14 : i == 2 ? 30 : 0);
+                            }
+                        });
+                row("Кеш картинок", usedCache() + " из " + prefs.imageCacheMb() + " МБ",
+                        new Runnable() {
+                            @Override public void run() { askClearCache(); }
+                        });
+                break;
+
+            default:
+                final HideStore hiddenStore = new HideStore(this);
+                row("Вернуть все скрытые", String.valueOf(hiddenStore.count()), new Runnable() {
+                    @Override public void run() {
+                        hiddenStore.clear();
+                        rebuild();
+                    }
+                });
+                hint("Скрытые позиции остаются в сервисе, но не показываются на полках");
+                break;
+        }
+        hint("Назад — к списку настроек");
+    }
+
+    // — rows —
 
     private void hint(String text) {
         TextView h = new TextView(this);
         h.setText(text);
         h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         h.setTextColor(0xFF7C7C85);
-        h.setPadding(dp(6), 0, 0, dp(10));
-        content.addView(h);
+        h.setPadding(dp(6), dp(14), 0, 0);
+        h.setLineSpacing(dp(3), 1f);
+        rows.addView(h);
     }
 
     private void toggle(String label, final boolean value, final Setter setter) {
@@ -214,7 +265,6 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    /** A row that opens a list of options; the current one is marked in the list. */
     private void choice(final String label, final String[] options, final int current, final Picker picker) {
         row(label, options[current], new Runnable() {
             @Override public void run() { showOptions(label, options, current, picker); }
@@ -224,9 +274,10 @@ public class SettingsActivity extends Activity {
     private void row(String label, String value, final Runnable action) {
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
         line.setFocusable(true);
         line.setClickable(true);
-        line.setPadding(dp(18), dp(14), dp(18), dp(14));
+        line.setPadding(dp(18), dp(15), dp(18), dp(15));
         line.setBackground(face(false));
 
         TextView name = new TextView(this);
@@ -246,19 +297,24 @@ public class SettingsActivity extends Activity {
             @Override public void onClick(View v) { action.run(); }
         });
         line.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean focused) { v.setBackground(face(focused)); }
+            @Override public void onFocusChange(View v, boolean focused) {
+                v.setBackground(face(focused));
+                // A white focused row needs dark text, otherwise it reads as an empty box.
+                name.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
+                val.setTextColor(focused ? 0xFF3A3A42 : 0xFF9C9CA6);
+            }
         });
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(6);
         line.setLayoutParams(lp);
-        content.addView(line);
+        rows.addView(line);
         rowViews.put(label, line);
-        if (firstFocusable == null) firstFocusable = line;
+        if (firstRow == null) firstRow = line;
     }
 
-    /** The list of options, as a dialog with the current value ticked. */
+    /** The list of options for a row, with the current value ticked. */
     private void showOptions(final String label, final String[] options, int current, final Picker picker) {
         final Dialog dialog = new Dialog(this);
         LinearLayout box = new LinearLayout(this);
@@ -269,12 +325,12 @@ public class SettingsActivity extends Activity {
         bg.setCornerRadius(dp(14));
         box.setBackground(bg);
 
-        TextView title = new TextView(this);
-        title.setText(label);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
-        title.setTextColor(0xFFF2F2F5);
-        title.setPadding(dp(6), 0, 0, dp(12));
-        box.addView(title);
+        TextView heading = new TextView(this);
+        heading.setText(label);
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        heading.setTextColor(0xFFF2F2F5);
+        heading.setPadding(dp(6), 0, 0, dp(12));
+        box.addView(heading);
 
         View currentView = null;
         for (int i = 0; i < options.length; i++) {
@@ -312,13 +368,13 @@ public class SettingsActivity extends Activity {
         dialog.setContentView(box);
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            dialog.getWindow().setLayout(dp(560), LinearLayout.LayoutParams.WRAP_CONTENT);
+            dialog.getWindow().setLayout(dp(520), LinearLayout.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
         if (currentView != null) currentView.requestFocus();
     }
 
-    // — dialogs —
+    // — other dialogs —
 
     private void askKey() {
         final Dialog d = new Dialog(this);
@@ -381,7 +437,7 @@ public class SettingsActivity extends Activity {
         d.setContentView(box);
         if (d.getWindow() != null) {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            d.getWindow().setLayout(dp(760), LinearLayout.LayoutParams.WRAP_CONTENT);
+            d.getWindow().setLayout(dp(720), LinearLayout.LayoutParams.WRAP_CONTENT);
         }
         d.show();
         input.requestFocus();
@@ -453,7 +509,7 @@ public class SettingsActivity extends Activity {
         d.setContentView(box);
         if (d.getWindow() != null) {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
-            d.getWindow().setLayout(dp(680), LinearLayout.LayoutParams.WRAP_CONTENT);
+            d.getWindow().setLayout(dp(640), LinearLayout.LayoutParams.WRAP_CONTENT);
         }
         d.show();
         ok.requestFocus();
@@ -527,8 +583,13 @@ public class SettingsActivity extends Activity {
     private GradientDrawable face(boolean focused) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(10));
-        d.setStroke(dp(2), focused ? 0xFFFFFFFF : 0xFF2E2E36);
-        d.setColor(focused ? 0xFF2F2F38 : 0xFF1B1B20);
+        if (focused) {
+            d.setColor(0xFFF4F4F7);
+            d.setStroke(dp(2), 0xFFFFFFFF);
+        } else {
+            d.setColor(0xFF1F1F25);
+            d.setStroke(dp(2), 0xFF2E2E36);
+        }
         return d;
     }
 

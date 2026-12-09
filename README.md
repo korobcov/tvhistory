@@ -52,10 +52,12 @@ deep link:
 
 ## Settings
 
-Everything lives behind the "Настройки" button in the top-right corner: it slides in as a panel over
-the shelves, leaving them visible on the left, and slides away again when you press Back.
+Everything lives behind the "Настройки" button in the top-right corner. A narrow panel slides in over
+the shelves, leaving them visible on the left. Its first level is the list of sections; pressing one
+opens its rows, and Back steps up to the list (a second Back closes the panel).
 
 ![Settings](docs/screenshots/settings.png)
+![A settings section](docs/screenshots/settings-section.png)
 
 Pressing a row opens the list of its options with the current one ticked; the focus stays on that row
 instead of jumping back to the top.
