@@ -94,10 +94,13 @@ public class MainActivity extends Activity {
     // — building —
 
     private void rebuild() {
-        root.removeAllViews();
+        loadRows();
+        renderShelves();
+    }
+
+    /** Reads the provider and builds the shelf list; ordering included, views untouched. */
+    private void loadRows() {
         shelves.clear();
-        firstCard = null;
-        focusAfterRebuild = null;
 
         List<Card.Item> cont = read(WATCH_NEXT, false, new String[]{
                 "title", "package_name", "type", "poster_art_uri", "intent_uri", "watch_next_type",
@@ -107,20 +110,6 @@ public class MainActivity extends Activity {
                 "title", "package_name", "type", "poster_art_uri", "thumbnail_uri", "intent_uri",
                 "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
                 "season_display_number", "episode_display_number", "episode_title"});
-
-        addGearRow();
-
-        if (cont.isEmpty() && favs.isEmpty()) {
-            TextView none = new TextView(this);
-            none.setText("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — "
-                    + "просмотр появится здесь, а приложения добавят своё в избранное.");
-            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            none.setTextColor(0xFF9C9CA6);
-            none.setLineSpacing(dp(6), 1f);
-            none.setPadding(dp(8), dp(40), dp(40), 0);
-            root.addView(none);
-            return;
-        }
 
         if (prefs.showContinue()) {
             shelves.add(new Shelf("Продолжить просмотр", "", cont, true));
@@ -144,6 +133,26 @@ public class MainActivity extends Activity {
 
         orderShelves();
         for (Shelf s : shelves) orderItems(s);
+    }
+
+    /** Draws what is already in {@link #shelves}; used by rebuild and by the move mode. */
+    private void renderShelves() {
+        root.removeAllViews();
+        firstCard = null;
+        focusAfterRebuild = null;
+        addGearRow();
+
+        if (shelves.isEmpty() || allEmpty()) {
+            TextView none = new TextView(this);
+            none.setText("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — "
+                    + "просмотр появится здесь, а приложения добавят своё в избранное.");
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            none.setTextColor(0xFF9C9CA6);
+            none.setLineSpacing(dp(6), 1f);
+            none.setPadding(dp(8), dp(40), dp(40), 0);
+            root.addView(none);
+            return;
+        }
 
         if (moveMode) {
             TextView hint = new TextView(this);
@@ -194,6 +203,11 @@ public class MainActivity extends Activity {
                 @Override public void run() { f.requestFocus(); }
             });
         }
+    }
+
+    private boolean allEmpty() {
+        for (Shelf s : shelves) if (!s.items.isEmpty()) return false;
+        return true;
     }
 
     private void addGearRow() {
@@ -264,13 +278,19 @@ public class MainActivity extends Activity {
             if (firstCard == null) firstCard = card;
             if (shelfIndex == focusShelf && cardIndex == focusCard) focusAfterRebuild = card;
 
-            final String title = item.title;
-            final boolean series = item.series;
-            Tmdb.find(this, title, series, new Tmdb.Callback() {
-                @Override public void onResult(org.json.JSONObject found) {
-                    card.setPoster(Tmdb.posterUrl(found));
-                }
-            });
+            if (item.tmdbPoster != null) {
+                if (!item.tmdbPoster.isEmpty()) card.setPoster(item.tmdbPoster);
+            } else {
+                final String title = item.title;
+                final boolean series = item.series;
+                Tmdb.find(this, title, series, new Tmdb.Callback() {
+                    @Override public void onResult(org.json.JSONObject found) {
+                        String url = Tmdb.posterUrl(found);
+                        item.tmdbPoster = url == null ? "" : url;
+                        if (url != null) card.setPoster(url);
+                    }
+                });
+            }
         }
 
         scroll.addView(line);
@@ -439,7 +459,7 @@ public class MainActivity extends Activity {
         prefs.shelfSort(Prefs.SORT_MANUAL);   // the arrangement is what the viewer just made
         focusShelf = j;
         focusCard = Math.min(focusCard, shelves.get(j).items.size() - 1);
-        rebuild();
+        renderShelves();
     }
 
     private void moveCard(int delta) {
@@ -463,7 +483,7 @@ public class MainActivity extends Activity {
         prefs.itemOrder(shelf.key, order);
         prefs.itemSort(Prefs.SORT_MANUAL);
         focusCard = j;
-        rebuild();
+        renderShelves();
     }
 
     // — data —
@@ -524,14 +544,20 @@ public class MainActivity extends Activity {
             "com.google.android.videos",
             "com.android.vending"));
 
+    private final Map<String, ApplicationInfo> appCache = new LinkedHashMap<>();
+
     private ApplicationInfo appInfo(String pkg) {
         if (pkg == null || pkg.isEmpty()) return null;
+        if (appCache.containsKey(pkg)) return appCache.get(pkg);
+        ApplicationInfo ai;
         try {
-            ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
-            return ai.enabled ? ai : null;
+            ai = getPackageManager().getApplicationInfo(pkg, 0);
+            if (!ai.enabled) ai = null;
         } catch (Exception e) {
-            return null;
+            ai = null;
         }
+        appCache.put(pkg, ai);
+        return ai;
     }
 
     private String label(ApplicationInfo ai) {

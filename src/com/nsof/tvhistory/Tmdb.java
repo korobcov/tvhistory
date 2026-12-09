@@ -60,20 +60,30 @@ final class Tmdb {
         if (title == null || title.isEmpty()) { cb.onResult(null); return; }
         final String cacheKey = (preferTv ? "tv|" : "multi|")
                 + new Prefs(ctx).tmdbLanguage() + "|" + title;
+
+        // A memory hit is safe on the calling thread; everything else — including the disk read —
+        // happens on the pool: a shelf of a hundred cards must not touch the disk on the UI thread.
         JSONObject hit = CACHE.get(cacheKey);
-        if (hit == null) {
-            String cached = DiskCache.readMeta(ctx, cacheKey, new Prefs(ctx).metaTtlMs());
-            if (cached != null) {
-                try {
-                    hit = new JSONObject(cached);
-                    CACHE.put(cacheKey, hit);
-                } catch (Exception ignored) {
-                }
-            }
-        }
         if (hit != null) { cb.onResult(hit); return; }
+
         POOL.execute(new Runnable() {
             @Override public void run() {
+                JSONObject cachedHit = null;
+                String cached = DiskCache.readMeta(ctx, cacheKey, new Prefs(ctx).metaTtlMs());
+                if (cached != null) {
+                    try {
+                        cachedHit = new JSONObject(cached);
+                        CACHE.put(cacheKey, cachedHit);
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (cachedHit != null) {
+                    final JSONObject fromDisk = cachedHit;
+                    MAIN.post(new Runnable() {
+                        @Override public void run() { cb.onResult(fromDisk); }
+                    });
+                    return;
+                }
                 JSONObject found = null;
                 for (String attempt : attempts(title)) {
                     found = query(ctx, attempt, preferTv);

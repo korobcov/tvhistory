@@ -162,6 +162,8 @@ final class Card extends LinearLayout {
         final int season, episode;
         final String episodeTitle;
         final String pkg;
+        /** Poster found on TMDB, remembered so a redraw does not ask again ("" = none found). */
+        String tmdbPoster;
         final long position, duration;
         long engagement;
 
