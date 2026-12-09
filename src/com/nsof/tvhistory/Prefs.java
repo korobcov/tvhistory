@@ -61,13 +61,18 @@ final class Prefs {
 
     // — manual order, as the owner arranged it with the remote —
 
-    /** Shelf labels in the order they were placed. */
+    /** Shelf ids in the order they were placed, saved on every change. */
     java.util.List<String> shelfOrder() {
-        return split(sp.getString("shelf_order", ""));
+        return split(sp.getString("shelf_order_ids", ""));
     }
 
     void shelfOrder(java.util.List<String> order) {
-        sp.edit().putString("shelf_order", join(order)).apply();
+        sp.edit().putString("shelf_order_ids", join(order)).apply();
+    }
+
+    /** Old, title-based order: only read once, to carry an existing arrangement over to ids. */
+    java.util.List<String> legacyShelfOrder() {
+        return split(sp.getString("shelf_order", ""));
     }
 
     /** Item keys inside one shelf, in the placed order. */

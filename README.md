@@ -68,11 +68,13 @@ the shelves, leaving them visible on the left, and slides away again when you pr
   image cache with its used size and a clean-up button.
 - **Hidden** — bring hidden titles back.
 
-**Manual order** works the way TV interfaces do it: press **left** on the first card of a shelf — the
-shelf is taken hold of, then ↑↓ moves the shelf, ←→ moves the card, OK finishes. The arrangement is
-stored and the sorting switches to "manual" by itself.
+**Reordering shelves.** Every shelf has an `↑↓` button left of its title; press **left** on the first
+card of a row to reach it. OK starts moving that shelf: it gets a highlighted frame, the usual up/down
+navigation is suspended, ↑↓ swaps it with its neighbour (focus stays on it, the list scrolls to keep
+it in view), OK or Back finishes and puts the focus back on the button. The order is saved after every
+step, by shelf id, and restored on the next launch; the ends of the list simply ignore the arrow.
 
-![Moving a shelf](docs/screenshots/move-mode.png)
+![Reordering a shelf](docs/screenshots/reorder.png)
 
 ## Requirements
 

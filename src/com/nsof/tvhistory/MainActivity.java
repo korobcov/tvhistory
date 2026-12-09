@@ -20,6 +20,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,14 +29,15 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The shelves: Continue watching and one Favourites shelf per app. Cards open a title page, a held OK
- * opens a small menu (move / hide), and moving rearranges shelves and cards with the arrow keys.
+ * The shelves: Continue watching and one Favourites shelf per app. A card opens its title page, a held
+ * OK hides it, and the arrows next to a shelf title put the shelves in whatever order the viewer wants.
  */
 public class MainActivity extends Activity {
 
     private static final String PERM = "android.permission.READ_TV_LISTINGS";
     private static final String WATCH_NEXT = "content://android.media.tv/watch_next_program";
     private static final String PREVIEW = "content://android.media.tv/preview_program";
+    private static final String CONTINUE_ID = "continue";
 
     private Prefs prefs;
     private HideStore hideStore;
@@ -43,20 +45,26 @@ public class MainActivity extends Activity {
     private LinearLayout root;
     private View firstCard;
 
-    private boolean moveMode;
-    private int focusShelf = -1, focusCard = -1;
-    private View focusAfterRebuild;
+    /** id of the shelf being rearranged, null when nothing is being moved. */
+    private String reorderingId;
 
     private final List<Shelf> shelves = new ArrayList<>();
+    private final Map<String, View> sortButtons = new HashMap<>();
+    private final Map<String, View> blocks = new HashMap<>();
+    private final Map<String, ApplicationInfo> appCache = new LinkedHashMap<>();
 
+    private View focusAfterRebuild;
+
+    /** A shelf: stable id for storage, the title the viewer reads, and its cards. */
     private static final class Shelf {
-        final String title, key;
+        final String id;
+        final String title;
         final List<Card.Item> items;
         final boolean continueShelf;
 
-        Shelf(String title, String key, List<Card.Item> items, boolean continueShelf) {
+        Shelf(String id, String title, List<Card.Item> items, boolean continueShelf) {
+            this.id = id;
             this.title = title;
-            this.key = key;
             this.items = items;
             this.continueShelf = continueShelf;
         }
@@ -69,7 +77,7 @@ public class MainActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(36), dp(20), dp(36), dp(28));
+        root.setPadding(dp(30), dp(18), dp(30), dp(28));
 
         scroller = new ScrollView(this);
         scroller.setBackgroundColor(0xFF0E0E10);
@@ -81,8 +89,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         super.onPause();
-        // Leaving the screen finishes rearranging; every step was already saved.
-        moveMode = false;
+        reorderingId = null;   // every step was saved already
     }
 
     @Override protected void onResume() {
@@ -98,14 +105,13 @@ public class MainActivity extends Activity {
         rebuild();
     }
 
-    // — building —
+    // — model —
 
     private void rebuild() {
         loadRows();
-        renderShelves();
+        renderShelves(null, 0);
     }
 
-    /** Reads the provider and builds the shelf list; ordering included, views untouched. */
     private void loadRows() {
         shelves.clear();
 
@@ -119,22 +125,26 @@ public class MainActivity extends Activity {
                 "season_display_number", "episode_display_number", "episode_title"});
 
         if (prefs.showContinue()) {
-            shelves.add(new Shelf("Продолжить просмотр", "", cont, true));
+            shelves.add(new Shelf(CONTINUE_ID, "Продолжить просмотр", cont, true));
         }
         if (prefs.showFavourites()) {
-            TreeMap<String, List<Card.Item>> byApp =
+            // grouped by package, so the shelf id stays the same even if the label is worded differently
+            TreeMap<String, List<Card.Item>> byPkg =
                     new TreeMap<>(java.text.Collator.getInstance(new java.util.Locale("ru", "RU")));
+            Map<String, String> labels = new HashMap<>();
             for (Card.Item item : favs) {
-                String key = item.app == null ? "Другое" : item.app;
-                List<Card.Item> bucket = byApp.get(key);
+                String pkg = item.pkg == null ? (item.app == null ? "other" : item.app) : item.pkg;
+                List<Card.Item> bucket = byPkg.get(pkg);
                 if (bucket == null) {
                     bucket = new ArrayList<>();
-                    byApp.put(key, bucket);
+                    byPkg.put(pkg, bucket);
                 }
                 bucket.add(item);
+                if (!labels.containsKey(pkg)) labels.put(pkg, item.app == null ? pkg : item.app);
             }
-            for (Map.Entry<String, List<Card.Item>> e : byApp.entrySet()) {
-                shelves.add(new Shelf("Избранное · " + e.getKey(), e.getKey(), e.getValue(), false));
+            for (Map.Entry<String, List<Card.Item>> e : byPkg.entrySet()) {
+                String pkg = e.getKey();
+                shelves.add(new Shelf("app:" + pkg, "Избранное · " + labels.get(pkg), e.getValue(), false));
             }
         }
 
@@ -142,11 +152,138 @@ public class MainActivity extends Activity {
         for (Shelf s : shelves) orderItems(s);
     }
 
-    /** Draws what is already in {@link #shelves}; used by rebuild and by the move mode. */
-    private void renderShelves() {
+    private void orderShelves() {
+        String mode = prefs.shelfSort();
+
+        if (Prefs.SORT_MANUAL.equals(mode)) {
+            final List<String> order = prefs.shelfOrder();
+            if (order.isEmpty()) {
+                // carry an arrangement made before shelves had ids
+                applyLegacyOrder();
+                return;
+            }
+            final Map<String, Integer> rank = new LinkedHashMap<>();
+            for (int i = 0; i < order.size(); i++) rank.put(order.get(i), i);
+            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
+                @Override public int compare(Shelf a, Shelf b) {
+                    Integer ra = rank.get(a.id), rb = rank.get(b.id);
+                    if (ra == null && rb == null) return 0;
+                    if (ra == null) return 1;
+                    if (rb == null) return -1;
+                    return Integer.compare(ra, rb);
+                }
+            });
+            return;
+        }
+
+        if (Prefs.SORT_COUNT.equals(mode)) {
+            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
+                @Override public int compare(Shelf a, Shelf b) {
+                    return Integer.compare(b.items.size(), a.items.size());
+                }
+            });
+        } else if (Prefs.SORT_RECENT.equals(mode)) {
+            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
+                @Override public int compare(Shelf a, Shelf b) {
+                    return Long.compare(newest(b.items), newest(a.items));
+                }
+            });
+        } else {
+            final java.text.Collator ru = java.text.Collator.getInstance(new java.util.Locale("ru", "RU"));
+            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
+                @Override public int compare(Shelf a, Shelf b) {
+                    if (a.continueShelf != b.continueShelf) return a.continueShelf ? -1 : 1;
+                    return ru.compare(a.title, b.title);
+                }
+            });
+        }
+        for (int i = 0; i < shelves.size(); i++) {
+            if (shelves.get(i).continueShelf) {
+                Shelf s = shelves.remove(i);
+                if (prefs.continueFirst()) shelves.add(0, s);
+                else shelves.add(s);
+                break;
+            }
+        }
+    }
+
+    private void applyLegacyOrder() {
+        List<String> legacy = prefs.legacyShelfOrder();
+        if (legacy.isEmpty()) return;
+        final List<String> titles = legacy;
+        Collections.sort(shelves, new java.util.Comparator<Shelf>() {
+            @Override public int compare(Shelf a, Shelf b) {
+                int ia = titles.indexOf(a.title), ib = titles.indexOf(b.title);
+                if (ia < 0 && ib < 0) return 0;
+                if (ia < 0) return 1;
+                if (ib < 0) return -1;
+                return Integer.compare(ia, ib);
+            }
+        });
+        saveOrder();
+    }
+
+    private void saveOrder() {
+        List<String> ids = new ArrayList<>();
+        for (Shelf s : shelves) ids.add(s.id);
+        prefs.shelfOrder(ids);
+        prefs.shelfSort(Prefs.SORT_MANUAL);
+    }
+
+    private void orderItems(Shelf shelf) {
+        if (Prefs.SORT_MANUAL.equals(prefs.itemSort())) {
+            final List<String> order = prefs.itemOrder(shelfTitleKey(shelf));
+            if (!order.isEmpty()) {
+                Collections.sort(shelf.items, new java.util.Comparator<Card.Item>() {
+                    @Override public int compare(Card.Item a, Card.Item b) {
+                        int ia = order.indexOf(HideStore.keyOf(a));
+                        int ib = order.indexOf(HideStore.keyOf(b));
+                        if (ia < 0 && ib < 0) return 0;
+                        if (ia < 0) return 1;
+                        if (ib < 0) return -1;
+                        return Integer.compare(ia, ib);
+                    }
+                });
+            }
+            return;
+        }
+        if (Prefs.SORT_NAME.equals(prefs.itemSort())) {
+            final java.text.Collator ru = java.text.Collator.getInstance(new java.util.Locale("ru", "RU"));
+            Collections.sort(shelf.items, new java.util.Comparator<Card.Item>() {
+                @Override public int compare(Card.Item a, Card.Item b) { return ru.compare(a.title, b.title); }
+            });
+        } else {
+            Collections.sort(shelf.items, new java.util.Comparator<Card.Item>() {
+                @Override public int compare(Card.Item a, Card.Item b) {
+                    return Long.compare(b.engagement, a.engagement);
+                }
+            });
+        }
+    }
+
+    /** Item order is stored per shelf; the old storage used the shelf label, so keep that key. */
+    private String shelfTitleKey(Shelf shelf) {
+        return shelf.continueShelf ? "" : shelf.title.replace("Избранное · ", "");
+    }
+
+    private static long newest(List<Card.Item> items) {
+        long max = 0;
+        for (Card.Item i : items) max = Math.max(max, i.engagement);
+        return max;
+    }
+
+    // — rendering —
+
+    private void renderShelves(String animateId, int shiftPx) {
+        int oldTop = -1;
+        if (animateId != null && blocks.containsKey(animateId)) oldTop = blocks.get(animateId).getTop();
+
         root.removeAllViews();
+        sortButtons.clear();
+        blocks.clear();
         firstCard = null;
         focusAfterRebuild = null;
+
         addGearRow();
 
         if (shelves.isEmpty() || allEmpty()) {
@@ -161,18 +298,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        if (moveMode) {
-            TextView hint = new TextView(this);
-            hint.setText("Расстановка:  ↑↓ — полка,  ←→ — карточка,  ОК — готово");
-            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            hint.setTextColor(0xFF5CD6C0);
-            hint.setPadding(dp(8), dp(4), 0, dp(10));
-            root.addView(hint);
-        }
-
-        for (int i = 0; i < shelves.size(); i++) {
-            addShelfRow(shelves.get(i), i);
-        }
+        for (int i = 0; i < shelves.size(); i++) addShelfBlock(shelves.get(i), i);
 
         if (hideStore.count() > 0) {
             final TextView undo = new TextView(this);
@@ -203,53 +329,95 @@ public class MainActivity extends Activity {
             root.addView(undo);
         }
 
-        View focusTarget = moveMode && focusAfterRebuild != null ? focusAfterRebuild : firstCard;
-        if (focusTarget != null) {
-            final View f = focusTarget;
+        // The moved shelf slides into its new place.
+        if (animateId != null && oldTop >= 0 && blocks.containsKey(animateId)) {
+            final View block = blocks.get(animateId);
+            final int delta = oldTop - block.getTop();
+            if (delta != 0) {
+                block.setTranslationY(delta);
+                block.animate().translationY(0f).setDuration(180).start();
+            }
+        }
+
+        View target = focusAfterRebuild;
+        if (target == null && reorderingId != null) target = sortButtons.get(reorderingId);
+        if (target == null) target = firstCard;
+        if (target != null) {
+            final View f = target;
             f.post(new Runnable() {
-                @Override public void run() { f.requestFocus(); }
+                @Override public void run() {
+                    // ScrollView brings a focused child into view by itself; asking twice made it jump.
+                    f.requestFocus();
+                }
             });
         }
     }
 
-    private boolean allEmpty() {
-        for (Shelf s : shelves) if (!s.items.isEmpty()) return false;
-        return true;
-    }
+    private void addShelfBlock(final Shelf shelf, int index) {
+        final boolean active = shelf.id.equals(reorderingId);
 
-    private void addGearRow() {
-        TextView gear = new TextView(this);
-        gear.setText("Настройки");
-        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        gear.setTextColor(0xFF9C9CA6);
-        gear.setPadding(dp(14), dp(8), dp(14), dp(8));
-        gear.setFocusable(true);
-        gear.setClickable(true);
-        gear.setBackground(face(false));
-        gear.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        if (active) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFF1D2B2A);
+            bg.setCornerRadius(dp(12));
+            bg.setStroke(dp(2), 0xFF5CD6C0);
+            block.setBackground(bg);
+        }
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView sort = new TextView(this);
+        sort.setText("↑\n↓");
+        sort.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        sort.setLineSpacing(0f, 0.85f);
+        sort.setGravity(Gravity.CENTER);
+        sort.setPadding(dp(10), dp(4), dp(10), dp(4));
+        sort.setTextColor(0xFFE8E8EA);
+        sort.setBackground(face(false));
+        sort.setFocusable(true);
+        sort.setClickable(true);
+        sort.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
+                ((TextView) v).setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
             }
         });
-        gear.setOnClickListener(new View.OnClickListener() {
+        sort.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                if (shelf.id.equals(reorderingId)) endReorder();
+                else beginReorder(shelf);
             }
         });
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.END);
-        row.addView(gear);
-        root.addView(row);
-    }
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.rightMargin = dp(12);
+        sort.setLayoutParams(slp);
+        header.addView(sort);
+        sortButtons.put(shelf.id, sort);
 
-    private void addShelfRow(final Shelf shelf, final int shelfIndex) {
-        TextView head = new TextView(this);
-        head.setText(shelf.title);
-        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        head.setTextColor(0xFFB9B9C0);
-        head.setPadding(dp(8), dp(16), 0, dp(10));
-        root.addView(head);
+        TextView title = new TextView(this);
+        title.setText(shelf.title);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTextColor(active ? 0xFFBDEBE2 : 0xFFB9B9C0);
+        header.addView(title);
+
+        if (active) {
+            TextView hint = new TextView(this);
+            hint.setText("   ↑↓ переместить · ОК готово");
+            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            hint.setTextColor(0xFF5CD6C0);
+            header.addView(hint);
+        }
+
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hlp.setMargins(dp(6), dp(14), 0, dp(8));
+        header.setLayoutParams(hlp);
+        block.addView(header);
 
         if (shelf.items.isEmpty()) {
             TextView none = new TextView(this);
@@ -257,246 +425,149 @@ public class MainActivity extends Activity {
             none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             none.setTextColor(0xFF7C7C85);
             none.setPadding(dp(8), 0, 0, dp(12));
-            root.addView(none);
-            return;
-        }
-
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-
-        for (int i = 0; i < shelf.items.size(); i++) {
-            final Card.Item item = shelf.items.get(i);
-            final int cardIndex = i;
-            final Card card = new Card(this, item, new View.OnClickListener() {
-                @Override public void onClick(View v) { open(item); }
-            }, new Runnable() {
-                @Override public void run() { askMenu(item, shelf, shelfIndex, cardIndex); }
-            }, prefs);
-            card.setTag(shelfIndex);
-
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    Card.widthFor(prefs), LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(16);
-            card.setLayoutParams(lp);
-            line.addView(card);
-
-            if (firstCard == null) firstCard = card;
-            if (shelfIndex == focusShelf && cardIndex == focusCard) focusAfterRebuild = card;
-
-            if (item.tmdbPoster != null) {
-                if (!item.tmdbPoster.isEmpty()) card.setPoster(item.tmdbPoster);
-            } else {
-                final String title = item.title;
-                final boolean series = item.series;
-                Tmdb.find(this, title, series, new Tmdb.Callback() {
-                    @Override public void onResult(org.json.JSONObject found) {
-                        String url = Tmdb.posterUrl(found);
-                        item.tmdbPoster = url == null ? "" : url;
-                        if (url != null) card.setPoster(url);
-                    }
-                });
-            }
-        }
-
-        scroll.addView(line);
-        root.addView(scroll);
-    }
-
-    // — order —
-
-    private void orderShelves() {
-        String mode = prefs.shelfSort();
-        if (Prefs.SORT_MANUAL.equals(mode)) {
-            List<String> order = prefs.shelfOrder();
-            final Map<String, Integer> rank = new LinkedHashMap<>();
-            for (int i = 0; i < order.size(); i++) rank.put(order.get(i), i);
-            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
-                @Override public int compare(Shelf a, Shelf b) {
-                    Integer ra = rank.get(a.title), rb = rank.get(b.title);
-                    if (ra == null && rb == null) return 0;
-                    if (ra == null) return 1;
-                    if (rb == null) return -1;
-                    return Integer.compare(ra, rb);
-                }
-            });
-            return;
-        }
-        if (Prefs.SORT_COUNT.equals(mode)) {
-            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
-                @Override public int compare(Shelf a, Shelf b) {
-                    return Integer.compare(b.items.size(), a.items.size());
-                }
-            });
-        } else if (Prefs.SORT_RECENT.equals(mode)) {
-            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
-                @Override public int compare(Shelf a, Shelf b) {
-                    return Long.compare(newest(b.items), newest(a.items));
-                }
-            });
+            block.addView(none);
         } else {
-            final java.text.Collator ru = java.text.Collator.getInstance(new java.util.Locale("ru", "RU"));
-            Collections.sort(shelves, new java.util.Comparator<Shelf>() {
-                @Override public int compare(Shelf a, Shelf b) {
-                    if (a.continueShelf != b.continueShelf) return a.continueShelf ? -1 : 1;
-                    return ru.compare(a.title, b.title);
+            HorizontalScrollView scroll = new HorizontalScrollView(this);
+            scroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+
+            for (int i = 0; i < shelf.items.size(); i++) {
+                final Card.Item item = shelf.items.get(i);
+                final Card card = new Card(this, item, new View.OnClickListener() {
+                    @Override public void onClick(View v) { open(item); }
+                }, new Runnable() {
+                    @Override public void run() { askMenu(item, shelf); }
+                }, prefs);
+                card.setTag(shelf.id);
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        Card.widthFor(prefs), LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = dp(16);
+                card.setLayoutParams(lp);
+                line.addView(card);
+
+                if (firstCard == null) firstCard = card;
+
+                if (item.tmdbPoster != null) {
+                    if (!item.tmdbPoster.isEmpty()) card.setPoster(item.tmdbPoster);
+                } else {
+                    final String titleText = item.title;
+                    final boolean series = item.series;
+                    Tmdb.find(this, titleText, series, new Tmdb.Callback() {
+                        @Override public void onResult(org.json.JSONObject found) {
+                            String url = Tmdb.posterUrl(found);
+                            item.tmdbPoster = url == null ? "" : url;
+                            if (url != null) card.setPoster(url);
+                        }
+                    });
                 }
-            });
-        }
-        // "Continue watching" at the requested end
-        for (int i = 0; i < shelves.size(); i++) {
-            if (shelves.get(i).continueShelf) {
-                Shelf s = shelves.remove(i);
-                if (prefs.continueFirst()) shelves.add(0, s);
-                else shelves.add(s);
-                break;
             }
+            scroll.addView(line);
+            block.addView(scroll);
         }
+
+        blocks.put(shelf.id, block);
+        root.addView(block);
     }
 
-    private void orderItems(Shelf shelf) {
-        if (Prefs.SORT_MANUAL.equals(prefs.itemSort())) {
-            final List<String> order = prefs.itemOrder(shelf.key);
-            if (!order.isEmpty()) {
-                Collections.sort(shelf.items, new java.util.Comparator<Card.Item>() {
-                    @Override public int compare(Card.Item a, Card.Item b) {
-                        int ia = order.indexOf(HideStore.keyOf(a));
-                        int ib = order.indexOf(HideStore.keyOf(b));
-                        if (ia < 0 && ib < 0) return 0;
-                        if (ia < 0) return 1;
-                        if (ib < 0) return -1;
-                        return Integer.compare(ia, ib);
-                    }
-                });
-            }
-            return;
-        }
-        if (Prefs.SORT_NAME.equals(prefs.itemSort())) {
-            final java.text.Collator ru = java.text.Collator.getInstance(new java.util.Locale("ru", "RU"));
-            Collections.sort(shelf.items, new java.util.Comparator<Card.Item>() {
-                @Override public int compare(Card.Item a, Card.Item b) { return ru.compare(a.title, b.title); }
-            });
-        } else {
-            Collections.sort(shelf.items, new java.util.Comparator<Card.Item>() {
-                @Override public int compare(Card.Item a, Card.Item b) {
-                    return Long.compare(b.engagement, a.engagement);
-                }
+    // — rearranging —
+
+    private void beginReorder(Shelf shelf) {
+        reorderingId = shelf.id;
+        renderShelves(null, 0);
+    }
+
+    private void endReorder() {
+        final String was = reorderingId;
+        reorderingId = null;
+        saveOrder();
+        renderShelves(null, 0);
+        // The spec is explicit: focus comes back to the button that started this.
+        View sort = was == null ? null : sortButtons.get(was);
+        if (sort != null) {
+            final View target = sort;
+            target.post(new Runnable() {
+                @Override public void run() { target.requestFocus(); }
             });
         }
     }
 
-    private static long newest(List<Card.Item> items) {
-        long max = 0;
-        for (Card.Item i : items) max = Math.max(max, i.engagement);
-        return max;
+    private void moveShelf(int delta) {
+        if (reorderingId == null) return;
+        int from = indexOf(reorderingId);
+        int to = from + delta;
+        if (from < 0 || to < 0 || to >= shelves.size()) return;   // edges: nothing happens
+        Collections.swap(shelves, from, to);
+        saveOrder();
+        renderShelves(reorderingId, 0);
     }
 
-    // — move mode —
+    private int indexOf(String id) {
+        for (int i = 0; i < shelves.size(); i++) if (shelves.get(i).id.equals(id)) return i;
+        return -1;
+    }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (!moveMode && e.getAction() == KeyEvent.ACTION_DOWN
-                && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT && atRowStart()) {
-            enterMoveMode(focusShelf, 0);
-            return true;
-        }
-        if (moveMode) {
-            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            if (reorderingId != null) {
                 switch (e.getKeyCode()) {
-                    case KeyEvent.KEYCODE_DPAD_UP:    moveShelf(-1); return true;
-                    case KeyEvent.KEYCODE_DPAD_DOWN:  moveShelf(1);  return true;
-                    case KeyEvent.KEYCODE_DPAD_LEFT:  moveCard(-1);  return true;
-                    case KeyEvent.KEYCODE_DPAD_RIGHT: moveCard(1);   return true;
+                    case KeyEvent.KEYCODE_DPAD_UP:
+                        moveShelf(-1);
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN:
+                        moveShelf(1);
+                        return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER:
                     case KeyEvent.KEYCODE_ENTER:
                     case KeyEvent.KEYCODE_BACK:
-                        exitMoveMode();
+                        endReorder();
                         return true;
                     default:
                         break;
                 }
             }
-            return super.dispatchKeyEvent(e);
+            if (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
+                View focused = getCurrentFocus();
+                if (focused instanceof Card && isRowStart(focused)) {
+                    View sort = sortButtons.get(String.valueOf(focused.getTag()));
+                    if (sort != null) {
+                        final View target = sort;
+                        target.post(new Runnable() {
+                            @Override public void run() { target.requestFocus(); }
+                        });
+                        return true;
+                    }
+                }
+            }
         }
         return super.dispatchKeyEvent(e);
     }
 
-    /** True when the focused card is the first one in its row — there is nothing further left. */
-    private boolean atRowStart() {
-        View focused = getCurrentFocus();
-        if (focused == null || !(focused instanceof Card)) return false;
-        if (!(focused.getParent() instanceof LinearLayout)) return false;
-        LinearLayout line = (LinearLayout) focused.getParent();
-        if (line.indexOfChild(focused) != 0) return false;
-        if (!(focused.getTag() instanceof Integer)) return false;
-        focusShelf = (Integer) focused.getTag();
-        focusCard = 0;
+    private boolean allEmpty() {
+        for (Shelf s : shelves) if (!s.items.isEmpty()) return false;
         return true;
     }
 
-    private void enterMoveMode(int shelfIndex, int cardIndex) {
-        moveMode = true;
-        focusShelf = shelfIndex;
-        focusCard = cardIndex;
-        rebuild();
-        // The hint must be seen: without it the mode looks like broken navigation.
-        if (scroller != null) {
-            scroller.post(new Runnable() {
-                @Override public void run() { scroller.smoothScrollTo(0, 0); }
-            });
-        }
+    private boolean isRowStart(View card) {
+        if (!(card.getParent() instanceof LinearLayout)) return false;
+        return ((LinearLayout) card.getParent()).indexOfChild(card) == 0;
     }
 
-    private void exitMoveMode() {
-        moveMode = false;
-        prefs.shelfSort(Prefs.SORT_MANUAL);
-        prefs.itemSort(Prefs.SORT_MANUAL);
-        rebuild();
-    }
-
-    private void moveShelf(int delta) {
-        View focused = getCurrentFocus();
-        if (focused != null && focused.getTag() instanceof Integer) {
-            focusShelf = (Integer) focused.getTag();
-            if (focused.getParent() instanceof LinearLayout) {
-                focusCard = ((LinearLayout) focused.getParent()).indexOfChild(focused);
+    private void keepVisible(final View block) {
+        block.post(new Runnable() {
+            @Override public void run() {
+                int top = block.getTop();
+                int bottom = top + block.getHeight();
+                int viewTop = scroller.getScrollY();
+                int viewBottom = viewTop + scroller.getHeight();
+                if (top < viewTop + dp(10)) {
+                    scroller.smoothScrollTo(0, Math.max(0, top - dp(10)));
+                } else if (bottom > viewBottom - dp(10)) {
+                    scroller.smoothScrollTo(0, bottom - scroller.getHeight() + dp(10));
+                }
             }
-        }
-        int i = focusShelf;
-        int j = i + delta;
-        if (i < 0 || j < 0 || j >= shelves.size()) return;
-        Collections.swap(shelves, i, j);
-        List<String> order = new ArrayList<>();
-        for (Shelf s : shelves) order.add(s.title);
-        prefs.shelfOrder(order);
-        prefs.shelfSort(Prefs.SORT_MANUAL);   // the arrangement is what the viewer just made
-        focusShelf = j;
-        focusCard = Math.min(focusCard, shelves.get(j).items.size() - 1);
-        renderShelves();
-    }
-
-    private void moveCard(int delta) {
-        // Always act on what is focused right now: the stored indices go stale after any rebuild.
-        View focused = getCurrentFocus();
-        if (focused == null || !(focused.getParent() instanceof LinearLayout)) return;
-        LinearLayout line = (LinearLayout) focused.getParent();
-        int cardIndex = line.indexOfChild(focused);
-        int shelfIndex = focused.getTag() instanceof Integer ? (Integer) focused.getTag() : -1;
-        if (shelfIndex < 0 || shelfIndex >= shelves.size() || cardIndex < 0) return;
-        focusShelf = shelfIndex;
-        focusCard = cardIndex;
-
-        Shelf shelf = shelves.get(focusShelf);
-        int i = focusCard;
-        int j = i + delta;
-        if (i < 0 || j < 0 || j >= shelf.items.size()) return;
-        Collections.swap(shelf.items, i, j);
-        List<String> order = new ArrayList<>();
-        for (Card.Item it : shelf.items) order.add(HideStore.keyOf(it));
-        prefs.itemOrder(shelf.key, order);
-        prefs.itemSort(Prefs.SORT_MANUAL);
-        focusCard = j;
-        renderShelves();
+        });
     }
 
     // — data —
@@ -557,8 +628,6 @@ public class MainActivity extends Activity {
             "com.google.android.videos",
             "com.android.vending"));
 
-    private final Map<String, ApplicationInfo> appCache = new LinkedHashMap<>();
-
     private ApplicationInfo appInfo(String pkg) {
         if (pkg == null || pkg.isEmpty()) return null;
         if (appCache.containsKey(pkg)) return appCache.get(pkg);
@@ -604,9 +673,35 @@ public class MainActivity extends Activity {
         startActivity(detail);
     }
 
-    // — menus —
+    // — chrome —
 
-    private void askMenu(final Card.Item item, final Shelf shelf, final int shelfIndex, final int cardIndex) {
+    private void addGearRow() {
+        TextView gear = new TextView(this);
+        gear.setText("Настройки");
+        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        gear.setTextColor(0xFF9C9CA6);
+        gear.setPadding(dp(14), dp(8), dp(14), dp(8));
+        gear.setFocusable(true);
+        gear.setClickable(true);
+        gear.setBackground(face(false));
+        gear.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                v.setBackground(face(focused));
+            }
+        });
+        gear.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        });
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.END);
+        row.addView(gear);
+        root.addView(row);
+    }
+
+    private void askMenu(final Card.Item item, final Shelf shelf) {
         final android.app.Dialog dialog = new android.app.Dialog(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -684,7 +779,7 @@ public class MainActivity extends Activity {
 
     private GradientDrawable face(boolean focused) {
         GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(10));
+        d.setCornerRadius(dp(8));
         if (focused) {
             d.setColor(0xFFF4F4F7);
             d.setStroke(dp(2), 0xFFFFFFFF);

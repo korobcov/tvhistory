@@ -130,7 +130,7 @@ public class SettingsActivity extends Activity {
                 rebuild();
             }
         });
-        hint("Вручную — нажать влево на первой карточке полки и расставить стрелками");
+        hint("Вручную — кнопка ↑↓ слева от названия полки: ОК, затем ↑↓, снова ОК");
         row("Порядок внутри полки", shelfItemName(), new Runnable() {
             @Override public void run() {
                 String cur = prefs.itemSort();
