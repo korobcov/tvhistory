@@ -55,9 +55,8 @@ public class DetailActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
-        // Generous bottom padding: the page scrolls the focused button into view, and without it the
-        // button's frame ended up flush with the screen edge and looked cut.
-        root.setPadding(dp(48), dp(32), dp(48), dp(110));
+        // Tighter vertical padding so the poster can stay big, while still keeping a margin.
+        root.setPadding(dp(48), dp(20), dp(48), dp(24));
         root.setClipChildren(false);      // a focused button grows: its frame must not be cut
 
         // The picture alone decides the box: adjustViewBounds makes the view take the poster's own
@@ -73,8 +72,8 @@ public class DetailActivity extends Activity {
 
         poster = new ImageView(this);
         poster.setAdjustViewBounds(true);
-        poster.setMaxHeight(dp(430));
-        poster.setMaxWidth(dp(330));
+        poster.setMaxHeight(dp(496));
+        poster.setMaxWidth(dp(340));
         poster.setScaleType(ImageView.ScaleType.FIT_CENTER);
         poster.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
