@@ -149,11 +149,13 @@ public class SettingsActivity extends Activity {
         switch (section) {
             case 0:
                 choice(T.of("Язык интерфейса"),
-                        new String[]{T.of("Как в системе"), T.of("Русский"), T.of("Английский")},
+                        new String[]{T.of("Как в системе"), T.of("Русский"),
+                                T.of("Английский"), T.of("Арабский")},
                         uiLangIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.uiLang(i == 1 ? Prefs.LANG_RU
-                                        : i == 2 ? Prefs.LANG_EN : Prefs.LANG_SYSTEM);
+                                        : i == 2 ? Prefs.LANG_EN
+                                        : i == 3 ? Prefs.LANG_AR : Prefs.LANG_SYSTEM);
                                 T.init(prefs);
                             }
                         });
@@ -326,6 +328,9 @@ public class SettingsActivity extends Activity {
 
         TextView name = new TextView(this);
         name.setText(label);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPaddingRelative(0, 0, dp(14), 0);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         name.setTextColor(0xFFE6E1E6);
         name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -333,6 +338,9 @@ public class SettingsActivity extends Activity {
 
         TextView val = new TextView(this);
         val.setText(value);
+        val.setSingleLine(true);
+        val.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        val.setMaxWidth(Math.round(getResources().getDisplayMetrics().widthPixels * 0.42f));
         val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         val.setTextColor(0xFFCAC4CE);
         line.addView(val);
@@ -628,12 +636,16 @@ public class SettingsActivity extends Activity {
 
     private int uiLangIndex() {
         String v = prefs.uiLang();
-        return Prefs.LANG_RU.equals(v) ? 1 : Prefs.LANG_EN.equals(v) ? 2 : 0;
+        return Prefs.LANG_RU.equals(v) ? 1
+                : Prefs.LANG_EN.equals(v) ? 2
+                : Prefs.LANG_AR.equals(v) ? 3 : 0;
     }
 
     private int langIndex() {
         String v = prefs.langSetting();
-        return Prefs.LANG_RU.equals(v) ? 1 : Prefs.LANG_EN.equals(v) ? 2 : 0;
+        return Prefs.LANG_RU.equals(v) ? 1
+                : Prefs.LANG_EN.equals(v) ? 2
+                : Prefs.LANG_AR.equals(v) ? 3 : 0;
     }
 
     private int ttlIndex() {

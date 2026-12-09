@@ -497,11 +497,20 @@ public class MainActivity extends Activity {
                 // poster, the name is still looked up, in the background.
                 String cachedPoster = item.tmdbPoster != null ? item.tmdbPoster
                         : posterStore.known(itemKey) ? posterStore.get(itemKey) : null;
-                final String cachedTitle = posterStore.getTitle(itemKey);
+                String cachedTitle = posterStore.getTitle(itemKey);
+                // A language without its own translation gets the English title from the cache.
+                if (T.isArabic() && cachedTitle != null && !cachedTitle.isEmpty()
+                        && !Tmdb.hasArabic(cachedTitle)) {
+                    String english = posterStore.getEnglish(itemKey);
+                    if (english != null && !english.isEmpty()) cachedTitle = english;
+                }
                 if (cachedPoster != null) {
                     item.tmdbPoster = cachedPoster;
                     if (!cachedPoster.isEmpty()) card.setPoster(cachedPoster);
-                    if (cachedTitle != null && !cachedTitle.isEmpty()) card.setTitle(cachedTitle);
+                    if (cachedTitle != null && !cachedTitle.isEmpty()) {
+                        card.setTitle(cachedTitle);
+                        englishTitleIfNeeded(card, itemKey, item.title, item.series, cachedTitle);
+                    }
                 }
                 if (cachedTitle == null) {
                     final String titleText = item.title;
@@ -524,6 +533,29 @@ public class MainActivity extends Activity {
 
         blocks.put(shelf.id, block);
         root.addView(block);
+    }
+
+    /**
+     * TMDB often has no Arabic title and answers with the original script (Korean, Japanese).
+     * English reads better there, so it is looked up once and painted over.
+     */
+    private void englishTitleIfNeeded(final Card card, final String itemKey, final String title,
+                                      final boolean series, final String shown) {
+        if (!T.isArabic() || shown == null || Tmdb.hasArabic(shown)) return;
+        final String cachedEnglish = posterStore.getEnglish(itemKey);
+        if (cachedEnglish != null && !cachedEnglish.isEmpty()) {
+            card.setTitle(cachedEnglish);
+            return;
+        }
+        Tmdb.findIn(this, title, series, "en-US", new android.os.Handler(getMainLooper()),
+                new Tmdb.Callback() {
+                    @Override public void onResult(org.json.JSONObject en) {
+                        String name = Tmdb.localizedTitle(en);
+                        if (name == null) return;
+                        posterStore.putEnglish(itemKey, name);
+                        card.setTitle(name);
+                    }
+                });
     }
 
     /** Asks GitHub for a newer release; offers it once per version unless asked by hand. */
@@ -875,6 +907,7 @@ public class MainActivity extends Activity {
         row.addView(cancel);
 
         box.addView(row);
+        Ui.rtl(box);
         dialog.setContentView(box);
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));

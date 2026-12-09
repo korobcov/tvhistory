@@ -88,6 +88,7 @@ final class UpdateUi {
         row.addView(cancel);
         box.addView(row);
 
+        Ui.rtl(box);
         dialog.setContentView(box);
         dialog.setCancelable(true);
         dialog.show();
@@ -192,6 +193,7 @@ final class UpdateUi {
         row.addView(cancel);
         box.addView(row);
 
+        Ui.rtl(box);
         dialog.setContentView(box);
         dialog.show();
         if (dialog.getWindow() != null) {

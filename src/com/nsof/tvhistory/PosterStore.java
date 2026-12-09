@@ -23,6 +23,15 @@ final class PosterStore {
         return sp.getString(key, null);
     }
 
+    /** English title, used when a language (Arabic) has no translation of its own. */
+    String getEnglish(String key) {
+        return sp.getString(key + "#e", null);
+    }
+
+    void putEnglish(String key, String title) {
+        sp.edit().putString(key + "#e", title == null ? "" : title).apply();
+    }
+
     /** The title TMDB gave for that row, in the language it was asked for. */
     String getTitle(String key) {
         return sp.getString(key + "#t", null);

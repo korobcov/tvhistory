@@ -84,12 +84,17 @@ public class DetailActivity extends Activity {
 
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
+        if (T.isArabic()) {
+            right.setGravity(Gravity.END);
+            right.setLayoutDirection(LinearLayout.LAYOUT_DIRECTION_RTL);
+        }
         right.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         right.setClipChildren(false);
         right.setClipToPadding(false);
 
         TextView name = new TextView(this);
         name.setText(title == null ? "" : title);
+        if (T.isArabic()) name.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         name.setTextColor(0xFFF2F2F5);
         right.addView(name);
@@ -178,6 +183,7 @@ public class DetailActivity extends Activity {
         root.addView(right);
         screen.addView(root, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        Ui.rtl(screen);
         setContentView(screen);
         open.requestFocus();
         if (getIntent().getBooleanExtra("openNow", false)) {
@@ -201,6 +207,15 @@ public class DetailActivity extends Activity {
                 // The provider's name may be in another language than the poster and the description.
                 String localized = Tmdb.localizedTitle(item);
                 if (localized != null) name.setText(localized);
+                if (T.isArabic() && localized != null && !Tmdb.hasArabic(localized)) {
+                    Tmdb.findIn(DetailActivity.this, title, getIntent().getBooleanExtra("series", false),
+                            "en-US", new android.os.Handler(getMainLooper()), new Tmdb.Callback() {
+                                @Override public void onResult(org.json.JSONObject en) {
+                                    String english = Tmdb.localizedTitle(en);
+                                    if (english != null) name.setText(english);
+                                }
+                            });
+                }
                 String url = Tmdb.posterUrl(item);
                 if (url != null) ImageLoader.loadFill(DetailActivity.this, url, poster);
                 String bg = Tmdb.backdropUrl(item);

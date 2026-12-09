@@ -1,6 +1,6 @@
 # TV History
 
-[Русский](README.md) · **English**
+[Русский](README.md) · **English** · [العربية](README.ar.md)
 
 A small launcher-independent Android TV app that turns the system's **Continue watching** and
 **Favourites** lists into a proper screen: real posters, descriptions, season and episode numbers,

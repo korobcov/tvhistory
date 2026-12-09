@@ -3,6 +3,14 @@ package com.nsof.tvhistory;
 /** Colour schemes. One place, so the frame, the focus surface and the progress bar never clash. */
 final class Ui {
 
+    /** Arabic reads right to left: mirror the whole view tree when it is selected. */
+    static void rtl(android.view.View root) {
+        if (root == null) return;
+        root.setLayoutDirection(T.isArabic()
+                ? android.view.View.LAYOUT_DIRECTION_RTL
+                : android.view.View.LAYOUT_DIRECTION_LOCALE);
+    }
+
     static final class Theme {
         final String id;
         final String name;

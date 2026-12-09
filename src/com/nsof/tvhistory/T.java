@@ -5,14 +5,17 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Interface language. The app is written in Russian; this keeps one English table next to it and
- * picks the language from the system (Russian system → Russian, anything else → English).
+ * Interface language. The Russian text is the key; the English and Arabic tables sit next to it.
+ * The language comes from the system (Russian → Russian, Arabic → Arabic, anything else → English).
  */
 final class T {
 
-    private static Boolean ru;
+    static final String RU = "ru", EN_CODE = "en", AR_CODE = "ar";
+
+    private static String lang;
 
     private static final Map<String, String> EN = new HashMap<>();
+    private static final Map<String, String> AR = new HashMap<>();
 
     static {
         EN.put("Продолжить просмотр", "Continue watching");
@@ -26,10 +29,8 @@ final class T {
         EN.put("Скрыто: ", "Hidden: ");
         EN.put("  ·  вернуть всё", "  ·  restore all");
         EN.put("Пока пусто. Запустите фильм — он появится здесь.", "Nothing yet. Start a film and it shows up here.");
-        EN.put("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — ",
-                "Nothing to show yet.\n\nStart a film or an episode in Kinopoisk or Plex — ");
-        EN.put("просмотр появится здесь, а приложения добавят своё в избранное.",
-                "it will appear here, and the apps will add their own favourites.");
+        EN.put("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — ", "Nothing to show yet.\n\nStart a film or an episode in Kinopoisk or Plex — ");
+        EN.put("просмотр появится здесь, а приложения добавят своё в избранное.", "it will appear here, and the apps will add their own favourites.");
         EN.put("   ↑↓ переместить · ОК готово", "   ↑↓ move · OK done");
         EN.put("Без названия", "Untitled");
         EN.put("Перейти в приложение", "Open the app");
@@ -37,7 +38,6 @@ final class T {
         EN.put("Описание не найдено.", "No description found.");
         EN.put("Этот сервис не дал ссылку на запуск", "This service gave no link to open");
         EN.put("Не удалось открыть: ", "Could not open: ");
-
         EN.put("Отображение", "Display");
         EN.put("Полки", "Shelves");
         EN.put("Нажатия", "Presses");
@@ -81,8 +81,7 @@ final class T {
         EN.put("Сверху", "On top");
         EN.put("Снизу", "At the bottom");
         EN.put("Порядок внутри полки", "Order inside a shelf");
-        EN.put("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК",
-                "Manual order is made on the main screen: left on the first card, then ↑↓ and OK");
+        EN.put("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК", "Manual order is made on the main screen: left on the first card, then ↑↓ and OK");
         EN.put("ОК на карточке", "OK on a card");
         EN.put("Страница фильма", "Title page");
         EN.put("Сразу в сервис", "Straight into the service");
@@ -102,12 +101,10 @@ final class T {
         EN.put(" из ", " of ");
         EN.put(" МБ", " MB");
         EN.put("Вернуть все скрытые", "Restore all hidden");
-        EN.put("Скрытые позиции остаются в сервисе, но не показываются на полках",
-                "Hidden titles stay in the service, they just do not appear on the shelves");
+        EN.put("Скрытые позиции остаются в сервисе, но не показываются на полках", "Hidden titles stay in the service, they just do not appear on the shelves");
         EN.put("Версия", "Version");
         EN.put("Сборка", "Source");
-        EN.put("Приложение читает ряды Android TV и показывает постеры и описания из TMDB",
-                "The app reads Android TV rows and shows posters and descriptions from TMDB");
+        EN.put("Приложение читает ряды Android TV и показывает постеры и описания из TMDB", "The app reads Android TV rows and shows posters and descriptions from TMDB");
         EN.put("Да", "Yes");
         EN.put("Нет", "No");
         EN.put("Ключ TMDB API", "TMDB API key");
@@ -119,19 +116,131 @@ final class T {
         EN.put("Очистить кеш картинок?", "Clear the image cache?");
         EN.put("Постеры загрузятся заново при следующем запуске", "Posters will be downloaded again on the next launch");
         EN.put("Очистить", "Clear");
-
         EN.put("Бирюзовая", "Teal");
         EN.put("Синяя", "Blue");
         EN.put("Фиолетовая", "Violet");
         EN.put("Янтарная", "Amber");
         EN.put("Зелёная", "Green");
         EN.put("Красная", "Red");
-
         EN.put("сериал", "series");
         EN.put("фильм", "film");
         EN.put(" сезон · ", " season · ");
         EN.put(" серия", " episode");
         EN.put(" сезон, ", " season, ");
+        EN.put("Арабский", "Arabic");
+    }
+
+    static {
+        AR.put("Продолжить просмотр", "متابعة المشاهدة");
+        AR.put("Избранное · ", "المفضلة · ");
+        AR.put("История", "السجل");
+        AR.put("Настройки", "الإعدادات");
+        AR.put("Назад", "رجوع");
+        AR.put("Назад — к списку настроек", "رجوع إلى قائمة الإعدادات");
+        AR.put("Отмена", "إلغاء");
+        AR.put("Скрыть", "إخفاء");
+        AR.put("Скрыто: ", "المخفي: ");
+        AR.put("  ·  вернуть всё", "  ·  استعادة الكل");
+        AR.put("Пока пусто. Запустите фильм — он появится здесь.", "لا شيء بعد. شغّل فيلمًا وسيظهر هنا.");
+        AR.put("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — ", "لا يوجد ما يُعرض بعد.\n\nشغّل فيلمًا أو حلقة في Kinopoisk أو Plex — ");
+        AR.put("просмотр появится здесь, а приложения добавят своё в избранное.", "ستظهر المشاهدة هنا، وستضيف التطبيقات مفضلاتها.");
+        AR.put("   ↑↓ переместить · ОК готово", "   ↑↓ للنقل · OK للإنهاء");
+        AR.put("Без названия", "بدون عنوان");
+        AR.put("Перейти в приложение", "فتح التطبيق");
+        AR.put("Перейти в ", "فتح في ");
+        AR.put("Описание не найдено.", "لا يوجد وصف.");
+        AR.put("Этот сервис не дал ссылку на запуск", "هذا التطبيق لم يوفّر رابطًا للفتح");
+        AR.put("Не удалось открыть: ", "تعذّر الفتح: ");
+        AR.put("Отображение", "العرض");
+        AR.put("Полки", "الأرفف");
+        AR.put("Нажатия", "الضغطات");
+        AR.put("TMDB и кеш", "TMDB والذاكرة");
+        AR.put("Скрытое", "المخفي");
+        AR.put("О приложении", "حول التطبيق");
+        AR.put("Язык интерфейса", "لغة الواجهة");
+        AR.put("Как в системе", "لغة النظام");
+        AR.put("Как в интерфейсе", "مثل الواجهة");
+        AR.put("Доступно обновление ", "تحديث متاح: ");
+        AR.put("Обновить", "تحديث");
+        AR.put("Что нового", "ما الجديد");
+        AR.put("Список изменений пуст", "لا توجد ملاحظات");
+        AR.put("Скачиваю обновление…", "جارٍ تنزيل التحديث…");
+        AR.put("Не удалось скачать обновление: ", "تعذّر تنزيل التحديث: ");
+        AR.put("Проверить обновления", "التحقق من التحديثات");
+        AR.put("Обновления", "التحديثات");
+        AR.put("Проверять при запуске", "التحقق عند التشغيل");
+        AR.put("У вас последняя версия", "لديك أحدث إصدار");
+        AR.put("Не удалось проверить обновления", "تعذّر التحقق من التحديثات");
+        AR.put("Разрешите установку", "السماح بالتثبيت");
+        AR.put("Разрешить", "سماح");
+        AR.put("Русский", "الروسية");
+        AR.put("Английский", "الإنجليزية");
+        AR.put("Цветовая схема", "نظام الألوان");
+        AR.put("Размер постеров", "حجم الملصقات");
+        AR.put("Маленькие", "صغير");
+        AR.put("Средние", "متوسط");
+        AR.put("Большие", "كبير");
+        AR.put("Метка приложения на постере", "اسم التطبيق على الملصق");
+        AR.put("Сезон и серия на карточке", "الموسم والحلقة على البطاقة");
+        AR.put("Полка «Продолжить просмотр»", "رف «متابعة المشاهدة»");
+        AR.put("Полки «Избранное»", "أرفف «المفضلة»");
+        AR.put("Прятать рекламу Кинопоиска", "إخفاء إعلانات Kinopoisk");
+        AR.put("Сортировка полок", "ترتيب الأرفف");
+        AR.put("По названию", "بالاسم");
+        AR.put("По количеству", "بالعدد");
+        AR.put("По свежести", "بالحداثة");
+        AR.put("Вручную", "يدويًا");
+        AR.put("«Продолжить просмотр»", "«متابعة المشاهدة»");
+        AR.put("Сверху", "في الأعلى");
+        AR.put("Снизу", "في الأسفل");
+        AR.put("Порядок внутри полки", "الترتيب داخل الرف");
+        AR.put("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК", "«يدويًا» يُرتَّب في الشاشة الرئيسية: يسارًا على أول بطاقة، ثم ↑↓ و OK");
+        AR.put("ОК на карточке", "OK على البطاقة");
+        AR.put("Страница фильма", "صفحة العمل");
+        AR.put("Сразу в сервис", "مباشرة إلى التطبيق");
+        AR.put("Долгое ОК: меню «Скрыть»", "ضغط OK المطوّل: قائمة «إخفاء»");
+        AR.put("Ключ TMDB", "مفتاح TMDB");
+        AR.put("свой", "خاص");
+        AR.put("встроенный", "مضمَّن");
+        AR.put("Проверить ключ", "اختبار المفتاح");
+        AR.put("запрос", "طلب");
+        AR.put("Язык данных TMDB", "لغة بيانات TMDB");
+        AR.put("Описания обновлять", "تحديث الأوصاف");
+        AR.put("7 дней", "7 أيام");
+        AR.put("14 дней", "14 يومًا");
+        AR.put("30 дней", "30 يومًا");
+        AR.put("Никогда", "أبدًا");
+        AR.put("Кеш картинок", "ذاكرة الصور");
+        AR.put(" из ", " من ");
+        AR.put(" МБ", " ميجابايت");
+        AR.put("Вернуть все скрытые", "استعادة كل المخفي");
+        AR.put("Скрытые позиции остаются в сервисе, но не показываются на полках", "تظل العناصر المخفية في التطبيق ولا تظهر على الأرفف");
+        AR.put("Версия", "الإصدار");
+        AR.put("Сборка", "المصدر");
+        AR.put("Приложение читает ряды Android TV и показывает постеры и описания из TMDB", "يقرأ التطبيق صفوف Android TV ويعرض الملصقات والأوصاف من TMDB");
+        AR.put("Да", "نعم");
+        AR.put("Нет", "لا");
+        AR.put("Ключ TMDB API", "مفتاح TMDB API");
+        AR.put("Пусто — используется встроенный из сборки", "فارغ يعني استخدام المفتاح المضمَّن");
+        AR.put("Сохранить", "حفظ");
+        AR.put("Проверяю…", "جارٍ الاختبار…");
+        AR.put("Ключ рабочий", "المفتاح يعمل");
+        AR.put("Ключ не принят TMDB", "رفض TMDB المفتاح");
+        AR.put("Очистить кеш картинок?", "مسح ذاكرة الصور؟");
+        AR.put("Постеры загрузятся заново при следующем запуске", "ستُحمَّل الملصقات من جديد عند التشغيل التالي");
+        AR.put("Очистить", "مسح");
+        AR.put("Бирюзовая", "فيروزي");
+        AR.put("Синяя", "أزرق");
+        AR.put("Фиолетовая", "بنفسجي");
+        AR.put("Янтарная", "كهرماني");
+        AR.put("Зелёная", "أخضر");
+        AR.put("Красная", "أحمر");
+        AR.put("сериал", "مسلسل");
+        AR.put("фильм", "فيلم");
+        AR.put(" сезон · ", " الموسم · ");
+        AR.put(" серия", " الحلقة");
+        AR.put(" сезон, ", " الموسم، ");
+        AR.put("Арабский", "العربية");
     }
 
     private T() {}
@@ -140,38 +249,59 @@ final class T {
     static void init(Prefs prefs) {
         String set = prefs.uiLang();
         if (Prefs.LANG_RU.equals(set)) {
-            ru = true;
+            lang = RU;
         } else if (Prefs.LANG_EN.equals(set)) {
-            ru = false;
+            lang = EN_CODE;
+        } else if (Prefs.LANG_AR.equals(set)) {
+            lang = AR_CODE;
         } else {
-            ru = "ru".equals(Locale.getDefault().getLanguage());
+            lang = fromLocale(Locale.getDefault().getLanguage());
         }
     }
 
+    private static String fromLocale(String code) {
+        if ("ru".equals(code)) return RU;
+        if ("ar".equals(code)) return AR_CODE;
+        return EN_CODE;
+    }
+
+    static String code() {
+        if (lang == null) lang = fromLocale(Locale.getDefault().getLanguage());
+        return lang;
+    }
+
     static boolean isRussian() {
-        if (ru == null) ru = "ru".equals(Locale.getDefault().getLanguage());
-        return ru;
+        return RU.equals(code());
+    }
+
+    static boolean isArabic() {
+        return AR_CODE.equals(code());
     }
 
     /** The same text in the current interface language. Unknown texts pass through unchanged. */
     static String of(String russian) {
-        if (russian == null || isRussian()) return russian;
-        String en = EN.get(russian);
-        return en != null ? en : russian;
+        if (russian == null) return null;
+        if (isRussian()) return russian;
+        Map<String, String> table = isArabic() ? AR : EN;
+        String translated = table.get(russian);
+        return translated != null ? translated : russian;
     }
 
     static String seasonEpisode(int season, int episode) {
         if (isRussian()) return season + " сезон · " + episode + " серия";
+        if (isArabic()) return "الموسم " + season + " · الحلقة " + episode;
         return "Season " + season + " · Episode " + episode;
     }
 
     static String hiddenCount(int count) {
-        return isRussian()
-                ? "Скрыто: " + count + "  ·  вернуть всё"
-                : "Hidden: " + count + "  ·  restore all";
+        if (isRussian()) return "Скрыто: " + count + "  ·  вернуть всё";
+        if (isArabic()) return "المخفي: " + count + "  ·  استعادة الكل";
+        return "Hidden: " + count + "  ·  restore all";
     }
 
     static String cacheSize(long mb, int limitMb) {
-        return isRussian() ? mb + " МБ из " + limitMb + " МБ" : mb + " MB of " + limitMb + " MB";
+        if (isRussian()) return mb + " МБ из " + limitMb + " МБ";
+        if (isArabic()) return mb + " ميجابايت من " + limitMb + " ميجابايت";
+        return mb + " MB of " + limitMb + " MB";
     }
 }

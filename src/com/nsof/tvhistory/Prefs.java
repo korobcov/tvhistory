@@ -11,7 +11,7 @@ final class Prefs {
     static final String SMALL = "small", MEDIUM = "medium", LARGE = "large";
     static final String SORT_NAME = "name", SORT_COUNT = "count", SORT_RECENT = "recent";
     static final String SORT_MANUAL = "manual";
-    static final String LANG_SYSTEM = "system", LANG_RU = "ru", LANG_EN = "en";
+    static final String LANG_SYSTEM = "system", LANG_RU = "ru", LANG_EN = "en", LANG_AR = "ar";
 
     private static final String FILE = "settings";
 
@@ -148,9 +148,10 @@ final class Prefs {
     /** What TMDB should answer in: the chosen language, or — by default — the interface language. */
     String tmdbLanguage() {
         String set = langSetting();
-        if (LANG_SYSTEM.equals(set)) set = T.isRussian() ? LANG_RU : LANG_EN;
+        if (LANG_SYSTEM.equals(set)) set = T.code();
         if (LANG_RU.equals(set)) return "ru-RU";
         if (LANG_EN.equals(set)) return "en-US";
+        if (LANG_AR.equals(set)) return "ar-SA";
         String sys = Locale.getDefault().getLanguage();
         return "ru".equals(sys) ? "ru-RU" : "en-US";
     }

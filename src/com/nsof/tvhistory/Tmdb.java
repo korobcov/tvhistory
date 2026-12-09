@@ -55,6 +55,33 @@ final class Tmdb {
     private Tmdb() {}
 
     /** Best match for a title: a movie or series object with poster_path, overview, year, vote_average. */
+    /** Same search, but in a fixed language — used when a language has no translation. */
+    static void findIn(final android.content.Context ctx, final String title, final boolean preferTv,
+                       final String language, final android.os.Handler main, final Callback cb) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                JSONObject found = null;
+                for (String attempt : attempts(title)) {
+                    found = queryIn(ctx, attempt, preferTv, language);
+                    if (found != null) break;
+                }
+                final JSONObject hit = found;
+                main.post(new Runnable() {
+                    @Override public void run() { cb.onResult(hit); }
+                });
+            }
+        }, "tmdb-fallback").start();
+    }
+
+    static boolean hasArabic(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x0600 && c <= 0x06FF) return true;
+        }
+        return false;
+    }
+
     static void find(final android.content.Context ctx, final String title, final boolean preferTv,
                      final Callback cb) {
         if (title == null || title.isEmpty()) { cb.onResult(null); return; }
@@ -132,10 +159,15 @@ final class Tmdb {
     }
 
     private static JSONObject query(android.content.Context ctx, String title, boolean preferTv) {
+        return queryIn(ctx, title, preferTv, new Prefs(ctx).tmdbLanguage());
+    }
+
+    private static JSONObject queryIn(android.content.Context ctx, String title, boolean preferTv,
+                                      String language) {
         HttpURLConnection c = null;
         try {
             String scope = preferTv ? "/search/tv" : "/search/multi";
-            String url = API + scope + "?api_key=" + key(ctx) + "&language=" + new Prefs(ctx).tmdbLanguage()
+            String url = API + scope + "?api_key=" + key(ctx) + "&language=" + language
                     + "&include_adult=false&query="
                     + URLEncoder.encode(title, "UTF-8");
             c = (HttpURLConnection) new URL(url).openConnection();
