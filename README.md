@@ -20,6 +20,8 @@ banners. Tested on a Xiaomi Mi Box 3 (Android 9, 2 GB RAM).
   cartoon "Луана" is not confused with the 1968 film of the same name.
 - Shows **season and episode numbers** (`1 сезон · 49 серия`) on the card and on the title page.
 - Drops rows published by uninstalled or disabled apps — otherwise you get dead tiles.
+- Drops the adverts services slip into their favourites: Kinopoisk marks them with `ad_vendor`/`ad_type`
+  in the deep link, and its section banners ("Новый раздел…") have no film id at all.
 - Favourites come as **one row per app** — "Избранное · Кинопоиск", then "Избранное · Plex" — instead of
   one long mixed row, and **every** entry is shown: there is no card limit.
 - De-duplicates by title and sorts by last-watched time.

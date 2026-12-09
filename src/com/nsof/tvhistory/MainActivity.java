@@ -331,6 +331,7 @@ public class MainActivity extends Activity {
                         label(ai), series,
                         (int) num(c, "season_display_number"), (int) num(c, "episode_display_number"),
                         str(c, "episode_title"));
+                if (groupByApp && isPromo(intent)) continue;
                 item.engagement = num(c, "last_engagement_time_utc_millis");
                 if (hideStore.isHidden(item)) continue;
                 list.add(item);
@@ -361,6 +362,19 @@ public class MainActivity extends Activity {
             "com.google.android.tvrecommendations",
             "com.google.android.videos",
             "com.android.vending"));
+
+    /**
+     * Services mix adverts into their favourites: Kinopoisk marks them with ad_vendor/ad_type in the
+     * deep link, and puts section banners ("Новый раздел…") on a non-film intent instead of a film id.
+     */
+    private static boolean isPromo(String intent) {
+        if (intent == null) return false;
+        if (intent.contains("ad_vendor=") || intent.contains("ad_type=")) return true;
+        if (intent.contains("scheme=kpatv") || intent.startsWith("kpatv://")) {
+            return !intent.contains("filmId=");
+        }
+        return false;
+    }
 
     /** A row from an app that is uninstalled or disabled would only show a dead tile. */
     private android.content.pm.ApplicationInfo appInfo(String pkg) {
