@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
             final TextView undo = new TextView(this);
             undo.setText("Скрыто: " + hideStore.count() + "  ·  вернуть всё");
             undo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            undo.setTextColor(0xFFE8E8EA);
+            undo.setTextColor(0xFFE6E1E6);
             undo.setGravity(Gravity.CENTER);
             undo.setPadding(dp(26), dp(13), dp(26), dp(13));
             undo.setBackground(face(false));
@@ -320,7 +320,6 @@ public class MainActivity extends Activity {
             undo.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override public void onFocusChange(View v, boolean focused) {
                     undo.setBackground(face(focused));
-                    undo.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
                 }
             });
             undo.setOnClickListener(new View.OnClickListener() {
@@ -394,7 +393,7 @@ public class MainActivity extends Activity {
         sort.setPadding(dp(12), dp(6), dp(12), dp(6));
         sort.setMinHeight(dp(48));
         sort.setMinWidth(dp(48));
-        sort.setTextColor(0xFFE8E8EA);
+        sort.setTextColor(0xFFE6E1E6);
         sort.setBackground(face(false));
         sort.setFocusable(true);
         sort.setClickable(true);
@@ -403,7 +402,6 @@ public class MainActivity extends Activity {
         sort.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
-                ((TextView) v).setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
                 if (!focused && !shelf.id.equals(reorderingId)) v.setVisibility(View.GONE);
             }
         });
@@ -721,7 +719,7 @@ public class MainActivity extends Activity {
         TextView gear = new TextView(this);
         gear.setText("Настройки");
         gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        gear.setTextColor(0xFF9C9CA6);
+        gear.setTextColor(0xFFCAC4CE);
         gear.setPadding(dp(14), dp(8), dp(14), dp(8));
         gear.setFocusable(true);
         gear.setClickable(true);
@@ -827,27 +825,27 @@ public class MainActivity extends Activity {
         b.setPadding(dp(24), dp(13), dp(24), dp(13));
         b.setFocusable(true);
         b.setClickable(true);
-        b.setTextColor(0xFFE8E8EA);
+        b.setTextColor(0xFFE6E1E6);
         b.setBackground(face(false));
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 b.setBackground(face(focused));
-                b.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
                 b.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(90).start();
             }
         });
         return b;
     }
 
+    /** Material dark roles: the focus is an accent-tinted surface, the text never turns dark. */
     private GradientDrawable face(boolean focused) {
         GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(8));
+        d.setCornerRadius(dp(10));
         if (focused) {
-            d.setColor(0xFFF4F4F7);
-            d.setStroke(dp(2), 0xFFFFFFFF);
+            d.setColor(0xFF2E3A39);
+            d.setStroke(dp(2), 0xFF7FD8C9);
         } else {
-            d.setColor(0xFF2A2A31);
-            d.setStroke(dp(2), 0xFF565660);
+            d.setColor(0xFF232227);
+            d.setStroke(dp(2), 0xFF33323A);
         }
         return d;
     }

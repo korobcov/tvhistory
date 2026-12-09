@@ -49,7 +49,7 @@ public class SettingsActivity extends Activity {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(0xFF16161A);
+        box.setBackgroundColor(0xFF1C1B1F);
         box.setPadding(dp(40), dp(26), dp(40), dp(30));
 
         title = new TextView(this);
@@ -283,14 +283,14 @@ public class SettingsActivity extends Activity {
         TextView name = new TextView(this);
         name.setText(label);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        name.setTextColor(0xFFE8E8EA);
+        name.setTextColor(0xFFE6E1E6);
         name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         line.addView(name);
 
         TextView val = new TextView(this);
         val.setText(value);
         val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        val.setTextColor(0xFF9C9CA6);
+        val.setTextColor(0xFFCAC4CE);
         line.addView(val);
 
         line.setOnClickListener(new View.OnClickListener() {
@@ -299,9 +299,8 @@ public class SettingsActivity extends Activity {
         line.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
-                // A white focused row needs dark text, otherwise it reads as an empty box.
-                name.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
-                val.setTextColor(focused ? 0xFF3A3A42 : 0xFF9C9CA6);
+                name.setTextColor(0xFFE6E1E6);
+                val.setTextColor(0xFFCAC4CE);
             }
         });
 
@@ -338,7 +337,7 @@ public class SettingsActivity extends Activity {
             final TextView option = new TextView(this);
             option.setText((i == current ? "✓  " : "     ") + options[i]);
             option.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-            option.setTextColor(i == current ? 0xFFF2F2F5 : 0xFFD6D6DE);
+            option.setTextColor(0xFFE6E1E6);
             option.setPadding(dp(16), dp(13), dp(16), dp(13));
             option.setFocusable(true);
             option.setClickable(true);
@@ -346,7 +345,7 @@ public class SettingsActivity extends Activity {
             option.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override public void onFocusChange(View v, boolean focused) {
                     v.setBackground(face(focused));
-                    ((TextView) v).setTextColor(focused ? 0xFF101014 : 0xFFD6D6DE);
+                    ((TextView) v).setTextColor(0xFFE6E1E6);
                 }
             });
             option.setOnClickListener(new View.OnClickListener() {
@@ -523,12 +522,12 @@ public class SettingsActivity extends Activity {
         b.setPadding(dp(26), dp(13), dp(26), dp(13));
         b.setFocusable(true);
         b.setClickable(true);
-        b.setTextColor(0xFFE8E8EA);
+        b.setTextColor(0xFFE6E1E6);
         b.setBackground(face(false));
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 b.setBackground(face(focused));
-                b.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
+                b.setTextColor(0xFFE6E1E6);
             }
         });
         return b;
@@ -580,15 +579,16 @@ public class SettingsActivity extends Activity {
         return d == 7 ? 0 : d == 14 ? 1 : d == 30 ? 2 : 3;
     }
 
+    /** Material dark roles: text stays light, the focus is a tinted surface with an accent outline. */
     private GradientDrawable face(boolean focused) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(10));
         if (focused) {
-            d.setColor(0xFFF4F4F7);
-            d.setStroke(dp(2), 0xFFFFFFFF);
+            d.setColor(0xFF2E3A39);
+            d.setStroke(dp(2), 0xFF7FD8C9);
         } else {
-            d.setColor(0xFF1F1F25);
-            d.setStroke(dp(2), 0xFF2E2E36);
+            d.setColor(0xFF232227);
+            d.setStroke(dp(2), 0xFF33323A);
         }
         return d;
     }

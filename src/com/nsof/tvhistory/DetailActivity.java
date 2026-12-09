@@ -173,12 +173,12 @@ public class DetailActivity extends Activity {
         b.setPadding(dp(30), dp(15), dp(30), dp(15));
         b.setFocusable(true);
         b.setClickable(true);
-        b.setTextColor(0xFFE8E8EA);
+        b.setTextColor(0xFFE6E1E6);
         b.setBackground(buttonFace(false));
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 b.setBackground(buttonFace(focused));
-                b.setTextColor(focused ? 0xFF101014 : 0xFFE8E8EA);
+                b.setTextColor(0xFFE6E1E6);
                 b.setElevation(focused ? dp(8) : 0);
                 b.animate().scaleX(focused ? 1.06f : 1f).scaleY(focused ? 1.06f : 1f)
                         .setDuration(90).start();
@@ -187,15 +187,16 @@ public class DetailActivity extends Activity {
         return b;
     }
 
+    /** Material dark roles: focus is an accent-tinted surface with an outline, text stays light. */
     private GradientDrawable buttonFace(boolean focused) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(10));
         if (focused) {
-            d.setColor(0xFFF4F4F7);
-            d.setStroke(dp(2), 0xFFFFFFFF);
+            d.setColor(0xFF2E3A39);
+            d.setStroke(dp(2), 0xFF7FD8C9);
         } else {
-            d.setColor(0xFF2A2A31);
-            d.setStroke(dp(2), 0xFF565660);
+            d.setColor(0xFF232227);
+            d.setStroke(dp(2), 0xFF33323A);
         }
         return d;
     }
