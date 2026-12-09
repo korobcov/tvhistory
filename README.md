@@ -20,6 +20,8 @@ banners. Tested on a Xiaomi Mi Box 3 (Android 9, 2 GB RAM).
   cartoon "Луана" is not confused with the 1968 film of the same name.
 - Shows **season and episode numbers** (`1 сезон · 49 серия`) on the card and on the title page.
 - Drops rows published by uninstalled or disabled apps — otherwise you get dead tiles.
+- Favourites come as **one row per app** — "Избранное · Кинопоиск", then "Избранное · Plex" — instead of
+  one long mixed row.
 - De-duplicates by title and sorts by last-watched time.
 - Opens a **title page** when you press a card, not the player: poster, year, type, TMDB rating,
   description, and a blurred backdrop taken from TMDB (or from the service's own still when TMDB
