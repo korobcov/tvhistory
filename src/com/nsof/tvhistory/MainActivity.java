@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
 
     private Prefs prefs;
     private HideStore hideStore;
+    private PosterStore posterStore;
     private ScrollView scroller;
     private LinearLayout root;
     private View firstCard;
@@ -80,6 +81,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         prefs = new Prefs(this);
         hideStore = new HideStore(this);
+        posterStore = new PosterStore(this);
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -482,6 +484,12 @@ public class MainActivity extends Activity {
 
                 if (firstCard == null) firstCard = card;
 
+                final String itemKey = HideStore.keyOf(item);
+                // A poster already known from an earlier launch is painted straight away: no still,
+                // no swap, no blink. Only unknown rows are looked up, in the background.
+                if (item.tmdbPoster == null && posterStore.known(itemKey)) {
+                    item.tmdbPoster = posterStore.get(itemKey);
+                }
                 if (item.tmdbPoster != null) {
                     if (!item.tmdbPoster.isEmpty()) card.setPoster(item.tmdbPoster);
                 } else {
@@ -491,6 +499,7 @@ public class MainActivity extends Activity {
                         @Override public void onResult(org.json.JSONObject found) {
                             String url = Tmdb.posterUrl(found);
                             item.tmdbPoster = url == null ? "" : url;
+                            posterStore.put(itemKey, item.tmdbPoster);
                             if (url != null) card.setPoster(url);
                         }
                     });

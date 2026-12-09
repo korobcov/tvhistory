@@ -1,0 +1,35 @@
+package com.nsof.tvhistory;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/**
+ * Remembers which TMDB poster belongs to a row. Without it every launch painted the service's still
+ * first and swapped it for the poster a moment later — that swap is what made the screen blink.
+ */
+final class PosterStore {
+
+    private static final String FILE = "posters";
+    private static final int MAX_ENTRIES = 4000;
+
+    private final SharedPreferences sp;
+
+    PosterStore(Context ctx) {
+        sp = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    /** Empty string means "asked, nothing found" — so we do not ask again on every launch. */
+    String get(String key) {
+        return sp.getString(key, null);
+    }
+
+    void put(String key, String url) {
+        if (sp.getInt("count", 0) > MAX_ENTRIES) sp.edit().clear().putInt("count", 0).apply();
+        sp.edit().putString(key, url == null ? "" : url)
+                .putInt("count", sp.getInt("count", 0) + 1).apply();
+    }
+
+    boolean known(String key) {
+        return sp.contains(key);
+    }
+}

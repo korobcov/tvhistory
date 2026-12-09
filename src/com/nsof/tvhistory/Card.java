@@ -180,6 +180,9 @@ final class Card extends LinearLayout {
     /** Swaps the provider's still for the real poster once TMDB answers. */
     void setPoster(String uri) {
         if (uri != null && !uri.isEmpty()) {
+            // Fade the new picture in instead of cutting to it: the swap was visible as a blink.
+            poster.setAlpha(0f);
+            poster.animate().alpha(1f).setDuration(160).start();
             ImageLoader.loadCard(getContext(), uri, poster, (ImageView) ((FrameLayout) poster.getParent()).getChildAt(0));
         }
     }
