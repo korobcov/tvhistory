@@ -96,6 +96,10 @@ step, by shelf id, and restored on the next launch; the ends of the list simply 
 ![The button appears on its own row](docs/screenshots/sort-button.png)
 ![Reordering a shelf](docs/screenshots/reorder.png)
 
+## What's new
+
+See [CHANGELOG.md](CHANGELOG.md) — written in plain language.
+
 ## Version and releases
 
 Current version: **0.1**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,

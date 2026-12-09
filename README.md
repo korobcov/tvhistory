@@ -96,6 +96,10 @@
 ![Кнопка появляется у своей полки](docs/screenshots/sort-button.png)
 ![Перемещение полки](docs/screenshots/reorder.png)
 
+## Что нового
+
+Что менялось по версиям — [CHANGELOG.md](CHANGELOG.md), человеческим языком.
+
 ## Версия и релизы
 
 Текущая версия — **0.1**. Версия передаётся в `aapt2` из `build.sh` (`VERSION_NAME`,
