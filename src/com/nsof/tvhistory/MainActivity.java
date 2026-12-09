@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
 
     private Prefs prefs;
     private HideStore hideStore;
+    private ScrollView scroller;
     private LinearLayout root;
     private View firstCard;
 
@@ -70,12 +71,18 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(36), dp(20), dp(36), dp(28));
 
-        ScrollView scroller = new ScrollView(this);
+        scroller = new ScrollView(this);
         scroller.setBackgroundColor(0xFF0E0E10);
         scroller.setFocusable(false);
         scroller.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         setContentView(scroller);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        // Leaving the screen finishes rearranging; every step was already saved.
+        moveMode = false;
     }
 
     @Override protected void onResume() {
@@ -432,6 +439,12 @@ public class MainActivity extends Activity {
         focusShelf = shelfIndex;
         focusCard = cardIndex;
         rebuild();
+        // The hint must be seen: without it the mode looks like broken navigation.
+        if (scroller != null) {
+            scroller.post(new Runnable() {
+                @Override public void run() { scroller.smoothScrollTo(0, 0); }
+            });
+        }
     }
 
     private void exitMoveMode() {
