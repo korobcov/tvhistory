@@ -220,7 +220,18 @@ public class DetailActivity extends Activity {
                 if (url != null) ImageLoader.loadFill(DetailActivity.this, url, poster);
                 String bg = Tmdb.backdropUrl(item);
                 if (bg != null) ImageLoader.loadBackdrop(DetailActivity.this, bg, backdrop);
-                meta.setText(metaLine(Tmdb.year(item), Tmdb.kind(item), Tmdb.rating(item)));
+                final String base = metaLine(Tmdb.year(item), Tmdb.kind(item), Tmdb.rating(item));
+                meta.setText(base);
+                if (!Youtube.isYoutube(appPackage)) {
+                    String omdbTitle = Tmdb.text(item, "original_title");
+                    if (omdbTitle == null) omdbTitle = Tmdb.text(item, "title");
+                    Omdb.ratings(DetailActivity.this, omdbTitle, Tmdb.year(item),
+                            getIntent().getBooleanExtra("series", false), new Omdb.Callback() {
+                                @Override public void onResult(String ratings) {
+                                    if (ratings != null && !isFinishing()) meta.setText(base + " · " + ratings);
+                                }
+                            });
+                }
                 String text = Tmdb.text(item, "overview");
                 overview.setText(text == null ? T.of("Описание не найдено.") : text);
                 loadYoutubeOverview();

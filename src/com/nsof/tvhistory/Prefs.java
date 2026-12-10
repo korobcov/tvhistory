@@ -161,6 +161,11 @@ final class Prefs {
 
     void tmdbKey(String v) { sp.edit().putString("tmdb_key", v == null ? "" : v.trim()).apply(); }
 
+    /** OMDb key for IMDb / Rotten Tomatoes / Metacritic ratings; empty turns them off. */
+    String omdbKey() { return sp.getString("omdb_key", "").trim(); }
+
+    void omdbKey(String v) { sp.edit().putString("omdb_key", v == null ? "" : v.trim()).apply(); }
+
     /** auto (real host, then mirrors), on (mirrors only) or off (real host only). */
     String tmdbProxy() { return sp.getString("tmdb_proxy", Proxy.MODE_AUTO); }
 

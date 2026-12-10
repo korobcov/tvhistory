@@ -302,8 +302,23 @@ public class SettingsActivity extends Activity {
             case 3:
                 group(T.of("Ключ и прокси"));
                 row(T.of("Ключ TMDB"), prefs.hasOwnKey() ? T.of("свой") : T.of("встроенный"), new Runnable() {
-                    @Override public void run() { askKey(); }
+                    @Override public void run() {
+                        askKey("Ключ TMDB API", "Пусто — используется встроенный из сборки",
+                                prefs.hasOwnKey() ? prefs.sp.getString("tmdb_key", "") : "",
+                                new KeySaver() {
+                                    @Override public void save(String key) { prefs.tmdbKey(key); }
+                                }, "Ключ TMDB");
+                    }
                 });
+                row(T.of("Ключ OMDb"), prefs.omdbKey().isEmpty() ? T.of("нет") : T.of("свой"),
+                        new Runnable() {
+                            @Override public void run() {
+                                askKey("Ключ OMDb API", "Пусто — рейтинги IMDb и Rotten Tomatoes не показываются",
+                                        prefs.omdbKey(), new KeySaver() {
+                                            @Override public void save(String key) { prefs.omdbKey(key); }
+                                        }, "Ключ OMDb");
+                            }
+                        });
                 if (prefs.hasOwnKey()) {
                     row(T.of("Проверить ключ"), T.of("запрос"), new Runnable() {
                         @Override public void run() { checkKey(); }
@@ -943,7 +958,8 @@ public class SettingsActivity extends Activity {
         input.requestFocus();
     }
 
-    private void askKey() {
+    private void askKey(final String heading, String hintText, String current, final KeySaver saver,
+                        final String focusLabel) {
         final Dialog d = new Dialog(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -954,13 +970,13 @@ public class SettingsActivity extends Activity {
         box.setBackground(bg);
 
         TextView t = new TextView(this);
-        t.setText(T.of("Ключ TMDB API"));
+        t.setText(T.of(heading));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         t.setTextColor(0xFFF2F2F5);
         box.addView(t);
 
         TextView hint = new TextView(this);
-        hint.setText(T.of("Пусто — используется встроенный из сборки"));
+        hint.setText(T.of(hintText));
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         hint.setTextColor(0xFF8C8C96);
         hint.setPadding(0, dp(6), 0, dp(12));
@@ -969,7 +985,7 @@ public class SettingsActivity extends Activity {
         final EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setText(prefs.hasOwnKey() ? prefs.sp.getString("tmdb_key", "") : "");
+        input.setText(current == null ? "" : current);
         input.setHint("0123456789abcdef0123456789abcdef");
         input.setTextColor(0xFFE8E8EA);
         input.setHintTextColor(0xFF6E6E78);
@@ -982,9 +998,9 @@ public class SettingsActivity extends Activity {
         View save = dialogButton(T.of("Сохранить"));
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                prefs.tmdbKey(input.getText().toString());
+                saver.save(input.getText().toString());
                 d.dismiss();
-                focusRow = T.of("Ключ TMDB");
+                focusRow = T.of(focusLabel);
                 rebuild();
             }
         });
@@ -1206,6 +1222,8 @@ public class SettingsActivity extends Activity {
     }
 
     interface Setter { void set(boolean value); }
+
+    interface KeySaver { void save(String key); }
 
     interface Picker { void pick(int index); }
 }
