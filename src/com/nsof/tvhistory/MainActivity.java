@@ -738,7 +738,8 @@ public class MainActivity extends Activity {
                 result.add(new Shelf(shelf.id, T.of("Избранное из ") + label, shelf.items, false));
             }
         }
-        return result;
+        // Nothing of its own: show what is playing across the apps instead of an empty screen.
+        return result.isEmpty() ? shelves : result;
     }
 
     /** The viewer moved onto an app: rebuild the shelves for it, keeping the focus on its tile. */
@@ -1355,6 +1356,16 @@ public class MainActivity extends Activity {
         }
         prefs.appOrder(order);
         tile.requestFocus();
+        // Keep the moving tile in view: at the edge of the row it used to slide out of sight.
+        if (line.getParent() instanceof HorizontalScrollView) {
+            final HorizontalScrollView strip = (HorizontalScrollView) line.getParent();
+            strip.post(new Runnable() {
+                @Override public void run() {
+                    int target = tile.getLeft() + tile.getWidth() / 2 - strip.getWidth() / 2;
+                    strip.smoothScrollTo(Math.max(0, target), 0);
+                }
+            });
+        }
     }
 
     private void hideApp(String pkg) {
