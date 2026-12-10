@@ -179,8 +179,20 @@ final class Card extends LinearLayout {
                 // 10-foot UI: the focused card must be obvious from across the room.
                 animate().scaleX(focused ? 1.04f : 1f).scaleY(focused ? 1.04f : 1f)
                         .setDuration(110).start();
+                if (focusListener != null) focusListener.onFocusChange(focused);
             }
         });
+    }
+
+    /** Told when the card takes or loses the focus: the launcher shows its details panel then. */
+    interface FocusListener {
+        void onFocusChange(boolean focused);
+    }
+
+    private FocusListener focusListener;
+
+    void setFocusListener(FocusListener listener) {
+        focusListener = listener;
     }
 
     /** Swaps the provider's still for the real poster once TMDB answers. */

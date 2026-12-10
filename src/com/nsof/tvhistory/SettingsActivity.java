@@ -2,6 +2,7 @@ package com.nsof.tvhistory;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -129,6 +130,32 @@ public class SettingsActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
+    private static final int REQ_WALLPAPER = 41;
+
+    private void pickWallpaper() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("image/*");
+            startActivityForResult(intent, REQ_WALLPAPER);
+        } catch (Throwable e) {
+            Toast.makeText(this, T.of("Не удалось открыть выбор файла"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != REQ_WALLPAPER || result != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            boolean ok = Wallpaper.save(this, getContentResolver().openInputStream(data.getData()));
+            Toast.makeText(this, ok ? T.of("Обои сохранены") : T.of("Не удалось сохранить"),
+                    Toast.LENGTH_SHORT).show();
+            rebuild();
+        } catch (Throwable e) {
+            Toast.makeText(this, T.of("Не удалось сохранить"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     @Override public void onBackPressed() {
         if (level == 2) {
             level = 1;
@@ -219,6 +246,19 @@ public class SettingsActivity extends Activity {
         shelfDown.clear();
         switch (section) {
             case 0:
+                group(T.of("Фон"));
+                row(T.of("Обои"), Wallpaper.has(this) ? T.of("выбраны") : T.of("нет"),
+                        new Runnable() {
+                            @Override public void run() { pickWallpaper(); }
+                        });
+                if (Wallpaper.has(this)) {
+                    row(T.of("Убрать обои"), null, new Runnable() {
+                        @Override public void run() {
+                            Wallpaper.clear(SettingsActivity.this);
+                            rebuild();
+                        }
+                    });
+                }
                 group(T.of("Интерфейс"));
                 choice(T.of("Язык интерфейса"),
                         new String[]{T.of("Как в системе"), LANG_RU, LANG_EN, LANG_AR},
@@ -443,6 +483,17 @@ public class SettingsActivity extends Activity {
                 });
                 toggle(T.of("Проверять при запуске"), prefs.checkUpdates(), new Setter() {
                     @Override public void set(boolean v) { prefs.checkUpdates(v); }
+                });
+                row(T.of("Сделать главным экраном"), null, new Runnable() {
+                    @Override public void run() {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));
+                        } catch (Throwable e) {
+                            Toast.makeText(SettingsActivity.this,
+                                    T.of("Откройте «Настройки ТВ → Приложения → Главный экран»"),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }
                 });
                 row(T.of("Сборка"), "github.com/korobcov/tvhistory", new Runnable() {
                     @Override public void run() {

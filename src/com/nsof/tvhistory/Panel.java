@@ -1,0 +1,206 @@
+package com.nsof.tvhistory;
+
+import android.app.Activity;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.json.JSONObject;
+
+/**
+ * The launcher's detail layer: a backdrop of the focused title with a panel of its facts on the
+ * right. Nothing here is focusable — the focus stays on the card the viewer is looking at.
+ */
+final class Panel {
+
+    private final Activity host;
+    private final ImageView backdrop;
+    private final View scrim;
+    private final LinearLayout panel;
+    private final TextView title;
+    private final TextView meta;
+    private final TextView overview;
+    private final TextView progress;
+    private final ScrollView overviewScroll;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    /** Told when the panel appears or goes: the shelves give it room. */
+    interface Listener {
+        void onPanelVisible(boolean visible);
+    }
+
+    private Listener listener;
+
+    void setListener(Listener l) {
+        listener = l;
+    }
+
+    private String shownKey;
+    private int token;
+
+    Panel(Activity host, FrameLayout frame) {
+        this.host = host;
+
+        backdrop = new ImageView(host);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        backdrop.setAlpha(0f);
+        // At the very bottom of the frame: the picture and its scrim sit under the shelves, not over.
+        frame.addView(backdrop, 0, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        scrim = new View(host);
+        scrim.setBackgroundColor(0xCC0E0E10);
+        scrim.setAlpha(0f);
+        frame.addView(scrim, 1, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        panel = new LinearLayout(host);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(26), dp(22), dp(26), dp(22));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xE61B1B1F);
+        bg.setCornerRadius(dp(16));
+        panel.setBackground(bg);
+        panel.setAlpha(0f);
+
+        title = new TextView(host);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        title.setTextColor(0xFFF2F2F5);
+        title.setMaxLines(3);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        panel.addView(title);
+
+        meta = new TextView(host);
+        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        meta.setTextColor(0xFF9C9CA6);
+        meta.setPadding(0, dp(8), 0, dp(12));
+        panel.addView(meta);
+
+        overviewScroll = new ScrollView(host);
+        overviewScroll.setFocusable(false);
+        overviewScroll.setVerticalScrollBarEnabled(false);
+        overview = new TextView(host);
+        overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        overview.setTextColor(0xFFCAC4CE);
+        overview.setLineSpacing(dp(4), 1f);
+        overviewScroll.addView(overview);
+        panel.addView(overviewScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        progress = new TextView(host);
+        progress.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        progress.setTextColor(0xFF7FD8C9);
+        progress.setPadding(0, dp(12), 0, 0);
+        panel.addView(progress);
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(430),
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.END | Gravity.TOP;
+        lp.topMargin = dp(170);
+        lp.rightMargin = dp(36);
+        lp.bottomMargin = dp(24);
+        frame.addView(panel, lp);
+        panel.setVisibility(View.GONE);
+        backdrop.setVisibility(View.GONE);
+        scrim.setVisibility(View.GONE);
+    }
+
+    /** Facts for the focused card; TMDB fills in the rest when it answers. */
+    void show(final Card.Item item) {
+        final String key = item.title + "|" + item.app;
+        if (key.equals(shownKey)) return;
+        shownKey = key;
+        final int mine = ++token;
+
+        title.setText(item.title);
+        meta.setText(join(item.app, item.series ? T.of("сериал") : T.of("фильм")));
+        overview.setText("");
+        overviewScroll.setVisibility(View.GONE);
+        progress.setText(progressLine(item));
+
+        reveal(true);
+        backdrop.setAlpha(0f);
+
+        Tmdb.find(host, item.title, item.series, new Tmdb.Callback() {
+            @Override public void onResult(JSONObject json) {
+                if (mine != token) return;
+                if (json == null) return;
+                String name = Tmdb.localizedTitle(json);
+                if (name != null && !name.isEmpty()) title.setText(name);
+                meta.setText(join(Tmdb.year(json), Tmdb.kind(json),
+                        Tmdb.rating(json) > 0
+                                ? String.format(java.util.Locale.ROOT, "%.1f", Tmdb.rating(json)) + " TMDB"
+                                : null));
+                String text = Tmdb.text(json, "overview");
+                if (text != null && !text.isEmpty()) {
+                    overview.setText(text);
+                    overviewScroll.setVisibility(View.VISIBLE);
+                }
+                String bg = Tmdb.backdropUrl(json);
+                if (bg != null) {
+                    ImageLoader.loadBackdrop(host, bg, backdrop);
+                    backdrop.animate().alpha(1f).setDuration(220).start();
+                    scrim.animate().alpha(1f).setDuration(220).start();
+                }
+            }
+        });
+    }
+
+    void hide() {
+        if (shownKey == null) return;
+        shownKey = null;
+        token++;
+        reveal(false);
+        backdrop.animate().alpha(0f).setDuration(160).start();
+        scrim.animate().alpha(0f).setDuration(160).start();
+    }
+
+    private void reveal(boolean visible) {
+        if (listener != null) listener.onPanelVisible(visible);
+        if (visible) {
+            panel.setVisibility(View.VISIBLE);
+            backdrop.setVisibility(View.VISIBLE);
+            scrim.setVisibility(View.VISIBLE);
+            panel.setAlpha(0f);
+            panel.setTranslationX(dp(24));
+            panel.animate().alpha(1f).translationX(0f).setDuration(180).start();
+        } else {
+            panel.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() {
+                @Override public void run() { panel.setVisibility(View.GONE); }
+            }).start();
+            panel.setTranslationX(dp(24));
+            backdrop.setVisibility(View.GONE);
+            scrim.setVisibility(View.GONE);
+        }
+    }
+
+    private String progressLine(Card.Item item) {
+        if (item.duration <= 0 || item.position <= 0) return "";
+        int done = (int) (item.position / 60000L);
+        int total = (int) (item.duration / 60000L);
+        return T.of("Осталось ") + Math.max(0, total - done) + T.of(" мин");
+    }
+
+    private String join(String... parts) {
+        StringBuilder sb = new StringBuilder();
+        for (String part : parts) {
+            if (part == null || part.isEmpty()) continue;
+            if (sb.length() > 0) sb.append("  •  ");
+            sb.append(part);
+        }
+        return sb.toString();
+    }
+
+    private int dp(int v) {
+        return (int) (v * host.getResources().getDisplayMetrics().density + 0.5f);
+    }
+}

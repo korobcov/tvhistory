@@ -28,6 +28,14 @@
             android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity android:name=".SettingsActivity" android:exported="false"
             android:theme="@style/SidePanel" />
+        <service android:name=".Screensaver" android:exported="true"
+            android:label="История"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
         <provider
             android:name=".ApkProvider"
             android:authorities="com.nsof.tvhistory.files"

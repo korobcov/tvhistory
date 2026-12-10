@@ -60,6 +60,10 @@ public class MainActivity extends Activity {
     private TextView dateView;
     private TextView weatherView;
     private boolean weatherAsked;
+    private Panel details;
+    private TextView appBadge;
+    private ImageView wallpaperView;
+    private View wallpaperScrim;
     private final Map<String, View> appTiles = new HashMap<>();
     private final Map<String, String> appLabels = new HashMap<>();
     /** The app whose shelves are shown; null means every shelf. */
@@ -121,7 +125,8 @@ public class MainActivity extends Activity {
         root.setClipToPadding(false);
 
         scroller = new ScrollView(this);
-        scroller.setBackgroundColor(0xFF0E0E10);
+        // Transparent: the backdrop of the focused title is painted behind the shelves.
+        scroller.setBackgroundColor(0x00000000);
         scroller.setFocusable(false);
         // The list must not paint over the header when it scrolls under it.
         scroller.setClipChildren(true);
@@ -137,6 +142,27 @@ public class MainActivity extends Activity {
         // under it instead of showing through, and the list starts below it.
         frame.addView(scroller, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        // The wallpaper sits under everything; the detail backdrop covers it while a card is in focus.
+        wallpaperView = new ImageView(this);
+        wallpaperView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        frame.addView(wallpaperView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        wallpaperScrim = new View(this);
+        wallpaperScrim.setBackgroundColor(0xB30E0E10);
+        wallpaperScrim.setVisibility(View.GONE);
+        frame.addView(wallpaperScrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        details = new Panel(this, frame);
+        details.setListener(new Panel.Listener() {
+            @Override public void onPanelVisible(final boolean visible) {
+                scroller.post(new Runnable() {
+                    @Override public void run() {
+                        scroller.setPadding(0, scroller.getPaddingTop(), visible ? dp(430) : 0, 0);
+                    }
+                });
+            }
+        });
         final View header = buildHeader();
         header.setBackgroundColor(0xFF0E0E10);
         frame.addView(header, new FrameLayout.LayoutParams(
@@ -173,6 +199,7 @@ public class MainActivity extends Activity {
         }
         updateClock();
         showWeather();
+        paintWallpaper();
         if (skipRebuildOnce) {
             skipRebuildOnce = false;
             return;
@@ -517,6 +544,7 @@ public class MainActivity extends Activity {
 
         List<Shelf> shown = shelvesFor(selectedPkg);
         for (int i = 0; i < shown.size(); i++) addShelfBlock(shown.get(i), i);
+        updateBadge(selectedPkg);
 
         if (hideStore.countAll() > 0) {
             final TextView undo = new TextView(this);
@@ -606,6 +634,30 @@ public class MainActivity extends Activity {
     }
 
     /** The viewer moved onto an app: rebuild the shelves for it, keeping the focus on its tile. */
+    /** "История • N · Избранное • M" for the app in focus, the way the mockup shows it. */
+    private void updateBadge(String pkg) {
+        if (appBadge == null) return;
+        if (pkg == null) {
+            appBadge.setVisibility(View.GONE);
+            return;
+        }
+        int history = 0;
+        int favourites = 0;
+        for (Shelf shelf : shelves) {
+            if (shelf.continueShelf) {
+                for (Card.Item item : shelf.items) if (pkg.equals(item.pkg)) history++;
+            } else if (("app:" + pkg).equals(shelf.id)) {
+                favourites += shelf.items.size();
+            }
+        }
+        if (history == 0 && favourites == 0) {
+            appBadge.setVisibility(View.GONE);
+            return;
+        }
+        appBadge.setText(T.of("История") + " • " + history + "   " + T.of("Избранное") + " • " + favourites);
+        appBadge.setVisibility(View.VISIBLE);
+    }
+
     private void selectApp(String pkg) {
         if (pkg == null ? selectedPkg == null : pkg.equals(selectedPkg)) return;
         selectedPkg = pkg;
@@ -667,6 +719,11 @@ public class MainActivity extends Activity {
                 card.setTag(shelf.id);
                 card.setLeftEdge(new Runnable() {
                     @Override public void run() { openShelfMenu(shelf.id); }
+                });
+                card.setFocusListener(new Card.FocusListener() {
+                    @Override public void onFocusChange(boolean focused) {
+                        if (focused) details.show(item);
+                    }
                 });
 
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1033,6 +1090,13 @@ public class MainActivity extends Activity {
             @Override public void run() { startActivity(new Intent(MainActivity.this, AppsActivity.class)); }
         }));
         row.setPadding(0, 0, dp(2), 0);
+
+        appBadge = new TextView(this);
+        appBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        appBadge.setTextColor(0xFF7FD8C9);
+        appBadge.setPadding(dp(6), dp(6), 0, 0);
+        appBadge.setVisibility(View.GONE);
+        block.addView(appBadge);
     }
 
     private View appTile(final String pkg, String label, android.graphics.drawable.Drawable icon,
@@ -1239,6 +1303,21 @@ public class MainActivity extends Activity {
                 startActivity(new Intent("com.android.tv.settings.MainSettings"));
             } catch (Throwable ignored) {
             }
+        }
+    }
+
+    private void paintWallpaper() {
+        if (wallpaperView == null) return;
+        java.io.File file = Wallpaper.file(this);
+        if (file == null) {
+            wallpaperView.setImageDrawable(null);
+            if (wallpaperScrim != null) wallpaperScrim.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            wallpaperView.setImageBitmap(android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath()));
+            if (wallpaperScrim != null) wallpaperScrim.setVisibility(View.VISIBLE);
+        } catch (Throwable ignored) {
         }
     }
 
