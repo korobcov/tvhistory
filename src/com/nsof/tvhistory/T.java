@@ -47,6 +47,11 @@ final class T {
         EN.put("Этот сервис не дал ссылку на запуск", "This service gave no link to open");
         EN.put("Не удалось открыть: ", "Could not open: ");
         EN.put("Отображение", "Display");
+        EN.put("Интерфейс", "Interface");
+        EN.put("Постеры", "Posters");
+        EN.put("Кинопоиск", "Kinopoisk");
+        EN.put("Ключ и прокси", "Key and proxy");
+        EN.put("Кеш", "Cache");
         EN.put("Полки", "Shelves");
         EN.put("Нажатия", "Presses");
         EN.put("TMDB и кеш", "TMDB and cache");
@@ -183,6 +188,11 @@ final class T {
         AR.put("Этот сервис не дал ссылку на запуск", "هذا التطبيق لم يوفّر رابطًا للفتح");
         AR.put("Не удалось открыть: ", "تعذّر الفتح: ");
         AR.put("Отображение", "العرض");
+        AR.put("Интерфейс", "الواجهة");
+        AR.put("Постеры", "الملصقات");
+        AR.put("Кинопоиск", "كينوبويسك");
+        AR.put("Ключ и прокси", "المفتاح والوكيل");
+        AR.put("Кеш", "الذاكرة المؤقتة");
         AR.put("Полки", "الأرفف");
         AR.put("Нажатия", "الضغطات");
         AR.put("TMDB и кеш", "TMDB والذاكرة");

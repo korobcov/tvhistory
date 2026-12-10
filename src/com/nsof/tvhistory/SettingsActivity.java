@@ -46,6 +46,12 @@ public class SettingsActivity extends Activity {
     private String focusRow;
     private int focusSectionItem = -1;
     private View firstRow;
+    /** The value picker, shown as its own page of the panel like the Lampa settings do. */
+    private String choiceLabel;
+    private String[] choiceOptions;
+    private int choiceCurrent;
+    private Picker choicePicker;
+    private final java.util.List<View> optionViews = new java.util.ArrayList<>();
 
     private final Map<String, View> rowViews = new HashMap<>();
 
@@ -57,13 +63,15 @@ public class SettingsActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackgroundColor(0xFF1C1B1F);
-        box.setPadding(dp(40), dp(26), dp(40), dp(30));
+        // The panel runs edge to edge: a highlighted row covers its full width, the way the Lampa
+        // settings do. The inset lives inside the rows instead.
+        box.setPadding(0, dp(26), 0, dp(30));
 
         title = new TextView(this);
         title.setText(T.of("Настройки"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         title.setTextColor(0xFFF2F2F5);
-        title.setPadding(dp(6), 0, 0, dp(16));
+        title.setPadding(dp(28), 0, dp(28), dp(14));
         box.addView(title);
 
         rows = new LinearLayout(this);
@@ -96,6 +104,12 @@ public class SettingsActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
+        if (level == 2) {
+            level = 1;
+            focusRow = choiceLabel;
+            rebuild();
+            return;
+        }
         if (level == 1) {
             focusSectionItem = section;
             level = 0;
@@ -115,11 +129,15 @@ public class SettingsActivity extends Activity {
     private void rebuild() {
         rows.removeAllViews();
         rowViews.clear();
+        optionViews.clear();
         firstRow = null;
 
         if (level == 0) {
             title.setText(T.of("Настройки"));
             for (int i = 0; i < SECTIONS.length; i++) sectionRow(i);
+        } else if (level == 2) {
+            title.setText(T.of("Выбрать"));
+            for (int i = 0; i < choiceOptions.length; i++) optionRow(i);
         } else {
             title.setText(SECTIONS[section]);
             buildSectionRows();
@@ -133,6 +151,9 @@ public class SettingsActivity extends Activity {
         }
         focusSectionItem = -1;
         if (target == null) target = firstRow;
+        if (level == 2 && !optionViews.isEmpty()) {
+            target = optionViews.get(Math.max(0, Math.min(choiceCurrent, optionViews.size() - 1)));
+        }
         if (target != null) {
             final View f = target;
             f.post(new Runnable() {
@@ -142,7 +163,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void sectionRow(final int index) {
-        row(SECTIONS[index], "›", new Runnable() {
+        row(SECTIONS[index], null, new Runnable() {
             @Override public void run() {
                 section = index;
                 level = 1;
@@ -162,6 +183,7 @@ public class SettingsActivity extends Activity {
         shelfDown.clear();
         switch (section) {
             case 0:
+                group(T.of("Интерфейс"));
                 choice(T.of("Язык интерфейса"),
                         new String[]{T.of("Как в системе"), LANG_RU, LANG_EN, LANG_AR},
                         uiLangIndex(), new Picker() {
@@ -175,6 +197,7 @@ public class SettingsActivity extends Activity {
                 choice(T.of("Цветовая схема"), Ui.names(), Ui.indexOf(prefs.theme()), new Picker() {
                     @Override public void pick(int i) { prefs.theme(Ui.THEMES[i].id); }
                 });
+                group(T.of("Постеры"));
                 choice(T.of("Размер постеров"), new String[]{T.of("Маленькие"), T.of("Средние"), T.of("Большие")},
                         sizeIndex(), new Picker() {
                             @Override public void pick(int i) {
@@ -187,6 +210,7 @@ public class SettingsActivity extends Activity {
                 toggle(T.of("Сезон и серия на карточке"), prefs.showEpisode(), new Setter() {
                     @Override public void set(boolean v) { prefs.showEpisode(v); }
                 });
+                group(T.of("Кинопоиск"));
                 toggle(T.of("Прятать рекламу Кинопоиска"), prefs.hideKinopoiskAds(), new Setter() {
                     @Override public void set(boolean v) { prefs.hideKinopoiskAds(v); }
                 });
@@ -242,6 +266,7 @@ public class SettingsActivity extends Activity {
                 break;
 
             case 3:
+                group(T.of("Ключ и прокси"));
                 row(T.of("Ключ TMDB"), prefs.hasOwnKey() ? T.of("свой") : T.of("встроенный"), new Runnable() {
                     @Override public void run() { askKey(); }
                 });
@@ -281,6 +306,7 @@ public class SettingsActivity extends Activity {
                                         : i == 3 ? Prefs.LANG_AR : Prefs.LANG_SYSTEM);
                             }
                         });
+                group(T.of("Кеш"));
                 choice(T.of("Описания обновлять"), new String[]{T.of("7 дней"), T.of("14 дней"), T.of("30 дней"), T.of("Никогда")},
                         ttlIndex(), new Picker() {
                             @Override public void pick(int i) {
@@ -359,7 +385,7 @@ public class SettingsActivity extends Activity {
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.VERTICAL);
         line.setBackground(face(false));
-        line.setPaddingRelative(dp(20), dp(10), dp(14), dp(10));
+        line.setPaddingRelative(dp(28), dp(12), dp(28), dp(12));
         line.setClipChildren(false);
 
         TextView name = new TextView(this);
@@ -500,9 +526,21 @@ public class SettingsActivity extends Activity {
         h.setText(text);
         h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         h.setTextColor(0xFF7C7C85);
-        h.setPadding(dp(6), dp(14), 0, 0);
+        h.setPadding(dp(28), dp(12), dp(28), dp(4));
         h.setLineSpacing(dp(3), 1f);
         rows.addView(h);
+    }
+
+    /** A caption above a group of rows, the way the Lampa settings separate their blocks. */
+    private void group(String text) {
+        TextView g = new TextView(this);
+        g.setText(text);
+        g.setAllCaps(true);
+        g.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        g.setTextColor(0xFF83838C);
+        g.setLetterSpacing(0.06f);
+        g.setPadding(dp(28), dp(20), dp(28), dp(6));
+        rows.addView(g);
     }
 
     private void toggle(String label, final boolean value, final Setter setter) {
@@ -513,37 +551,94 @@ public class SettingsActivity extends Activity {
 
     private void choice(final String label, final String[] options, final int current, final Picker picker) {
         row(label, options[current], new Runnable() {
-            @Override public void run() { showOptions(label, options, current, picker); }
+            @Override public void run() {
+                choiceLabel = label;
+                choiceOptions = options;
+                choiceCurrent = current;
+                choicePicker = picker;
+                level = 2;
+                rebuild();
+            }
         });
     }
 
-    private void row(String label, String value, final Runnable action) {
+    /** One value of the open picker: the name, and a tick on the one in use. */
+    private void optionRow(final int index) {
+        String text = choiceOptions[index];
+        boolean checked = index == choiceCurrent;
+
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setFocusable(true);
         line.setClickable(true);
-        line.setPadding(dp(18), dp(15), dp(18), dp(15));
+        line.setPadding(dp(28), dp(15), dp(28), dp(15));
+        line.setBackground(face(false));
+
+        TextView name = new TextView(this);
+        name.setText(text);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        name.setTextColor(0xFFEDEDF0);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        line.addView(name);
+
+        if (checked) {
+            TextView tick = new TextView(this);
+            tick.setText("✓");
+            tick.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+            tick.setTextColor(0xFFEDEDF0);
+            line.addView(tick);
+        }
+
+        line.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                v.setBackground(face(focused));
+            }
+        });
+        line.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                choicePicker.pick(index);
+                level = 1;
+                focusRow = choiceLabel;
+                rebuild();
+            }
+        });
+        line.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        rows.addView(line);
+        optionViews.add(line);
+        if (firstRow == null) firstRow = line;
+    }
+
+    private void row(String label, String value, final Runnable action) {
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.VERTICAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setFocusable(true);
+        line.setClickable(true);
+        line.setPadding(dp(28), dp(13), dp(28), dp(13));
         line.setBackground(face(false));
 
         TextView name = new TextView(this);
         name.setText(label);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setPaddingRelative(0, 0, dp(14), 0);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        name.setTextColor(0xFFE6E1E6);
-        name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        name.setTextColor(0xFFEDEDF0);
         line.addView(name);
 
         TextView val = new TextView(this);
-        val.setText(value);
-        val.setSingleLine(true);
-        val.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        val.setMaxWidth(Math.round(getResources().getDisplayMetrics().widthPixels * 0.42f));
-        val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        val.setTextColor(0xFFCAC4CE);
-        line.addView(val);
+        if (value != null && !value.isEmpty()) {
+            val.setText(value);
+            val.setSingleLine(true);
+            val.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            val.setPadding(0, dp(2), 0, 0);
+            val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            val.setTextColor(0xFFB6B6BE);
+            line.addView(val);
+        }
 
         if (action != null) {
             line.setOnClickListener(new View.OnClickListener() {
@@ -556,14 +651,14 @@ public class SettingsActivity extends Activity {
         line.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
-                name.setTextColor(0xFFE6E1E6);
-                val.setTextColor(0xFFCAC4CE);
+                name.setTextColor(0xFFEDEDF0);
+                val.setTextColor(0xFFB6B6BE);
             }
         });
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(6);
+        lp.bottomMargin = 0;
         line.setLayoutParams(lp);
         rows.addView(line);
         rowViews.put(label, line);
@@ -953,16 +1048,10 @@ public class SettingsActivity extends Activity {
     }
 
     /** Material dark roles: text stays light, the focus is a tinted surface with an accent outline. */
+    /** A plain band, no frame: the focused row is simply lighter than the panel. */
     private GradientDrawable face(boolean focused) {
         GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(10));
-        if (focused) {
-            d.setColor(Ui.focusSurface(prefs));
-            d.setStroke(dp(2), Ui.accent(prefs));
-        } else {
-            d.setColor(0xFF232227);
-            d.setStroke(dp(2), 0xFF33323A);
-        }
+        d.setColor(focused ? 0xFF2F2E34 : 0x00000000);
         return d;
     }
 
