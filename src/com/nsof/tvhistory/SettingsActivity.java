@@ -149,14 +149,19 @@ public class SettingsActivity extends Activity {
         });
     }
 
+    /** Every language is written in itself, the way the system pickers do it. */
+    private static final String LANG_RU = "Русский";
+    private static final String LANG_EN = "English";
+    private static final String LANG_AR = "العربية";
+    private static final String LANG_KK = "Қазақша";
+
     private void buildSectionRows() {
         shelfUp.clear();
         shelfDown.clear();
         switch (section) {
             case 0:
                 choice(T.of("Язык интерфейса"),
-                        new String[]{T.of("Как в системе"), T.of("Русский"),
-                                T.of("Английский"), T.of("Арабский")},
+                        new String[]{T.of("Как в системе"), LANG_RU, LANG_EN, LANG_AR},
                         uiLangIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.uiLang(i == 1 ? Prefs.LANG_RU
@@ -263,11 +268,12 @@ public class SettingsActivity extends Activity {
                             @Override public void run() { askProxy(true); }
                         });
                 choice(T.of("Язык данных TMDB"),
-                        new String[]{T.of("Как в системе"), T.of("Русский"), T.of("Английский"), T.of("Арабский")},
+                        new String[]{T.of("Как в системе"), LANG_RU, LANG_EN, LANG_AR},
                         langIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.langSetting(i == 1 ? Prefs.LANG_RU
-                                        : i == 2 ? Prefs.LANG_EN : Prefs.LANG_SYSTEM);
+                                        : i == 2 ? Prefs.LANG_EN
+                                        : i == 3 ? Prefs.LANG_AR : Prefs.LANG_SYSTEM);
                             }
                         });
                 choice(T.of("Описания обновлять"), new String[]{T.of("7 дней"), T.of("14 дней"), T.of("30 дней"), T.of("Никогда")},
