@@ -95,11 +95,11 @@ final class Panel {
 
         panel = new LinearLayout(host);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(26), dp(22), dp(26), dp(22));
+        panel.setPadding(dp(26), dp(22), dp(26), dp(30));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0x99101418);
+        bg.setColor(0xE6101418);   // 90%: the text stays readable over any frame
         bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), 0x1FFFFFFF);
+        bg.setStroke(dp(1), 0x33FFFFFF);
         panel.setBackground(bg);
         panel.setAlpha(0f);
 
@@ -124,7 +124,7 @@ final class Panel {
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         overview.setTextColor(0xFFCBD5E1);
         overview.setLineSpacing(dp(4), 1f);
-        overview.setMaxLines(2);
+        overview.setMaxLines(4);
         overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         overviewScroll.addView(overview);
         panel.addView(overviewScroll, new LinearLayout.LayoutParams(
@@ -133,7 +133,7 @@ final class Panel {
         progress = new TextView(host);
         progress.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         progress.setTextColor(0xFF94A3B8);
-        progress.setPadding(0, dp(14), 0, dp(6));
+        progress.setPadding(0, dp(14), 0, dp(4));
         panel.addView(progress);
 
         bar = new View(host);
