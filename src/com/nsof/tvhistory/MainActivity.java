@@ -60,6 +60,16 @@ public class MainActivity extends Activity {
     private TextView dateView;
     private TextView weatherView;
     private boolean weatherAsked;
+    private final Map<String, View> appTiles = new HashMap<>();
+    private final Map<String, String> appLabels = new HashMap<>();
+    /** The app whose shelves are shown; null means every shelf. */
+    private String selectedPkg;
+    private String focusAppPkg;
+    private boolean building;
+    /** A focus given by the code is not the viewer choosing an app. */
+    private boolean suppressAppSelect;
+    /** Quick passes over the tiles must not rebuild the shelves on every step. */
+    private Runnable pendingSelect;
     private final android.os.Handler clockHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -106,14 +116,15 @@ public class MainActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(0, 0, 0, dp(36));
+        root.setPadding(dp(48), 0, dp(48), dp(36));
         root.setClipChildren(false);       // a focused card grows, the frame must not be cut
         root.setClipToPadding(false);
 
         scroller = new ScrollView(this);
         scroller.setBackgroundColor(0xFF0E0E10);
         scroller.setFocusable(false);
-        scroller.setClipChildren(false);
+        // The list must not paint over the header when it scrolls under it.
+        scroller.setClipChildren(true);
         scroller.setClipToPadding(false);
         scroller.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
@@ -122,17 +133,21 @@ public class MainActivity extends Activity {
         // the way the Lampa menu opens from its leftmost poster.
         frame = new FrameLayout(this);
         frame.setBackgroundColor(0xFF0E0E10);
-        // The clock and the buttons stay put; only the shelves scroll under them.
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(dp(48), dp(24), dp(48), 0);
-        column.setClipChildren(false);
-        column.setClipToPadding(false);
-        addGearRow(column);
-        column.addView(scroller, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        frame.addView(column, new FrameLayout.LayoutParams(
+        // The header is painted over the list and keeps an opaque background: a scrolled shelf goes
+        // under it instead of showing through, and the list starts below it.
+        frame.addView(scroller, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        final View header = buildHeader();
+        header.setBackgroundColor(0xFF0E0E10);
+        frame.addView(header, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        final int topPad = (int) (150 * getResources().getDisplayMetrics().density);
+        scroller.setPadding(0, topPad, 0, 0);
+        header.post(new Runnable() {
+            @Override public void run() {
+                if (header.getHeight() > 0) scroller.setPadding(0, header.getHeight(), 0, 0);
+            }
+        });
         buildShelfMenu();
         frame.addView(menuHost, new FrameLayout.LayoutParams(
                 dp(220), FrameLayout.LayoutParams.MATCH_PARENT));
@@ -481,7 +496,12 @@ public class MainActivity extends Activity {
         focusAfterRebuild = null;
 
 
-        addAppsRow();
+        building = true;
+        try {
+            addAppsRow();
+        } finally {
+            building = false;
+        }
 
         if (shelves.isEmpty() || allEmpty()) {
             TextView none = new TextView(this);
@@ -495,7 +515,8 @@ public class MainActivity extends Activity {
             return;
         }
 
-        for (int i = 0; i < shelves.size(); i++) addShelfBlock(shelves.get(i), i);
+        List<Shelf> shown = shelvesFor(selectedPkg);
+        for (int i = 0; i < shown.size(); i++) addShelfBlock(shown.get(i), i);
 
         if (hideStore.countAll() > 0) {
             final TextView undo = new TextView(this);
@@ -536,6 +557,10 @@ public class MainActivity extends Activity {
         }
 
         View target = focusAfterRebuild;
+        if (target == null && focusAppPkg != null) {
+            target = appTiles.get(focusAppPkg);
+            focusAppPkg = null;
+        }
         if (target == null && returnToGear) {
             target = gearView;
             returnToGear = false;
@@ -548,13 +573,44 @@ public class MainActivity extends Activity {
         if (target == null) target = firstCard;
         if (target != null) {
             final View f = target;
+            suppressAppSelect = true;
             f.post(new Runnable() {
                 @Override public void run() {
                     // ScrollView brings a focused child into view by itself; asking twice made it jump.
                     f.requestFocus();
+                    suppressAppSelect = false;
                 }
             });
         }
+    }
+
+    /** Every shelf, or only the two that belong to the app in focus. */
+    private List<Shelf> shelvesFor(String pkg) {
+        if (pkg == null) return shelves;
+        List<Shelf> result = new ArrayList<>();
+        String label = appLabels.containsKey(pkg) ? appLabels.get(pkg) : pkg;
+        for (Shelf shelf : shelves) {
+            if (shelf.continueShelf) {
+                List<Card.Item> items = new ArrayList<>();
+                for (Card.Item item : shelf.items) {
+                    if (pkg.equals(item.pkg)) items.add(item);
+                }
+                if (!items.isEmpty()) {
+                    result.add(new Shelf(shelf.id, T.of("Продолжить просмотр в ") + label, items, true));
+                }
+            } else if (("app:" + pkg).equals(shelf.id)) {
+                result.add(new Shelf(shelf.id, T.of("Избранное из ") + label, shelf.items, false));
+            }
+        }
+        return result;
+    }
+
+    /** The viewer moved onto an app: rebuild the shelves for it, keeping the focus on its tile. */
+    private void selectApp(String pkg) {
+        if (pkg == null ? selectedPkg == null : pkg.equals(selectedPkg)) return;
+        selectedPkg = pkg;
+        focusAppPkg = pkg;
+        rebuild();
     }
 
     private void addShelfBlock(final Shelf shelf, int index) {
@@ -979,7 +1035,7 @@ public class MainActivity extends Activity {
         row.setPadding(0, 0, dp(2), 0);
     }
 
-    private View appTile(String pkg, String label, android.graphics.drawable.Drawable icon,
+    private View appTile(final String pkg, String label, android.graphics.drawable.Drawable icon,
                          final Runnable action) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -1015,11 +1071,27 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean focused) { v.setBackground(face(focused)); }
+            @Override public void onFocusChange(View v, boolean focused) {
+                v.setBackground(face(focused));
+                if (pendingSelect != null) clockHandler.removeCallbacks(pendingSelect);
+                if (focused && !building && !suppressAppSelect && pkg != null) {
+                    pendingSelect = new Runnable() {
+                        @Override public void run() {
+                            pendingSelect = null;
+                            selectApp(pkg);
+                        }
+                    };
+                    clockHandler.postDelayed(pendingSelect, 220);
+                }
+            }
         });
         box.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { action.run(); }
         });
+        if (pkg != null) {
+            appTiles.put(pkg, box);
+            appLabels.put(pkg, label);
+        }
         if (firstCard == null) firstCard = box;
         return box;
     }
@@ -1040,11 +1112,11 @@ public class MainActivity extends Activity {
     // — chrome —
 
     /** The launcher header: a big clock, the date and the weather, and the system shortcuts. */
-    private void addGearRow(LinearLayout parent) {
+    private View buildHeader() {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.TOP);
-        header.setPadding(0, 0, 0, dp(14));
+        header.setPadding(dp(48), dp(24), dp(48), dp(6));
 
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
@@ -1090,9 +1162,9 @@ public class MainActivity extends Activity {
         gearView = gear;
         header.addView(buttons);
 
-        parent.addView(header);
         updateClock();
         showWeather();
+        return header;
     }
 
     private TextView chip(String label, final Runnable action) {
