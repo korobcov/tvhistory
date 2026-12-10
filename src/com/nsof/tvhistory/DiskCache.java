@@ -96,7 +96,10 @@ final class DiskCache {
             } finally {
                 raf.close();
             }
-            return new String(buf, "UTF-8");
+            String text = new String(buf, "UTF-8");
+            // The lifetime counts from the last time this title was actually asked for.
+            f.setLastModified(System.currentTimeMillis());
+            return text;
         } catch (Exception e) {
             return null;
         }
