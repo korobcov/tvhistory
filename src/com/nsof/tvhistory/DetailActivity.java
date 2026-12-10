@@ -171,7 +171,10 @@ public class DetailActivity extends Activity {
                         description.smoothScrollBy(0, -step);
                         return true;
                     }
-                    return false;
+                    // At the top of the text go back to the first action, not to "Назад": the focus
+                    // search picks the nearest button by position and lands on the last one.
+                    open.requestFocus();
+                    return true;
                 }
                 return false;
             }
