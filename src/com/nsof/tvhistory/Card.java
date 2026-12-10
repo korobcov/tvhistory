@@ -115,9 +115,10 @@ final class Card extends LinearLayout {
         final TextView title = new TextView(ctx);
         titleView = title;
         title.setText(shortTitle(item.title));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTextColor(0xFFE6E1E6);
-        title.setMaxLines(2);
+        // Three lines at a slightly smaller size: a long YouTube title keeps its last, telling word.
+        title.setMaxLines(3);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPadding(0, dp(7), 0, 0);
 
@@ -197,11 +198,11 @@ final class Card extends LinearLayout {
         }
     }
 
-    /** Two lines hold about this much; cutting at a space avoids "ЭКЗОТИЧЕСКИЕ К…" on the card. */
+    /** Three lines hold about this much; cutting at a space avoids "ЭКЗОТИЧЕСКИЕ К…" on the card. */
     static String shortTitle(String title) {
-        if (title == null || title.length() <= 34) return title;
-        int cut = title.lastIndexOf(' ', 34);
-        return title.substring(0, cut > 0 ? cut : 34).trim() + "…";
+        if (title == null || title.length() <= 56) return title;
+        int cut = title.lastIndexOf(' ', 56);
+        return title.substring(0, cut > 0 ? cut : 56).trim() + "…";
     }
 
     private int dp(int v) {
