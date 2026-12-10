@@ -137,7 +137,9 @@ public class MainActivity extends Activity {
         // The shelf list slides in over the left edge: Left on the first card of a row opens it,
         // the way the Lampa menu opens from its leftmost poster.
         frame = new FrameLayout(this);
-        frame.setBackgroundColor(0xFF0E0E10);
+        GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF1A1A21, 0xFF0C0C0F});
+        frame.setBackground(base);
         // The header is painted over the list and keeps an opaque background: a scrolled shelf goes
         // under it instead of showing through, and the list starts below it.
         frame.addView(scroller, new FrameLayout.LayoutParams(
@@ -677,8 +679,11 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText(shelf.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTextColor(0xFFB9B9C0);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        title.setTextColor(0xFF9B9BA4);
+        title.setAllCaps(true);
+        title.setLetterSpacing(0.08f);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         header.addView(title);
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
@@ -1053,8 +1058,11 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText(T.of("Приложения"));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTextColor(0xFFB9B9C0);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        title.setTextColor(0xFF9B9BA4);
+        title.setAllCaps(true);
+        title.setLetterSpacing(0.08f);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hlp.setMargins(dp(6), dp(10), 0, dp(8));
@@ -1185,9 +1193,11 @@ public class MainActivity extends Activity {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         clockView = new TextView(this);
-        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42);
-        clockView.setTextColor(0xFFF2F2F5);
+        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 64);
+        clockView.setTextColor(0xFFF7F7FA);
         clockView.setIncludeFontPadding(false);
+        clockView.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        clockView.setLetterSpacing(-0.02f);
         left.addView(clockView);
 
         LinearLayout line = new LinearLayout(this);
@@ -1195,13 +1205,15 @@ public class MainActivity extends Activity {
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setPadding(0, dp(6), 0, 0);
         dateView = new TextView(this);
-        dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        dateView.setTextColor(0xFF9C9CA6);
+        dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        dateView.setTextColor(0xFFB9B9C0);
+        dateView.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
         line.addView(dateView);
         weatherView = new TextView(this);
-        weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        weatherView.setTextColor(0xFF9C9CA6);
-        weatherView.setPadding(dp(12), 0, 0, 0);
+        weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        weatherView.setTextColor(0xFFB9B9C0);
+        weatherView.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        weatherView.setPadding(dp(16), 0, 0, 0);
         line.addView(weatherView);
         left.addView(line);
         header.addView(left, new LinearLayout.LayoutParams(0,
@@ -1210,13 +1222,13 @@ public class MainActivity extends Activity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.TOP);
-        if (hasTuner()) buttons.addView(chip(T.of("ТВ и входы"), new Runnable() {
+        if (hasTuner()) buttons.addView(pill("▣", T.of("ТВ и входы"), new Runnable() {
             @Override public void run() { openLiveTv(); }
-        }));
-        buttons.addView(chip(T.of("Настройки ТВ"), new Runnable() {
+        }, false));
+        buttons.addView(pill("⚙", T.of("Настройки ТВ"), new Runnable() {
             @Override public void run() { openSystemSettings(); }
         }, buttons.getChildCount() > 0));
-        TextView gear = chip(T.of("Настройки"), new Runnable() {
+        TextView gear = pill("◆", "tvhistory", new Runnable() {
             @Override public void run() {
                 returnToGear = true;
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
@@ -1229,6 +1241,41 @@ public class MainActivity extends Activity {
         updateClock();
         showWeather();
         return header;
+    }
+
+    /** A rounded capsule with a glyph and a label, the way the header buttons look in the mockup. */
+    private TextView pill(String glyph, String label, final Runnable action, boolean spaced) {
+        TextView b = new TextView(this);
+        b.setText(glyph + "  " + label);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        b.setTextColor(0xFFE6E1E6);
+        b.setPadding(dp(20), dp(11), dp(20), dp(11));
+        b.setFocusable(true);
+        b.setClickable(true);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(22));
+        shape.setColor(0x661F1F24);
+        shape.setStroke(dp(1), 0x33FFFFFF);
+        b.setBackground(shape);
+        if (spaced) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = dp(10);
+            b.setLayoutParams(lp);
+        }
+        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                GradientDrawable shape = new GradientDrawable();
+                shape.setCornerRadius(dp(22));
+                shape.setColor(focused ? 0xCC2F2E34 : 0x661F1F24);
+                shape.setStroke(dp(2), focused ? Ui.accent(prefs) : 0x33FFFFFF);
+                v.setBackground(shape);
+            }
+        });
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+        return b;
     }
 
     private TextView chip(String label, final Runnable action) {

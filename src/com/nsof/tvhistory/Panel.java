@@ -30,6 +30,7 @@ final class Panel {
     private final TextView meta;
     private final TextView overview;
     private final TextView progress;
+    private final View bar;
     private final ScrollView overviewScroll;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -98,9 +99,17 @@ final class Panel {
 
         progress = new TextView(host);
         progress.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        progress.setTextColor(0xFF7FD8C9);
-        progress.setPadding(0, dp(12), 0, 0);
+        progress.setTextColor(0xFFCAC4CE);
+        progress.setPadding(0, dp(14), 0, dp(6));
         panel.addView(progress);
+
+        bar = new View(host);
+        GradientDrawable track = new GradientDrawable();
+        track.setCornerRadius(dp(2));
+        track.setColor(0x55FFFFFF);
+        bar.setBackground(track);
+        panel.addView(bar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(3)));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(430),
                 FrameLayout.LayoutParams.WRAP_CONTENT);
@@ -126,6 +135,21 @@ final class Panel {
         overview.setText("");
         overviewScroll.setVisibility(View.GONE);
         progress.setText(progressLine(item));
+        if (item.duration > 0) {
+            final int percent = Math.max(0, Math.min(100,
+                    Math.round(100f * item.position / item.duration)));
+            bar.post(new Runnable() {
+                @Override public void run() {
+                    ViewGroup.LayoutParams lp = bar.getLayoutParams();
+                    lp.height = dp(3);
+                    bar.setLayoutParams(lp);
+                    bar.setTag(percent);
+                }
+            });
+            bar.setBackgroundColor(0xFF7FD8C9);
+            bar.setLayoutParams(new LinearLayout.LayoutParams(
+                    Math.max(1, dp(430 - 52) * percent / 100), dp(3)));
+        }
 
         reveal(true);
         backdrop.setAlpha(0f);
