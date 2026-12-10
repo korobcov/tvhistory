@@ -2,6 +2,7 @@ package com.nsof.tvhistory;
 
 import android.app.Activity;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -52,6 +53,17 @@ public class MainActivity extends Activity {
     private final Map<String, View> blocks = new HashMap<>();
     private final Map<String, List<View>> shelfCards = new HashMap<>();
     private View gearView;
+    private TextView clockView;
+    private TextView dateView;
+    private TextView weatherView;
+    private boolean weatherAsked;
+    private final android.os.Handler clockHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            updateClock();
+            clockHandler.postDelayed(this, 20_000);
+        }
+    };
     private FrameLayout frame;
     private ScrollView menuHost;
     private LinearLayout menuList;
@@ -91,7 +103,7 @@ public class MainActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(48), dp(24), dp(48), dp(36));
+        root.setPadding(0, 0, 0, dp(36));
         root.setClipChildren(false);       // a focused card grows, the frame must not be cut
         root.setClipToPadding(false);
 
@@ -107,17 +119,33 @@ public class MainActivity extends Activity {
         // the way the Lampa menu opens from its leftmost poster.
         frame = new FrameLayout(this);
         frame.setBackgroundColor(0xFF0E0E10);
-        frame.addView(scroller, new FrameLayout.LayoutParams(
+        // The clock and the buttons stay put; only the shelves scroll under them.
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(dp(48), dp(24), dp(48), 0);
+        column.setClipChildren(false);
+        column.setClipToPadding(false);
+        addGearRow(column);
+        column.addView(scroller, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        frame.addView(column, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         buildShelfMenu();
         frame.addView(menuHost, new FrameLayout.LayoutParams(
                 dp(220), FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
+        clockHandler.postDelayed(tick, 20_000);
+    }
+
+    @Override protected void onDestroy() {
+        clockHandler.removeCallbacks(tick);
+        super.onDestroy();
     }
 
     @Override protected void onPause() {
         super.onPause();
     }
+
 
     @Override protected void onResume() {
         super.onResume();
@@ -125,6 +153,8 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(PERM) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{PERM}, 1);
         }
+        updateClock();
+        showWeather();
         if (skipRebuildOnce) {
             skipRebuildOnce = false;
             return;
@@ -243,7 +273,20 @@ public class MainActivity extends Activity {
             closeShelfMenu(true);
             return;
         }
+        // As a home screen there is nothing behind this activity: Back must not leave a black screen.
+        if (isDefaultHome()) return;
         super.onBackPressed();
+    }
+
+    private boolean isDefaultHome() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(home, 0);
+            return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private void rebuild() {
@@ -434,7 +477,6 @@ public class MainActivity extends Activity {
         firstCard = null;
         focusAfterRebuild = null;
 
-        addGearRow();
 
         if (shelves.isEmpty() || allEmpty()) {
             TextView none = new TextView(this);
@@ -876,41 +918,162 @@ public class MainActivity extends Activity {
 
     // — chrome —
 
-    private void addGearRow() {
-        TextView gear = new TextView(this);
-        gear.setText(T.of("Настройки"));
-        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        gear.setTextColor(0xFFCAC4CE);
-        gear.setPadding(dp(14), dp(8), dp(14), dp(8));
-        gear.setFocusable(true);
-        gear.setClickable(true);
-        gear.setBackground(face(false));
-        gear.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+    /** The launcher header: a big clock, the date and the weather, and the system shortcuts. */
+    private void addGearRow(LinearLayout parent) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.TOP);
+        header.setPadding(0, 0, 0, dp(14));
+
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        clockView = new TextView(this);
+        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42);
+        clockView.setTextColor(0xFFF2F2F5);
+        clockView.setIncludeFontPadding(false);
+        left.addView(clockView);
+
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(0, dp(6), 0, 0);
+        dateView = new TextView(this);
+        dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        dateView.setTextColor(0xFF9C9CA6);
+        line.addView(dateView);
+        weatherView = new TextView(this);
+        weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        weatherView.setTextColor(0xFF9C9CA6);
+        weatherView.setPadding(dp(12), 0, 0, 0);
+        line.addView(weatherView);
+        left.addView(line);
+        header.addView(left, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.TOP);
+        if (hasTuner()) buttons.addView(chip(T.of("ТВ и входы"), new Runnable() {
+            @Override public void run() { openLiveTv(); }
+        }));
+        buttons.addView(chip(T.of("Настройки ТВ"), new Runnable() {
+            @Override public void run() { openSystemSettings(); }
+        }, buttons.getChildCount() > 0));
+        TextView gear = chip(T.of("Настройки"), new Runnable() {
+            @Override public void run() {
+                returnToGear = true;
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        }, true);
+        buttons.addView(gear);
+        gearView = gear;
+        header.addView(buttons);
+
+        parent.addView(header);
+        updateClock();
+        showWeather();
+    }
+
+    private TextView chip(String label, final Runnable action) {
+        return chip(label, action, false);
+    }
+
+    private TextView chip(String label, final Runnable action, boolean spaced) {
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        b.setTextColor(0xFFCAC4CE);
+        b.setPadding(dp(14), dp(8), dp(14), dp(8));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setBackground(face(false));
+        if (spaced) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = dp(10);
+            b.setLayoutParams(lp);
+        }
+        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
             }
         });
-        gear.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                returnToGear = true;
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+        return b;
+    }
+
+    /** True when the box has live TV at all: sticks and most boxes do not. */
+    private boolean hasTuner() {
+        try {
+            android.media.tv.TvInputManager tim =
+                    (android.media.tv.TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+            if (tim != null && !tim.getTvInputList().isEmpty()) return true;
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (getPackageManager().getLeanbackLaunchIntentForPackage("com.android.tv") != null) return true;
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private void openLiveTv() {
+        String[] packages = {"com.android.tv", "com.google.android.tv", "com.mediatek.tvinput"};
+        for (String name : packages) {
+            Intent i = getPackageManager().getLeanbackLaunchIntentForPackage(name);
+            if (i == null) i = getPackageManager().getLaunchIntentForPackage(name);
+            if (i != null) {
+                try {
+                    startActivity(i);
+                    return;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.Channels.CONTENT_URI));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void openSystemSettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+        } catch (Throwable e) {
+            try {
+                startActivity(new Intent("com.android.tv.settings.MainSettings"));
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private void updateClock() {
+        if (clockView == null) return;
+        long now = System.currentTimeMillis();
+        clockView.setText(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.forLanguageTag(T.code()))
+                .format(new java.util.Date(now)));
+        String date = new java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.forLanguageTag(T.code()))
+                .format(new java.util.Date(now));
+        if (date.length() > 0) date = date.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag(T.code())) + date.substring(1);
+        dateView.setText(date);
+    }
+
+    private void showWeather() {
+        if (weatherView == null) return;
+        String cached = Weather.cached(this);
+        if (cached != null) {
+            weatherView.setText(cached);
+            return;
+        }
+        if (weatherAsked) return;
+        weatherAsked = true;
+        Weather.load(this, new Weather.Callback() {
+            @Override public void onResult(String line) {
+                if (line != null && weatherView != null) weatherView.setText(line);
             }
         });
-        TextView appTitle = new TextView(this);
-        appTitle.setText(T.of("История"));
-        appTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        appTitle.setTextColor(0xFFCAC4CE);
-        appTitle.setPadding(dp(6), 0, 0, 0);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(appTitle, titleLp);
-        row.addView(gear);
-        gearView = gear;
-        root.addView(row);
     }
 
     private void askMenu(final Card.Item item, final Shelf shelf) {

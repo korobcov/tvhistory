@@ -368,6 +368,33 @@ public class SettingsActivity extends Activity {
                 switchRow(T.of("Metacritic"), prefs.showMeta(), new Setter() {
                     @Override public void set(boolean v) { prefs.showMeta(v); }
                 });
+                group(T.of("Погода"));
+                row(T.of("Город"), prefs.geoCity().isEmpty() ? T.of("по сети") : prefs.geoCity(),
+                        new Runnable() {
+                            @Override public void run() {
+                                askKey("Город для погоды", "Пусто — определяется по сети",
+                                        prefs.geoCity(), new KeySaver() {
+                                            @Override public void save(final String city) {
+                                                final SettingsActivity host = SettingsActivity.this;
+                                                new Thread(new Runnable() {
+                                                    @Override public void run() {
+                                                        final boolean ok = Weather.setCity(host, city);
+                                                        host.runOnUiThread(new Runnable() {
+                                                            @Override public void run() {
+                                                                Toast.makeText(host,
+                                                                        ok ? T.of("Город сохранён")
+                                                                                : T.of("Город не найден"),
+                                                                        Toast.LENGTH_SHORT).show();
+                                                                focusRow = T.of("Город");
+                                                                rebuild();
+                                                            }
+                                                        });
+                                                    }
+                                                }).start();
+                                            }
+                                        }, "Город");
+                            }
+                        });
                 group(T.of("Кеш"));
                 choice(T.of("Описания обновлять"), new String[]{T.of("7 дней"), T.of("14 дней"), T.of("30 дней"), T.of("Никогда")},
                         ttlIndex(), new Picker() {

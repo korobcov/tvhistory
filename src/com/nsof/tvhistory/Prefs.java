@@ -168,6 +168,18 @@ final class Prefs {
 
     // — which ratings to show —
 
+    // — weather —
+
+    String geoCity() { return sp.getString("geo_city", ""); }
+    String geoLat() { return sp.getString("geo_lat", ""); }
+    String geoLon() { return sp.getString("geo_lon", ""); }
+
+    void geoPlace(String city, String lat, String lon) {
+        sp.edit().putString("geo_city", city == null ? "" : city)
+                .putString("geo_lat", lat == null ? "" : lat)
+                .putString("geo_lon", lon == null ? "" : lon).apply();
+    }
+
     boolean showTmdb() { return sp.getBoolean("rating_tmdb", true); }
     void showTmdb(boolean v) { sp.edit().putBoolean("rating_tmdb", v).apply(); }
     boolean showImdb() { return sp.getBoolean("rating_imdb", true); }
