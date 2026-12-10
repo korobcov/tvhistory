@@ -769,6 +769,7 @@ public class MainActivity extends Activity {
 
     /** Keeps the chosen app in the middle of the row, so it sits above its posters. */
     private void centerAppTile(String pkg) {
+        if (movePkg != null) return;   // never slide the row while a tile is being moved
         final View tile = pkg == null ? null : appTiles.get(pkg);
         if (tile == null) return;
         tile.postDelayed(new Runnable() {
@@ -784,7 +785,6 @@ public class MainActivity extends Activity {
     }
 
     private void selectApp(String pkg) {
-        centerAppTile(pkg);
         if (pkg == null ? selectedPkg == null : pkg.equals(selectedPkg)) return;
         selectedPkg = pkg;
         focusAppPkg = pkg;
@@ -859,7 +859,10 @@ public class MainActivity extends Activity {
 
                 card.setFocusListener(new Card.FocusListener() {
                     @Override public void onFocusChange(boolean focused) {
-                        if (focused) details.show(item);
+                        if (focused) {
+                            details.show(item);
+                            centerAppTile(selectedPkg);
+                        }
                     }
                 });
 
