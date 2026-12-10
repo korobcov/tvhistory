@@ -29,7 +29,7 @@ import java.util.Map;
 public class SettingsActivity extends Activity {
 
     private static final String[] SECTIONS =
-            {T.of("Отображение"), T.of("Полки"), T.of("Нажатия"), T.of("Метаданные"), T.of("Скрытое"), T.of("О приложении")};
+            {T.of("Отображение"), T.of("Полки"), T.of("Пульт"), T.of("Метаданные"), T.of("Скрытое"), T.of("О приложении")};
 
     private Prefs prefs;
     private final java.util.Map<String, View> shelfUp = new java.util.HashMap<>();
