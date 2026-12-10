@@ -728,6 +728,11 @@ public class MainActivity extends Activity {
                 // nowhere counts as dead.
                 if (pkg != null && !pkg.isEmpty() && ai == null) continue;
                 String title = str(c, "title");
+                // YouTube appends the channel handle to the title; it only eats room on a card.
+                if (title != null && ai != null && ai.packageName != null
+                        && ai.packageName.contains("youtube")) {
+                    title = title.replaceAll("\\s+@[\\p{L}\\p{N}_.-]+\\s*$", "").trim();
+                }
                 String intent = str(c, "intent_uri");
                 if (title == null && intent == null) continue;
                 String key = title == null ? "id:" + intent : title.trim().toLowerCase();

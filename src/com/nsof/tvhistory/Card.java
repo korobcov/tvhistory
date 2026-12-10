@@ -114,7 +114,7 @@ final class Card extends LinearLayout {
 
         final TextView title = new TextView(ctx);
         titleView = title;
-        title.setText(item.title);
+        title.setText(shortTitle(item.title));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTextColor(0xFFE6E1E6);
         title.setMaxLines(2);
@@ -195,6 +195,13 @@ final class Card extends LinearLayout {
             poster.animate().alpha(1f).setDuration(160).start();
             ImageLoader.loadCard(getContext(), uri, poster, (ImageView) ((FrameLayout) poster.getParent()).getChildAt(0));
         }
+    }
+
+    /** Two lines hold about this much; cutting at a space avoids "ЭКЗОТИЧЕСКИЕ К…" on the card. */
+    static String shortTitle(String title) {
+        if (title == null || title.length() <= 34) return title;
+        int cut = title.lastIndexOf(' ', 34);
+        return title.substring(0, cut > 0 ? cut : 34).trim() + "…";
     }
 
     private int dp(int v) {
