@@ -137,8 +137,9 @@ Optional secrets: `TMDB_KEY` (compiled in; without it the app asks for a key in 
 ## Requirements
 
 - Android 5.0+ (minSdk 21), an Android TV device with a TV provider.
-- At least one app that actually publishes Watch Next or preview rows. Kinopoisk and Plex do;
-  Lampa and TorrServe do not — their history lives inside them.
+- At least one app that actually publishes Watch Next or preview rows. Watch Next is written by
+  Kinopoisk, Lampa and YouTube; favourites by Lampa, Kinopoisk, Plex and TorrServe. Checked on a real
+  box: Lampa had 12 Watch Next rows and 79 favourites, TorrServe and Plex only favourites.
 - A free **TMDB API key** to build.
 
 ## Build

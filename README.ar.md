@@ -97,4 +97,6 @@ adb shell pm grant com.nsof.tvhistory android.permission.READ_TV_LISTINGS
 
 ## المتطلبات
 
+- تطبيق واحد على الأقل يكتب فعليًا في هذه الجداول: «متابعة المشاهدة» تكتبها Kinopoisk وLampa
+  وYouTube، و«المفضلة» تكتبها Lampa وKinopoisk وPlex وTorrServe.
 - Android TV 9 أو أحدث، مساحة صغيرة جدًا، مفتاح TMDB API (مضمَّن أو خاص).
