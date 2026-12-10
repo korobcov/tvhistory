@@ -52,7 +52,7 @@ final class Omdb {
         final Handler ui = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
             @Override public void run() {
-                final String line = fetch(key, title, year, series);
+                final String line = fetch(key, title, year, series, new Prefs(ctx));
                 write(cache, line == null ? "" : line);
                 ui.post(new Runnable() {
                     @Override public void run() { cb.onResult(line); }
@@ -61,7 +61,7 @@ final class Omdb {
         }).start();
     }
 
-    private static String fetch(String key, String title, String year, boolean series) {
+    private static String fetch(String key, String title, String year, boolean series, Prefs prefs) {
         HttpURLConnection c = null;
         try {
             String url = HOST + "?apikey=" + URLEncoder.encode(key, "UTF-8")
@@ -77,7 +77,7 @@ final class Omdb {
             String line;
             while ((line = r.readLine()) != null) body.append(line);
             r.close();
-            return parse(new JSONObject(body.toString()));
+            return parse(new JSONObject(body.toString()), prefs);
         } catch (Exception e) {
             return null;
         } finally {
@@ -85,7 +85,7 @@ final class Omdb {
         }
     }
 
-    private static String parse(JSONObject o) {
+    private static String parse(JSONObject o, Prefs prefs) {
         if (o == null || !"True".equals(o.optString("Response"))) return null;
         StringBuilder out = new StringBuilder();
         JSONArray ratings = o.optJSONArray("Ratings");
@@ -97,16 +97,22 @@ final class Omdb {
                 String value = r.optString("Value", "");
                 if (value.isEmpty()) continue;
                 String label;
-                if (source.startsWith("Internet Movie")) label = "IMDb";
-                else if (source.startsWith("Rotten")) label = "RT";
-                else if (source.startsWith("Metacritic")) label = "Meta";
-                else continue;
+                if (source.startsWith("Internet Movie")) {
+                    if (!prefs.showImdb()) continue;
+                    label = "IMDb";
+                } else if (source.startsWith("Rotten")) {
+                    if (!prefs.showRt()) continue;
+                    label = "RT";
+                } else if (source.startsWith("Metacritic")) {
+                    if (!prefs.showMeta()) continue;
+                    label = "Meta";
+                } else continue;
                 if (out.length() > 0) out.append(" · ");
                 out.append(label).append(' ').append(value.replace("/10", ""));
             }
         }
         String meta = o.optString("Metascore", "");
-        if (!meta.isEmpty() && !meta.equals("N/A") && out.indexOf("Meta ") < 0) {
+        if (prefs.showMeta() && !meta.isEmpty() && !meta.equals("N/A") && out.indexOf("Meta ") < 0) {
             if (out.length() > 0) out.append(" · ");
             out.append("Meta ").append(meta);
         }

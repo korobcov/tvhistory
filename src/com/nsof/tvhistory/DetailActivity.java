@@ -220,7 +220,8 @@ public class DetailActivity extends Activity {
                 if (url != null) ImageLoader.loadFill(DetailActivity.this, url, poster);
                 String bg = Tmdb.backdropUrl(item);
                 if (bg != null) ImageLoader.loadBackdrop(DetailActivity.this, bg, backdrop);
-                final String base = metaLine(Tmdb.year(item), Tmdb.kind(item), Tmdb.rating(item));
+                final String base = metaLine(Tmdb.year(item), Tmdb.kind(item),
+                        new Prefs(DetailActivity.this).showTmdb() ? Tmdb.rating(item) : 0);
                 meta.setText(base);
                 if (!Youtube.isYoutube(appPackage)) {
                     String omdbTitle = Tmdb.text(item, "original_title");

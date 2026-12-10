@@ -166,6 +166,17 @@ final class Prefs {
 
     void omdbKey(String v) { sp.edit().putString("omdb_key", v == null ? "" : v.trim()).apply(); }
 
+    // — which ratings to show —
+
+    boolean showTmdb() { return sp.getBoolean("rating_tmdb", true); }
+    void showTmdb(boolean v) { sp.edit().putBoolean("rating_tmdb", v).apply(); }
+    boolean showImdb() { return sp.getBoolean("rating_imdb", true); }
+    void showImdb(boolean v) { sp.edit().putBoolean("rating_imdb", v).apply(); }
+    boolean showRt() { return sp.getBoolean("rating_rt", true); }
+    void showRt(boolean v) { sp.edit().putBoolean("rating_rt", v).apply(); }
+    boolean showMeta() { return sp.getBoolean("rating_meta", true); }
+    void showMeta(boolean v) { sp.edit().putBoolean("rating_meta", v).apply(); }
+
     /** auto (real host, then mirrors), on (mirrors only) or off (real host only). */
     String tmdbProxy() { return sp.getString("tmdb_proxy", Proxy.MODE_AUTO); }
 

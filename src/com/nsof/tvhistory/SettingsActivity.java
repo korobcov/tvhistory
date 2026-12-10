@@ -355,6 +355,19 @@ public class SettingsActivity extends Activity {
                                         : i == 3 ? Prefs.LANG_AR : Prefs.LANG_SYSTEM);
                             }
                         });
+                group(T.of("Какие рейтинги показывать"));
+                switchRow(T.of("TMDB"), prefs.showTmdb(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showTmdb(v); }
+                });
+                switchRow(T.of("IMDb"), prefs.showImdb(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showImdb(v); }
+                });
+                switchRow(T.of("Rotten Tomatoes"), prefs.showRt(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showRt(v); }
+                });
+                switchRow(T.of("Metacritic"), prefs.showMeta(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showMeta(v); }
+                });
                 group(T.of("Кеш"));
                 choice(T.of("Описания обновлять"), new String[]{T.of("7 дней"), T.of("14 дней"), T.of("30 дней"), T.of("Никогда")},
                         ttlIndex(), new Picker() {
