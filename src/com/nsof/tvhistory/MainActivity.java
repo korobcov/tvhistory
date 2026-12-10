@@ -13,6 +13,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -51,6 +52,11 @@ public class MainActivity extends Activity {
     private final Map<String, View> blocks = new HashMap<>();
     private final Map<String, List<View>> shelfCards = new HashMap<>();
     private View gearView;
+    private FrameLayout frame;
+    private ScrollView menuHost;
+    private LinearLayout menuList;
+    private boolean menuOpen;
+    private View menuReturn;
     /** Where the focus must land after a rebuild: the card that was opened, or the gear button. */
     private String returnShelfId;
     private int returnIndex = -1;
@@ -94,7 +100,17 @@ public class MainActivity extends Activity {
         scroller.setClipToPadding(false);
         scroller.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        setContentView(scroller);
+
+        // The shelf list slides in over the left edge: Left on the first card of a row opens it,
+        // the way the Lampa menu opens from its leftmost poster.
+        frame = new FrameLayout(this);
+        frame.setBackgroundColor(0xFF0E0E10);
+        frame.addView(scroller, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        buildShelfMenu();
+        frame.addView(menuHost, new FrameLayout.LayoutParams(
+                dp(220), FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
     }
 
     @Override protected void onPause() {
@@ -116,6 +132,113 @@ public class MainActivity extends Activity {
     }
 
     // — model —
+
+    private void buildShelfMenu() {
+        menuHost = new ScrollView(this);
+        menuHost.setBackgroundColor(0xE617161A);
+        menuHost.setFocusable(false);
+        menuHost.setVisibility(View.GONE);
+        menuHost.setClipChildren(false);
+        menuHost.setClipToPadding(false);
+
+        menuList = new LinearLayout(this);
+        menuList.setOrientation(LinearLayout.VERTICAL);
+        menuList.setPadding(0, dp(16), 0, dp(16));
+        menuHost.addView(menuList, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        menuHost.setTranslationX(-dp(220));
+    }
+
+    /** Left on the first card of a row: the list of shelves, so a long collection stays reachable. */
+    private void openShelfMenu(String shelfId) {
+        if (menuOpen) return;
+        menuReturn = getCurrentFocus();
+        menuList.removeAllViews();
+        View focus = null;
+        for (final Shelf shelf : shelves) {
+            TextView item = new TextView(this);
+            item.setText(shelf.title);
+            item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            item.setTextColor(0xFFE8E8EC);
+            item.setMaxLines(2);
+            item.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            item.setPadding(dp(20), dp(12), dp(16), dp(12));
+            item.setFocusable(true);
+            item.setClickable(true);
+            item.setBackground(menuFace(false));
+            item.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override public void onFocusChange(View v, boolean focused) {
+                    v.setBackground(menuFace(focused));
+                }
+            });
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    closeShelfMenu(false);
+                    focusShelf(shelf.id);
+                }
+            });
+            item.setOnKeyListener(new View.OnKeyListener() {
+                @Override public boolean onKey(View v, int code, KeyEvent e) {
+                    if (code == KeyEvent.KEYCODE_DPAD_RIGHT && e.getAction() == KeyEvent.ACTION_DOWN) {
+                        closeShelfMenu(true);
+                        return true;
+                    }
+                    return false;
+                }
+            });
+            menuList.addView(item, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            if (shelf.id.equals(shelfId)) focus = item;
+        }
+        menuOpen = true;
+        menuHost.setVisibility(View.VISIBLE);
+        menuHost.animate().translationX(0f).setDuration(180).start();
+        if (focus != null) {
+            final View target = focus;
+            target.post(new Runnable() {
+                @Override public void run() { target.requestFocus(); }
+            });
+        }
+    }
+
+    private void closeShelfMenu(boolean restoreFocus) {
+        if (!menuOpen) return;
+        menuOpen = false;
+        menuHost.animate().translationX(-dp(220)).setDuration(160).withEndAction(new Runnable() {
+            @Override public void run() { menuHost.setVisibility(View.GONE); }
+        }).start();
+        if (restoreFocus && menuReturn != null) {
+            final View target = menuReturn;
+            target.post(new Runnable() {
+                @Override public void run() { target.requestFocus(); }
+            });
+        }
+        menuReturn = null;
+    }
+
+    private void focusShelf(String id) {
+        List<View> cards = shelfCards.get(id);
+        if (cards == null || cards.isEmpty()) return;
+        final View first = cards.get(0);
+        // The menu is still sliding out; take the focus once it is gone, or it stays there.
+        first.postDelayed(new Runnable() {
+            @Override public void run() { first.requestFocus(); }
+        }, 220);
+    }
+
+    private GradientDrawable menuFace(boolean focused) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(focused ? 0xFF2F2E34 : 0x00000000);
+        return d;
+    }
+
+    @Override public void onBackPressed() {
+        if (menuOpen) {
+            closeShelfMenu(true);
+            return;
+        }
+        super.onBackPressed();
+    }
 
     private void rebuild() {
         loadRows();
@@ -433,6 +556,9 @@ public class MainActivity extends Activity {
                     @Override public void run() { askMenu(item, shelf); }
                 }, prefs);
                 card.setTag(shelf.id);
+                card.setLeftEdge(new Runnable() {
+                    @Override public void run() { openShelfMenu(shelf.id); }
+                });
 
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         Card.widthFor(prefs), LinearLayout.LayoutParams.WRAP_CONTENT);

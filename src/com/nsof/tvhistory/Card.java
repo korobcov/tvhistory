@@ -233,12 +233,22 @@ final class Card extends LinearLayout {
         }
     }
 
+    /** Called when Left is pressed on the first card of a row: opens the shelf list. */
+    private Runnable leftEdge;
+
+    void setLeftEdge(Runnable action) {
+        leftEdge = action;
+    }
+
     /** At the ends of a row the arrow must do nothing: the system would jump to another shelf. */
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
             int code = e.getKeyCode();
             if (code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT && isEdge(1)) return true;
-            if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT && isEdge(-1)) return true;
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT && isEdge(-1)) {
+                if (leftEdge != null) leftEdge.run();
+                return true;
+            }
         }
         return super.dispatchKeyEvent(e);
     }

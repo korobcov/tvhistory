@@ -100,6 +100,12 @@ name, by the number of titles or by recency.
 
 ![Shelf order and visibility](docs/screenshots/settings-shelves-en.png)
 
+**Shelf menu.** With many shelves, jump to any of them directly: on the leftmost poster press Left
+and the shelf list slides in. Picking one scrolls the screen to that shelf and focuses its first
+poster; Back or Right returns to where you were.
+
+![Shelf menu](docs/screenshots/shelf-menu.png)
+
 ## Updates
 
 The app checks GitHub releases itself and, when a newer version exists, offers the update: it lists
