@@ -45,7 +45,8 @@ JAVA
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o out/base.apk -I "$PLATFORM" --manifest AndroidManifest.xml \
   --min-sdk-version 21 --target-sdk-version 28 \
-  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" build/res.zip
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
+  --java build/gen build/res.zip
 
 javac -source 8 -target 8 -nowarn -bootclasspath "$PLATFORM" -d build/classes \
   $(find src build/gen -name '*.java')

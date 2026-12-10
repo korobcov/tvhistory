@@ -35,7 +35,7 @@ final class Omdb {
         return !new Prefs(ctx).omdbKey().isEmpty();
     }
 
-    /** A line like "IMDb 7.9 · RT 92% · Meta 74", or null when nothing was found. */
+    /** "imdb=7.9|rt=92%|meta=74", or null when nothing was found. */
     static void ratings(final Context ctx, final String title, final String year,
                         final boolean series, final Callback cb) {
         final String key = new Prefs(ctx).omdbKey();
@@ -46,8 +46,12 @@ final class Omdb {
         final File cache = cacheFile(ctx, title, year);
         String cached = read(cache);
         if (cached != null) {
-            cb.onResult(cached.isEmpty() ? null : cached);
-            return;
+            // A file in an older format has no "=" pairs; treat it as missing and ask again.
+            boolean valid = cached.isEmpty() || cached.indexOf('=') > 0;
+            if (valid) {
+                cb.onResult(cached.isEmpty() ? null : cached);
+                return;
+            }
         }
         final Handler ui = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
@@ -99,24 +103,24 @@ final class Omdb {
                 String label;
                 if (source.startsWith("Internet Movie")) {
                     if (!prefs.showImdb()) continue;
-                    label = "IMDb";
+                    label = "imdb";
                 } else if (source.startsWith("Rotten")) {
                     if (!prefs.showRt()) continue;
-                    label = "RT";
+                    label = "rt";
                 } else if (source.startsWith("Metacritic")) {
                     if (!prefs.showMeta()) continue;
-                    label = "Meta";
+                    label = "meta";
                 } else continue;
                 if (value.endsWith("/10")) value = value.substring(0, value.length() - 3);
                 else if (value.endsWith("/100")) value = value.substring(0, value.length() - 4);
-                if (out.length() > 0) out.append(" · ");
-                out.append(label).append(' ').append(value);
+                if (out.length() > 0) out.append('|');
+                out.append(label).append('=').append(value);
             }
         }
         String meta = o.optString("Metascore", "");
-        if (prefs.showMeta() && !meta.isEmpty() && !meta.equals("N/A") && out.indexOf("Meta ") < 0) {
-            if (out.length() > 0) out.append(" · ");
-            out.append("Meta ").append(meta);
+        if (prefs.showMeta() && !meta.isEmpty() && !meta.equals("N/A") && out.indexOf("meta=") < 0) {
+            if (out.length() > 0) out.append('|');
+            out.append("meta=").append(meta);
         }
         return out.length() == 0 ? null : out.toString();
     }
@@ -124,7 +128,7 @@ final class Omdb {
     private static File cacheFile(Context ctx, String title, String year) {
         String name = title.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "-")
                 + "-" + (year == null ? "" : year.substring(0, Math.min(4, year.length())));
-        return new File(new File(ctx.getFilesDir(), "omdb"), name + ".txt");
+        return new File(new File(ctx.getFilesDir(), "ratings"), name + ".txt");
     }
 
     private static String read(File file) {

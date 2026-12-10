@@ -312,49 +312,73 @@ public class DetailActivity extends Activity {
         if (season > 0 && episode > 0) {
             sep(sb); sb.append(T.seasonEpisode(season, episode));
         }
-        Drawable icon = appIcon();
-        if (icon != null) {
-            Bitmap bmp = toBitmap(icon, dp(22));
-            if (bmp != null) {
-                sep(sb);
-                int at = sb.length();
-                sb.append("\uFFFC");
-                sb.setSpan(new ImageSpan(this, bmp, ImageSpan.ALIGN_CENTER), at, at + 1,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-        } else if (appName != null) {
+        // The service stays a word: its icon ate the eye that should go to the logos of the ratings.
+        if (appName != null) {
             sep(sb);
             sb.append(appName);
         }
         if (rating > 0) {
             sep(sb);
-            sb.append(String.format(java.util.Locale.ROOT, "%.1f", rating)).append(" TMDB");
+            appendRating(sb, R.drawable.ic_tmdb, String.format(java.util.Locale.ROOT, "%.1f", rating));
         }
         if (ratings != null && !ratings.isEmpty()) {
-            sep(sb);
-            sb.append(ratings);
+            for (String part : ratings.split("\\|")) {
+                int at = part.indexOf('=');
+                if (at <= 0) continue;
+                String source = part.substring(0, at);
+                String value = part.substring(at + 1);
+                int iconRes = "imdb".equals(source) ? R.drawable.ic_imdb
+                        : "rt".equals(source) ? R.drawable.ic_rt
+                        : "meta".equals(source) ? R.drawable.ic_mc : 0;
+                if (iconRes == 0) continue;
+                sep(sb);
+                appendRating(sb, iconRes, value);
+            }
         }
         return sb;
+    }
+
+    /** Draws a rating source logo and its score as one unit of the line. */
+    private void appendRating(SpannableStringBuilder sb, int iconRes, String value) {
+        Drawable logo = null;
+        try {
+            logo = getResources().getDrawable(iconRes);
+        } catch (Throwable ignored) {
+        }
+        if (logo == null) {
+            sb.append(value);
+            return;
+        }
+        Bitmap bmp = toBitmap(logo, dp(22));
+        if (bmp == null) {
+            sb.append(value);
+            return;
+        }
+        int at = sb.length();
+        sb.append("\uFFFC");
+        sb.setSpan(new ImageSpan(this, bmp, ImageSpan.ALIGN_CENTER), at, at + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(" ").append(value);
     }
 
     private void sep(SpannableStringBuilder sb) {
         if (sb.length() > 0) sb.append("  •  ");
     }
 
-    private Drawable appIcon() {
-        if (appPackage == null || appPackage.isEmpty()) return null;
-        try {
-            return getPackageManager().getApplicationIcon(appPackage);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     private Bitmap toBitmap(Drawable drawable, int size) {
         try {
-            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            // Keep the source's proportions: a wide IMDb badge squeezed into a square looked blurred.
+            int w = drawable.getIntrinsicWidth();
+            int h = drawable.getIntrinsicHeight();
+            int bw = size;
+            int bh = size;
+            if (w > 0 && h > 0) {
+                if (w >= h) bh = Math.max(1, Math.round((float) size * h / w));
+                else bw = Math.max(1, Math.round((float) size * w / h));
+            }
+            Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
             android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
-            drawable.setBounds(0, 0, size, size);
+            drawable.setBounds(0, 0, bw, bh);
             drawable.draw(canvas);
             return bmp;
         } catch (Exception e) {
