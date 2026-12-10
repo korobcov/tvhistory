@@ -1178,38 +1178,37 @@ public class MainActivity extends Activity {
 
     private View appTile(final String pkg, String label, android.graphics.drawable.Drawable icon,
                          final Runnable action) {
+        // A wide tile, as on the reference: the brand mark on the left, the name beside it.
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
         box.setFocusable(true);
         box.setClickable(true);
-        box.setPadding(dp(10), dp(10), dp(10), dp(10));
+        box.setPadding(dp(14), dp(10), dp(14), dp(10));
         box.setBackground(face(false));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(150),
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = dp(4);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(196), dp(96));
+        lp.rightMargin = dp(10);
         box.setLayoutParams(lp);
 
         ImageView art = new ImageView(this);
         if (icon != null) {
-            Bitmap bmp = drawableToBitmap(icon, dp(72));
+            Bitmap bmp = drawableToBitmap(icon, dp(46));
             if (bmp != null) art.setImageBitmap(bmp);
         } else {
             art.setImageResource(R.drawable.icon);
         }
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(72), dp(72));
-        ilp.bottomMargin = dp(8);
-        box.addView(art, ilp);
+        box.addView(art, new LinearLayout.LayoutParams(dp(46), dp(46)));
 
         TextView name = new TextView(this);
         name.setText(label);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        name.setTextColor(0xFFCAC4CE);
-        name.setGravity(Gravity.CENTER);
+        name.setTextColor(0xFFD5D9E0);
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        box.addView(name, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        nlp.leftMargin = dp(12);
+        box.addView(name, nlp);
 
         box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
