@@ -102,16 +102,16 @@ final class Panel {
 
         panel = new LinearLayout(host);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(26), dp(22), dp(26), dp(30));
+        panel.setPadding(dp(22), dp(18), dp(22), dp(14));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xE6101418);   // 90%: the text stays readable over any frame
-        bg.setCornerRadius(dp(18));
+        bg.setColor(0xE6181C24);   // 90%: the text stays readable over any frame
+        bg.setCornerRadius(dp(13));
         bg.setStroke(dp(1), 0x33FFFFFF);
         panel.setBackground(bg);
         panel.setAlpha(0f);
 
         title = new TextView(host);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         title.setTextColor(0xFFF2F2F5);
         title.setMaxLines(1);
@@ -119,7 +119,7 @@ final class Panel {
         panel.addView(title);
 
         meta = new TextView(host);
-        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         meta.setTextColor(0xFF94A3B8);
         meta.setPadding(0, dp(8), 0, dp(12));
         panel.addView(meta);
@@ -128,14 +128,14 @@ final class Panel {
         overviewScroll.setFocusable(false);
         overviewScroll.setVerticalScrollBarEnabled(false);
         overview = new TextView(host);
-        overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         overview.setTextColor(0xFFCBD5E1);
-        overview.setLineSpacing(dp(4), 1f);
+        overview.setLineSpacing(dp(2), 1f);
         overview.setMaxLines(3);
         overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         overviewScroll.addView(overview);
         panel.addView(overviewScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         View divider = new View(host);
         GradientDrawable line = new GradientDrawable();
@@ -162,13 +162,11 @@ final class Panel {
 
         // A fixed column on the right: it never covers the posters, which get the same width back
         // as padding, and it never slides over the shelf below.
-        panelWidth = Math.min((int) (host.getResources().getDisplayMetrics().widthPixels * 0.30f), dp(560));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth,
-                FrameLayout.LayoutParams.WRAP_CONTENT);
+        panelWidth = dp(360);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, dp(236));
         lp.gravity = Gravity.END | Gravity.TOP;
-        lp.topMargin = dp(252);
-        lp.rightMargin = dp(36);
-        lp.bottomMargin = dp(30);
+        lp.topMargin = dp(282);   // level with the middle of the posters
+        lp.rightMargin = dp(48);
         frame.addView(panel, lp);
         panel.setVisibility(View.GONE);
         backdrop.setVisibility(View.GONE);

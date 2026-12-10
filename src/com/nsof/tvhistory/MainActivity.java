@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
         details.setListener(new Panel.Listener() {
             @Override public void onPanelVisible(final boolean visible) {
                 // Only the media shelves make room for the panel; the app row always stays whole.
-                int free = details == null ? dp(430) : details.width() + dp(36);
+                int free = details == null ? dp(400) : details.width() + dp(48);
                 for (View block : blocks.values()) {
                     block.setPadding(0, 0, visible ? free : 0, 0);
                 }
@@ -1598,9 +1598,9 @@ public class MainActivity extends Activity {
     private TextView pill(String glyph, String label, final Runnable action, boolean spaced) {
         TextView b = new TextView(this);
         b.setText(glyph + "  " + label);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         b.setTextColor(0xFFE6E1E6);
-        b.setPadding(dp(20), dp(11), dp(20), dp(11));
+        b.setPadding(dp(14), dp(7), dp(14), dp(7));
         b.setFocusable(true);
         b.setClickable(true);
         GradientDrawable shape = new GradientDrawable();
