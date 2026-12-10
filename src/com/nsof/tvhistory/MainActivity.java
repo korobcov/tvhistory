@@ -804,8 +804,14 @@ public class MainActivity extends Activity {
         card.post(new Runnable() {
             @Override public void run() {
                 if (scroller == null) return;
-                int target = card.getTop() + card.getHeight() / 2 - scroller.getHeight() / 2;
-                scroller.smoothScrollTo(0, Math.max(0, target));
+                View child = scroller.getChildCount() > 0 ? scroller.getChildAt(0) : null;
+                if (child == null) return;
+                int viewport = scroller.getHeight();
+                int maxScroll = Math.max(0, child.getHeight() - viewport);
+                int target = card.getTop() + card.getHeight() / 2 - viewport / 2;
+                int y = Math.max(0, Math.min(target, maxScroll));
+                // Instant and clamped: no race with the system scroll, the bottom card is reachable.
+                scroller.scrollTo(0, y);
             }
         });
     }
