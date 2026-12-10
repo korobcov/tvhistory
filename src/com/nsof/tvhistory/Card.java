@@ -48,7 +48,7 @@ final class Card extends LinearLayout {
         FrameLayout art = new FrameLayout(ctx);
         art.setLayoutParams(new LinearLayout.LayoutParams(widthPx, artH));
         GradientDrawable frame = new GradientDrawable();
-        frame.setColor(0xFF141418);
+        frame.setColor(0x00000000);
         frame.setCornerRadius(dp(10));
         art.setBackground(frame);
 

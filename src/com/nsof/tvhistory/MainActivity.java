@@ -317,7 +317,7 @@ public class MainActivity extends Activity {
 
     private GradientDrawable menuFace(boolean focused) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(focused ? 0xFF2F2E34 : 0x00000000);
+        d.setColor(focused ? 0x1AFFFFFF : 0x00000000);
         return d;
     }
 
@@ -1324,7 +1324,7 @@ public class MainActivity extends Activity {
         b.setClickable(true);
         GradientDrawable shape = new GradientDrawable();
         shape.setCornerRadius(dp(22));
-        shape.setColor(0xB81C2028);
+        shape.setColor(0x1AFFFFFF);
         shape.setStroke(dp(1), 0x1FFFFFFF);
         b.setBackground(shape);
         if (spaced) {
@@ -1337,7 +1337,7 @@ public class MainActivity extends Activity {
             @Override public void onFocusChange(View v, boolean focused) {
                 GradientDrawable shape = new GradientDrawable();
                 shape.setCornerRadius(dp(22));
-                shape.setColor(focused ? 0xD92A303A : 0xB81C2028);
+                shape.setColor(focused ? 0x33FFFFFF : 0x1AFFFFFF);
                 shape.setStroke(dp(2), focused ? 0xFF5CE1E6 : 0x1FFFFFFF);
                 v.setBackground(shape);
             }
@@ -1432,7 +1432,7 @@ public class MainActivity extends Activity {
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(dp(28), dp(24), dp(28), dp(24));
             GradientDrawable glass = new GradientDrawable();
-            glass.setColor(0xF21C2028);
+            glass.setColor(0xE60D1015);
             glass.setCornerRadius(dp(20));
             glass.setStroke(dp(1), 0x1FFFFFFF);
             box.setBackground(glass);
@@ -1498,7 +1498,7 @@ public class MainActivity extends Activity {
         tile.setClickable(true);
         tile.setPadding(dp(12), dp(16), dp(12), dp(14));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xCC232833);
+        bg.setColor(0x1AFFFFFF);
         bg.setCornerRadius(dp(14));
         bg.setStroke(dp(1), 0x1FFFFFFF);
         tile.setBackground(bg);
@@ -1524,7 +1524,7 @@ public class MainActivity extends Activity {
             @Override public void onFocusChange(View v, boolean focused) {
                 GradientDrawable shape = new GradientDrawable();
                 shape.setCornerRadius(dp(14));
-                shape.setColor(focused ? 0xF22F3742 : 0xCC232833);
+                shape.setColor(focused ? 0x33FFFFFF : 0x1AFFFFFF);
                 shape.setStroke(dp(2), focused ? 0xFF5CE1E6 : 0x1FFFFFFF);
                 v.setBackground(shape);
                 if (focused) v.animate().scaleX(1.05f).scaleY(1.05f).setDuration(110).start();
@@ -1608,7 +1608,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(28), dp(24), dp(28), dp(22));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF1B1B1F);
+        bg.setColor(0x00000000);
         bg.setCornerRadius(dp(14));
         box.setBackground(bg);
 
@@ -1700,11 +1700,11 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(10));
         if (focused) {
-            d.setColor(Ui.focusSurface(prefs));
+            d.setColor(0x1AFFFFFF);
             d.setStroke(dp(2), Ui.accent(prefs));
         } else {
-            d.setColor(0xFF232227);
-            d.setStroke(dp(2), 0xFF33323A);
+            d.setColor(0x00000000);
+            d.setStroke(dp(1), 0x1FFFFFFF);
         }
         return d;
     }

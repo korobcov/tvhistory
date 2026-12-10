@@ -68,7 +68,7 @@ final class Panel {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(26), dp(22), dp(26), dp(22));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xD91C2028);
+        bg.setColor(0xC0101418);
         bg.setCornerRadius(dp(18));
         bg.setStroke(dp(1), 0x1FFFFFFF);
         panel.setBackground(bg);

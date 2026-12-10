@@ -127,7 +127,7 @@ public class AppsActivity extends Activity {
     private GradientDrawable face(boolean focused) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(12));
-        d.setColor(focused ? 0xFF2F2E34 : 0x00000000);
+        d.setColor(focused ? 0x1AFFFFFF : 0x00000000);
         d.setStroke(dp(focused ? 2 : 1), focused ? Ui.accent(prefs) : 0x333F3E46);
         return d;
     }
