@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
     private View wallpaperScrim;
     private final Map<String, View> appTiles = new HashMap<>();
     private final Map<String, android.graphics.drawable.Drawable> appIcons = new HashMap<>();
+    private final Map<String, View[]> appArrows = new HashMap<>();
     private final Map<String, String> appLabels = new HashMap<>();
     /** The app whose shelves are shown; null means every shelf. */
     private String selectedPkg;
@@ -1239,10 +1240,11 @@ public class MainActivity extends Activity {
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(dp(8), dp(8), dp(8), dp(8));
             GradientDrawable glass = new GradientDrawable();
-            glass.setColor(0xE60D1015);
+            glass.setColor(0xF5181C24);   // 96%: nothing shows through the menu
             glass.setCornerRadius(dp(14));
-            glass.setStroke(dp(1), 0x1FFFFFFF);
+            glass.setStroke(dp(1), 0x33FFFFFF);
             box.setBackground(glass);
+            box.setElevation(dp(16));
 
             String[] items = {T.of("Переместить"), T.of("Скрыть с полки")};
             final android.widget.PopupWindow window = new android.widget.PopupWindow(
@@ -1266,8 +1268,8 @@ public class MainActivity extends Activity {
                     @Override public void onFocusChange(View v, boolean focused) {
                         GradientDrawable shape = new GradientDrawable();
                         shape.setCornerRadius(dp(10));
-                        shape.setColor(focused ? 0x33FFFFFF : 0x00000000);
-                        shape.setStroke(dp(1), focused ? 0xFF5CE1E6 : 0x00000000);
+                        shape.setColor(focused ? 0x552E8B9E : 0x00000000);
+                        shape.setStroke(dp(focused ? 2 : 1), focused ? 0xFF4CC9F0 : 0x00000000);
                         v.setBackground(shape);
                     }
                 });
@@ -1282,6 +1284,18 @@ public class MainActivity extends Activity {
                 if (first == null) first = row;
             }
 
+            final View dim = new View(this);
+            dim.setBackgroundColor(0x80000000);
+            dim.setFocusable(false);
+            dim.setClickable(true);
+            dim.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { window.dismiss(); }
+            });
+            frame.addView(dim, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            window.setOnDismissListener(new android.widget.PopupWindow.OnDismissListener() {
+                @Override public void onDismiss() { frame.removeView(dim); }
+            });
             window.showAsDropDown(anchor, 0, dp(6));
             if (first != null) first.requestFocus();
         } catch (Throwable e) {
@@ -1298,11 +1312,19 @@ public class MainActivity extends Activity {
             tile.setBackground(face(true));
             tile.requestFocus();
         }
+        showArrows(pkg, true);
+    }
+
+    private void showArrows(String pkg, boolean visible) {
+        View[] arrows = appArrows.get(pkg);
+        if (arrows == null) return;
+        for (View arrow : arrows) arrow.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private void endMove() {
         // The order was saved on every step; putting the tile down must not rebuild (the row would
         // be recreated under the finger and the held OK would fire the menu again).
+        if (movePkg != null) showArrows(movePkg, false);
         movePkg = null;
     }
 
@@ -1345,18 +1367,44 @@ public class MainActivity extends Activity {
         } else {
             art.setImageResource(R.drawable.icon);
         }
+        TextView leftEdge = new TextView(this);
+        leftEdge.setText("◀");
+        leftEdge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        leftEdge.setTextColor(0xFF4CC9F0);
+        leftEdge.setVisibility(View.GONE);
+        leftEdge.setPadding(0, 0, dp(8), 0);
+        box.addView(leftEdge, 0);
+
         box.addView(art, new LinearLayout.LayoutParams(dp(46), dp(46)));
 
         TextView name = new TextView(this);
         name.setText(label);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         name.setTextColor(0xFFD5D9E0);
-        name.setMaxLines(2);
+        name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         nlp.leftMargin = dp(12);
         box.addView(name, nlp);
+
+        // Arrows that appear while the tile is picked up for moving.
+        TextView left = new TextView(this);
+        left.setText("◀");
+        left.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        left.setTextColor(0xFF4CC9F0);
+        left.setVisibility(View.GONE);
+        left.setPadding(0, 0, dp(8), 0);
+        box.addView(left);
+
+        TextView right = new TextView(this);
+        right.setText("▶");
+        right.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        right.setTextColor(0xFF4CC9F0);
+        right.setVisibility(View.GONE);
+        right.setPadding(dp(8), 0, 0, 0);
+        box.addView(right);
 
         box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
@@ -1412,6 +1460,7 @@ public class MainActivity extends Activity {
             appTiles.put(pkg, box);
             appLabels.put(pkg, label);
             if (icon != null) appIcons.put(pkg, icon);
+            appArrows.put(pkg, new View[]{leftEdge, right});
         }
         if (firstCard == null) firstCard = box;
         return box;

@@ -117,7 +117,7 @@ final class Card extends LinearLayout {
             art.addView(percent);
         }
 
-        if (prefs.showAppLabel() && item.app != null && !item.app.isEmpty()) {
+        if (!landscape && prefs.showAppLabel() && item.app != null && !item.app.isEmpty()) {
             TextView app = new TextView(ctx);
             app.setText(item.app);
             app.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -145,7 +145,7 @@ final class Card extends LinearLayout {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTextColor(0xFFE6E1E6);
         // Three lines at a slightly smaller size: a long YouTube title keeps its last, telling word.
-        title.setMaxLines(3);
+        title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPadding(0, dp(7), 0, 0);
 
