@@ -355,13 +355,27 @@ public class SettingsActivity extends Activity {
 
             case 4:
                 final HideStore hiddenStore = new HideStore(this);
-                row(T.of("Вернуть все скрытые"), String.valueOf(hiddenStore.count()), new Runnable() {
-                    @Override public void run() {
-                        hiddenStore.clear();
-                        rebuild();
+                if (hiddenStore.count() == 0) {
+                    hint(T.of("Ничего не скрыто: всё, что нашли сервисы, показывается на полках"));
+                } else {
+                    group(T.of("Скрытые позиции"));
+                    for (final String key : hiddenStore.hiddenKeys()) {
+                        row(hiddenStore.label(key), T.of("вернуть"), new Runnable() {
+                            @Override public void run() {
+                                hiddenStore.unhide(key);
+                                rebuild();
+                            }
+                        });
                     }
-                });
-                hint(T.of("Скрытые позиции остаются в сервисе, но не показываются на полках"));
+                    group(T.of("Все сразу"));
+                    row(T.of("Вернуть все"), String.valueOf(hiddenStore.count()), new Runnable() {
+                        @Override public void run() {
+                            hiddenStore.clear();
+                            rebuild();
+                        }
+                    });
+                    hint(T.of("Скрытые позиции остаются в сервисе, но не показываются на полках"));
+                }
                 break;
 
             default:
