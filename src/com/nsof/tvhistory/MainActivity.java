@@ -895,8 +895,17 @@ public class MainActivity extends Activity {
             none.setPadding(dp(8), 0, 0, dp(12));
             block.addView(none);
         } else {
+            // Exactly three whole posters fit to the left of the detail panel; compute their width
+            // from the screen so the last one is never cut by the panel.
+            int margin = dp(16);
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int panelReserve = details != null ? details.width() + dp(44) : dp(384);
+            int avail = screenW - dp(48) - dp(48) - panelReserve;
+            int count = 3;
+            final int cardW = Math.max(dp(110), (avail - (count - 1) * margin) / count);
+
             Row scroll = new Row(this);
-            scroll.setStep(Card.widthFor(prefs, true) + dp(16));
+            scroll.setStep(cardW + margin);
             scroll.setHorizontalScrollBarEnabled(false);
             // The row is clipped to its own bounds: without that a scrolled row paints the tail of
             // the previous card in the page margin, and the row looks shifted against the one below.
@@ -915,7 +924,7 @@ public class MainActivity extends Activity {
                     @Override public void onClick(View v) { open(item); }
                 }, new Runnable() {
                     @Override public void run() { askMenu(item, shelf); }
-                }, prefs, true);
+                }, prefs, true, cardW);
                 card.setTag(shelf.id);
 
                 card.setFocusListener(new Card.FocusListener() {
@@ -929,7 +938,7 @@ public class MainActivity extends Activity {
                 });
 
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        Card.widthFor(prefs, true), LinearLayout.LayoutParams.WRAP_CONTENT);
+                        cardW, LinearLayout.LayoutParams.WRAP_CONTENT);
                 lp.rightMargin = dp(16);
                 card.setLayoutParams(lp);
                 line.addView(card);

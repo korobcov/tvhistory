@@ -39,8 +39,14 @@ final class Card extends LinearLayout {
     /** A landscape 16:9 still for "continue watching", a portrait 2:3 poster for the rest. */
     Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs,
          boolean landscape) {
+        this(ctx, item, click, longPress, prefs, landscape, widthFor(prefs, landscape));
+    }
+
+    /** Landscape with an explicit pixel width, so the row fits exactly N whole posters. */
+    Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs,
+         boolean landscape, int wPx) {
         super(ctx);
-        final int W = widthFor(prefs, landscape);
+        final int W = wPx;
         final Ui.Theme theme = Ui.of(prefs);
         pkg = item.pkg;
         setOrientation(VERTICAL);
