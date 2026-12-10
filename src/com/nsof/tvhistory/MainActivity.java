@@ -169,6 +169,13 @@ public class MainActivity extends Activity {
                 for (View block : blocks.values()) {
                     block.setPadding(0, 0, visible ? free : 0, 0);
                 }
+                // The shelf narrowed under the focused card: re-scroll so it stays in view.
+                final View focus = getCurrentFocus();
+                if (visible && focus != null) {
+                    focus.post(new Runnable() {
+                        @Override public void run() { focus.requestFocus(); }
+                    });
+                }
             }
         });
         final View header = buildHeader();
