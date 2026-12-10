@@ -161,11 +161,10 @@ public class MainActivity extends Activity {
         details = new Panel(this, frame);
         details.setListener(new Panel.Listener() {
             @Override public void onPanelVisible(final boolean visible) {
-                scroller.post(new Runnable() {
-                    @Override public void run() {
-                        scroller.setPadding(0, scroller.getPaddingTop(), visible ? dp(430) : 0, 0);
-                    }
-                });
+                // Only the media shelves make room for the panel; the app row always stays whole.
+                for (View block : blocks.values()) {
+                    block.setPadding(0, 0, visible ? dp(430) : 0, 0);
+                }
             }
         });
         final View header = buildHeader();

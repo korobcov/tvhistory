@@ -68,7 +68,7 @@ final class Panel {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(26), dp(22), dp(26), dp(22));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xC0101418);
+        bg.setColor(0x99101418);
         bg.setCornerRadius(dp(18));
         bg.setStroke(dp(1), 0x1FFFFFFF);
         panel.setBackground(bg);
@@ -95,9 +95,11 @@ final class Panel {
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         overview.setTextColor(0xFFCBD5E1);
         overview.setLineSpacing(dp(4), 1f);
+        overview.setMaxLines(3);
+        overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         overviewScroll.addView(overview);
         panel.addView(overviewScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         progress = new TextView(host);
         progress.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -115,10 +117,9 @@ final class Panel {
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(430),
                 FrameLayout.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.END | Gravity.TOP;
-        lp.topMargin = dp(170);
+        lp.gravity = Gravity.END | Gravity.BOTTOM;
         lp.rightMargin = dp(36);
-        lp.bottomMargin = dp(24);
+        lp.bottomMargin = dp(30);
         frame.addView(panel, lp);
         panel.setVisibility(View.GONE);
         backdrop.setVisibility(View.GONE);
