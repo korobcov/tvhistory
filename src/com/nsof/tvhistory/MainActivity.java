@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
         details.setListener(new Panel.Listener() {
             @Override public void onPanelVisible(final boolean visible) {
                 // Only the media shelves make room for the panel; the app row always stays whole.
-                int free = details == null ? dp(340) : details.width() + dp(40);
+                int free = details == null ? dp(340) : details.width() + dp(44);
                 for (View block : blocks.values()) {
                     block.setPadding(0, 0, visible ? free : 0, 0);
                 }
@@ -856,7 +856,7 @@ public class MainActivity extends Activity {
             block.addView(none);
         } else {
             Row scroll = new Row(this);
-            scroll.setStep(Card.widthFor(prefs) + dp(16));
+            scroll.setStep(Card.widthFor(prefs, true) + dp(16));
             scroll.setHorizontalScrollBarEnabled(false);
             // The row is clipped to its own bounds: without that a scrolled row paints the tail of
             // the previous card in the page margin, and the row looks shifted against the one below.
@@ -888,7 +888,7 @@ public class MainActivity extends Activity {
                 });
 
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        Card.widthFor(prefs), LinearLayout.LayoutParams.WRAP_CONTENT);
+                        Card.widthFor(prefs, true), LinearLayout.LayoutParams.WRAP_CONTENT);
                 lp.rightMargin = dp(16);
                 card.setLayoutParams(lp);
                 line.addView(card);

@@ -162,11 +162,11 @@ final class Panel {
 
         // A fixed column on the right: it never covers the posters, which get the same width back
         // as padding, and it never slides over the shelf below.
-        panelWidth = dp(340);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, dp(218));
+        panelWidth = dp(320);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, dp(210));
         lp.gravity = Gravity.END | Gravity.TOP;
-        lp.topMargin = dp(256);   // level with the middle of the posters
-        lp.rightMargin = dp(48);
+        lp.topMargin = dp(248);   // level with the top of the posters
+        lp.rightMargin = dp(44);
         frame.addView(panel, lp);
         panel.setVisibility(View.GONE);
         backdrop.setVisibility(View.GONE);

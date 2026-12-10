@@ -21,6 +21,11 @@ final class Card extends LinearLayout {
         return 340;
     }
 
+    /** The landscape 16:9 still is a fixed, narrower tile so three fit beside the detail panel. */
+    static int widthFor(Prefs prefs, boolean landscape) {
+        return landscape ? 290 : widthFor(prefs);
+    }
+
     private final ImageView poster;
     private final String pkg;
     private TextView titleView;
@@ -35,7 +40,7 @@ final class Card extends LinearLayout {
     Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs,
          boolean landscape) {
         super(ctx);
-        final int W = landscape ? Math.round(widthFor(prefs) * 0.78f) : widthFor(prefs);
+        final int W = widthFor(prefs, landscape);
         final Ui.Theme theme = Ui.of(prefs);
         pkg = item.pkg;
         setOrientation(VERTICAL);
