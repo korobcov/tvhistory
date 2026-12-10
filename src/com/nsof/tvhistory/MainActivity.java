@@ -73,6 +73,8 @@ public class MainActivity extends Activity {
     private String selectedPkg;
     private String focusAppPkg;
     private boolean building;
+    /** The tile picked up for reordering: arrows move it, OK puts it down. */
+    private String movePkg;
     /** A focus given by the code is not the viewer choosing an app. */
     private boolean suppressAppSelect;
     /** Quick passes over the tiles must not rebuild the shelves on every step. */
@@ -318,6 +320,21 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (movePkg != null && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            int code = event.getKeyCode();
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
+                moveApp(movePkg, -1);
+                return true;
+            }
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+                moveApp(movePkg, 1);
+                return true;
+            }
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER) {
+                endMove();
+                return true;
+            }
+        }
         if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
                 && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP) {
             View focus = getCurrentFocus();
@@ -660,6 +677,15 @@ public class MainActivity extends Activity {
             }
         }
 
+        if (focusAppPkg != null) {
+            View tile = appTiles.get(focusAppPkg);
+            if (tile != null) {
+                final View f = tile;
+                f.post(new Runnable() {
+                    @Override public void run() { f.requestFocus(); }
+                });
+            }
+        }
         View target = focusAfterRebuild;
         if (target == null && focusAppPkg != null) {
             target = appTiles.get(focusAppPkg);
@@ -734,7 +760,24 @@ public class MainActivity extends Activity {
         appBadge.setVisibility(View.VISIBLE);
     }
 
+    /** Keeps the chosen app in the middle of the row, so it sits above its posters. */
+    private void centerAppTile(String pkg) {
+        final View tile = pkg == null ? null : appTiles.get(pkg);
+        if (tile == null) return;
+        tile.postDelayed(new Runnable() {
+            @Override public void run() {
+                View line = tile.getParent() instanceof View ? (View) tile.getParent() : null;
+                View row = line != null && line.getParent() instanceof View ? (View) line.getParent() : null;
+                if (!(row instanceof HorizontalScrollView)) return;
+                HorizontalScrollView strip = (HorizontalScrollView) row;
+                int target = tile.getLeft() + tile.getWidth() / 2 - strip.getWidth() / 2;
+                strip.scrollTo(Math.max(0, target), 0);
+            }
+        }, 400);
+    }
+
     private void selectApp(String pkg) {
+        centerAppTile(pkg);
         if (pkg == null ? selectedPkg == null : pkg.equals(selectedPkg)) return;
         selectedPkg = pkg;
         focusAppPkg = pkg;
@@ -1189,30 +1232,25 @@ public class MainActivity extends Activity {
         block.addView(appBadge);
     }
 
-    /** Long OK on an app tile: move it along the row or take it off the row. */
-    private void showAppMenu(final String pkg, String label) {
+    /** Long OK on an app tile: a small transparent menu right under the tile. */
+    private void showAppMenu(final String pkg, String label, View anchor) {
         try {
-            final android.app.Dialog dialog = new android.app.Dialog(this);
-            dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
-            box.setPadding(dp(26), dp(20), dp(26), dp(20));
+            box.setPadding(dp(8), dp(8), dp(8), dp(8));
             GradientDrawable glass = new GradientDrawable();
-            glass.setColor(0xF21C2028);
-            glass.setCornerRadius(dp(18));
+            glass.setColor(0xE60D1015);
+            glass.setCornerRadius(dp(14));
             glass.setStroke(dp(1), 0x1FFFFFFF);
             box.setBackground(glass);
 
-            TextView title = new TextView(this);
-            title.setText(label);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            title.setTextColor(0xFFF2F5F8);
-            title.setPadding(0, 0, 0, dp(12));
-            box.addView(title);
+            String[] items = {T.of("Переместить"), T.of("Скрыть с полки")};
+            final android.widget.PopupWindow window = new android.widget.PopupWindow(
+                    box, dp(210), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+            window.setOutsideTouchable(true);
 
             View first = null;
-            String[] items = {T.of("Переместить влево"), T.of("Переместить вправо"), T.of("Скрыть с полки")};
             for (final String item : items) {
                 TextView row = new TextView(this);
                 row.setText(item);
@@ -1221,10 +1259,7 @@ public class MainActivity extends Activity {
                 row.setFocusable(true);
                 row.setClickable(true);
                 row.setPadding(dp(16), dp(12), dp(16), dp(12));
-                GradientDrawable face = new GradientDrawable();
-                face.setColor(0x00000000);
-                face.setCornerRadius(dp(10));
-                row.setBackground(face);
+                row.setBackgroundColor(0x00000000);
                 row.setLayoutParams(new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                 row.setOnFocusChangeListener(new View.OnFocusChangeListener() {
@@ -1232,15 +1267,14 @@ public class MainActivity extends Activity {
                         GradientDrawable shape = new GradientDrawable();
                         shape.setCornerRadius(dp(10));
                         shape.setColor(focused ? 0x33FFFFFF : 0x00000000);
-                        shape.setStroke(dp(1), focused ? 0xFF5CE1E6 : 0x1AFFFFFF);
+                        shape.setStroke(dp(1), focused ? 0xFF5CE1E6 : 0x00000000);
                         v.setBackground(shape);
                     }
                 });
                 row.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        dialog.dismiss();
-                        if (item.equals(T.of("Переместить влево"))) moveApp(pkg, -1);
-                        else if (item.equals(T.of("Переместить вправо"))) moveApp(pkg, 1);
+                        window.dismiss();
+                        if (item.equals(T.of("Переместить"))) beginMove(pkg);
                         else hideApp(pkg);
                     }
                 });
@@ -1248,16 +1282,28 @@ public class MainActivity extends Activity {
                 if (first == null) first = row;
             }
 
-            dialog.setContentView(box);
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
-                dialog.getWindow().setLayout(dp(420), android.view.WindowManager.LayoutParams.WRAP_CONTENT);
-            }
-            dialog.show();
+            window.showAsDropDown(anchor, 0, dp(6));
             if (first != null) first.requestFocus();
         } catch (Throwable e) {
             android.util.Log.w("TVHISTORY", "app menu failed", e);
         }
+    }
+
+    /** Move mode: the tile is picked up, the arrows shuffle it, OK puts it down. */
+    private void beginMove(String pkg) {
+        movePkg = pkg;
+        focusAppPkg = pkg;
+        View tile = appTiles.get(pkg);
+        if (tile != null) {
+            tile.setBackground(face(true));
+            tile.requestFocus();
+        }
+    }
+
+    private void endMove() {
+        // The order was saved on every step; putting the tile down must not rebuild (the row would
+        // be recreated under the finger and the held OK would fire the menu again).
+        movePkg = null;
     }
 
     private void moveApp(String pkg, int delta) {
@@ -1334,7 +1380,7 @@ public class MainActivity extends Activity {
         if (pkg != null) {
             box.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override public boolean onLongClick(View v) {
-                    showAppMenu(pkg, label);
+                    showAppMenu(pkg, label, v);
                     return true;
                 }
             });
@@ -1348,14 +1394,14 @@ public class MainActivity extends Activity {
                     if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                         downAt = android.os.SystemClock.elapsedRealtime();
                         if ((event.getFlags() & android.view.KeyEvent.FLAG_LONG_PRESS) != 0) {
-                            showAppMenu(pkg, label);
+                            showAppMenu(pkg, label, v);
                             return true;
                         }
                         return false;
                     }
                     if (event.getAction() == android.view.KeyEvent.ACTION_UP
                             && android.os.SystemClock.elapsedRealtime() - downAt > 600) {
-                        showAppMenu(pkg, label);
+                        showAppMenu(pkg, label, v);
                         return true;
                     }
                     return false;
