@@ -115,7 +115,8 @@ public class DetailActivity extends Activity {
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        // Flush with the text column: the row must not be indented relative to the title.
+        // One action, centred: Back lives on the remote, so it needs no button here.
+        buttons.setGravity(Gravity.CENTER);
         buttons.setPadding(0, dp(24), 0, dp(20));
         buttons.setClipChildren(false);
 
@@ -124,16 +125,6 @@ public class DetailActivity extends Activity {
             @Override public void onClick(View v) { openService(); }
         });
         buttons.addView(open);
-
-        View back = makeButton(T.of("Назад"), false);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        blp.leftMargin = dp(16);
-        back.setLayoutParams(blp);
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        });
-        buttons.addView(back);
 
         // Actions under the metadata, then the description: only the description scrolls, the poster
         // and the buttons stay put.
