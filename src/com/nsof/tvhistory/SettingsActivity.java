@@ -62,14 +62,14 @@ public class SettingsActivity extends Activity {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(0xFF1C1B1F);
+        box.setBackgroundColor(0xE61C1B1F);
         // The panel runs edge to edge: a highlighted row covers its full width, the way the Lampa
         // settings do. The inset lives inside the rows instead.
         box.setPadding(0, dp(26), 0, dp(30));
 
         title = new TextView(this);
         title.setText(T.of("Настройки"));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTextColor(0xFFF2F2F5);
         title.setPadding(dp(28), 0, dp(28), dp(14));
         box.addView(title);
@@ -89,11 +89,10 @@ public class SettingsActivity extends Activity {
         android.view.Window w = getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0xFF16161A));
-            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.46f);
-            w.setLayout(width, LinearLayout.LayoutParams.MATCH_PARENT);
+            w.setLayout(dp(220), LinearLayout.LayoutParams.MATCH_PARENT);
             w.setGravity(Gravity.END);
         }
-        box.setTranslationX(getResources().getDisplayMetrics().widthPixels * 0.46f);
+        box.setTranslationX(dp(220));
         box.post(new Runnable() {
             @Override public void run() {
                 box.setTranslationX(box.getWidth());
@@ -117,7 +116,7 @@ public class SettingsActivity extends Activity {
             return;
         }
         View v = getWindow().getDecorView();
-        v.animate().translationX(getResources().getDisplayMetrics().widthPixels * 0.46f)
+        v.animate().translationX(dp(220))
                 .setDuration(180).start();
         v.postDelayed(new Runnable() {
             @Override public void run() { finish(); }
@@ -385,7 +384,7 @@ public class SettingsActivity extends Activity {
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.VERTICAL);
         line.setBackground(face(false));
-        line.setPaddingRelative(dp(28), dp(12), dp(28), dp(12));
+        line.setPaddingRelative(dp(22), dp(12), dp(22), dp(12));
         line.setClipChildren(false);
 
         TextView name = new TextView(this);
@@ -464,9 +463,9 @@ public class SettingsActivity extends Activity {
         v.setText(text);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         v.setGravity(Gravity.CENTER);
-        v.setMinWidth(dp(52));
-        v.setMinHeight(dp(44));
-        v.setPadding(dp(12), dp(6), dp(12), dp(6));
+        v.setMinWidth(dp(44));
+        v.setMinHeight(dp(42));
+        v.setPadding(dp(10), dp(6), dp(10), dp(6));
         v.setTextColor(0xFFE6E1E6);
         v.setBackground(face(false));
         v.setFocusable(true);
@@ -579,7 +578,8 @@ public class SettingsActivity extends Activity {
         name.setText(text);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        name.setMaxLines(2);
         name.setTextColor(0xFFEDEDF0);
         name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         line.addView(name);
@@ -623,9 +623,9 @@ public class SettingsActivity extends Activity {
 
         TextView name = new TextView(this);
         name.setText(label);
-        name.setSingleLine(true);
+        name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         name.setTextColor(0xFFEDEDF0);
         line.addView(name);
 
