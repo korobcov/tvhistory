@@ -739,7 +739,10 @@ public class MainActivity extends Activity {
                 String pkg = str(c, "package_name");
                 if (pkg != null && NOISE.contains(pkg)) continue;
                 ApplicationInfo ai = appInfo(pkg);
-                if (ai == null) continue;
+                // A missing package name is not a dead app: some services publish rows without it,
+                // and dropping them lost perfectly good entries. Only a package that is installed-
+                // nowhere counts as dead.
+                if (pkg != null && !pkg.isEmpty() && ai == null) continue;
                 String title = str(c, "title");
                 String intent = str(c, "intent_uri");
                 if (title == null && intent == null) continue;
@@ -753,7 +756,7 @@ public class MainActivity extends Activity {
                         || (duration > 0 && duration < 45L * 60L * 1000L);
                 Card.Item item = new Card.Item(title, art, intent,
                         num(c, "last_playback_position_millis"), duration,
-                        label(ai), series,
+                        ai == null ? T.of("Другое") : label(ai), series,
                         (int) num(c, "season_display_number"), (int) num(c, "episode_display_number"),
                         str(c, "episode_title"), ai.packageName);
                 if (groupByApp && prefs.hideKinopoiskAds() && isPromo(intent)) continue;

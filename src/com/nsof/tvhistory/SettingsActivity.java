@@ -292,6 +292,10 @@ public class SettingsActivity extends Activity {
 
             default:
                 row(T.of("Версия"), versionName(), null);
+                row(T.of("Продолжить просмотр"), countRows("content://android.media.tv/watch_next_program")
+                        + " " + T.of("записей"), null);
+                row(T.of("Избранное"), countRows("content://android.media.tv/preview_program")
+                        + " " + T.of("записей"), null);
                 row(T.of("Проверить обновления"), null, new Runnable() {
                     @Override public void run() {
                         Updater.check(SettingsActivity.this, new Updater.Callback() {
@@ -701,6 +705,20 @@ public class SettingsActivity extends Activity {
             f.delete();
         }
         ImageLoader.clearMemory();
+    }
+
+    /** Rows the TV provider holds right now: proof that nothing is dropped silently. */
+    private int countRows(String uri) {
+        android.database.Cursor c = null;
+        try {
+            c = getContentResolver().query(android.net.Uri.parse(uri),
+                    new String[]{"package_name"}, null, null, null);
+            return c == null ? -1 : c.getCount();
+        } catch (Exception e) {
+            return -1;
+        } finally {
+            if (c != null) c.close();
+        }
     }
 
     private String versionName() {
