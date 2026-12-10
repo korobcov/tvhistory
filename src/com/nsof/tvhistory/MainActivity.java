@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
     private String returnShelfId;
     private int returnIndex = -1;
     private boolean returnToGear;
+    /** Set when the title page is opened: coming back must not rebuild the shelves. */
+    private boolean skipRebuildOnce;
     private final Map<String, ApplicationInfo> appCache = new LinkedHashMap<>();
 
     private View focusAfterRebuild;
@@ -122,6 +124,10 @@ public class MainActivity extends Activity {
         T.init(prefs);   // the interface language may have been changed in the settings panel
         if (checkSelfPermission(PERM) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{PERM}, 1);
+        }
+        if (skipRebuildOnce) {
+            skipRebuildOnce = false;
+            return;
         }
         rebuild();
     }
@@ -862,6 +868,9 @@ public class MainActivity extends Activity {
         detail.putExtra("episodeTitle", item.episodeTitle);
         detail.putExtra("pkg", item.pkg);
         if (prefs.clickOpensService()) detail.putExtra("openNow", true);
+        // Coming back from a title page changes nothing on the shelves: rebuilding them made every
+        // poster blink while it was fetched again.
+        skipRebuildOnce = true;
         startActivity(detail);
     }
 
