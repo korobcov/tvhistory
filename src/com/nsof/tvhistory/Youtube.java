@@ -45,7 +45,7 @@ final class Youtube {
             cb.onResult(null);
             return;
         }
-        final File cache = new File(new File(host.getCacheDir(), "yt"), id + ".txt");
+        final File cache = new File(new File(new File(host.getFilesDir(), "cache"), "yt"), id + ".txt");
         String cached = read(cache);
         if (cached != null) {
             cb.onResult(tidy(cached));

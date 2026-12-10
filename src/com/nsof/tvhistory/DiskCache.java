@@ -25,7 +25,9 @@ final class DiskCache {
     private DiskCache() {}
 
     private static File dir(Context ctx, String name) {
-        File d = new File(ctx.getCacheDir(), name);
+        // Kept in the app's files, not its cache: everything is cached here on purpose, and a cache
+        // wipe by the system would send every poster to the network again on the next launch.
+        File d = new File(new File(ctx.getFilesDir(), "cache"), name);
         if (!d.exists() && !d.mkdirs()) return null;
         return d;
     }
