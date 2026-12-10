@@ -220,7 +220,7 @@ public class SettingsActivity extends Activity {
                     @Override public void set(boolean v) { prefs.showFavourites(v); }
                 });
                 hint(T.of("Полки: стрелки меняют порядок, «Да/Нет» — показывать"));
-                for (final String[] shelf : MainActivity.shelfInventory(this)) {
+                for (final String[] shelf : orderedShelves()) {
                     shelfRow(shelf[0], shelf[1]);
                 }
 
@@ -382,8 +382,9 @@ public class SettingsActivity extends Activity {
         });
         state.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                prefs.shelfHidden(id, !prefs.shelfHidden(id));
-                rebuild();
+                boolean hide = !prefs.shelfHidden(id);
+                prefs.shelfHidden(id, hide);
+                state.setText(hide ? T.of("Нет") : T.of("Да"));
             }
         });
 
@@ -400,6 +401,31 @@ public class SettingsActivity extends Activity {
 
         shelfUp.put(id, up);
         shelfDown.put(id, down);
+    }
+
+    /** The stored order, completed with every shelf the provider knows and the stored one lacks. */
+    private java.util.List<String> currentOrder() {
+        java.util.List<String> order = new java.util.ArrayList<>(prefs.shelfOrder());
+        for (String[] shelf : MainActivity.shelfInventory(this)) {
+            if (!order.contains(shelf[0])) order.add(shelf[0]);
+        }
+        return order;
+    }
+
+    /** Shelves in the order the main screen draws them, so the list matches what is on screen. */
+    private java.util.List<String[]> orderedShelves() {
+        java.util.List<String[]> inventory = new java.util.ArrayList<>();
+        for (String[] shelf : MainActivity.shelfInventory(this)) inventory.add(shelf);
+        final java.util.List<String> order = currentOrder();
+        java.util.Collections.sort(inventory, new java.util.Comparator<String[]>() {
+            @Override public int compare(String[] a, String[] b) {
+                int ia = order.indexOf(a[0]), ib = order.indexOf(b[0]);
+                if (ia < 0) ia = Integer.MAX_VALUE;
+                if (ib < 0) ib = Integer.MAX_VALUE;
+                return ia - ib;
+            }
+        });
+        return inventory;
     }
 
     private TextView chip(String text) {
@@ -429,10 +455,7 @@ public class SettingsActivity extends Activity {
 
     /** Moves a shelf one step and switches the stored order to manual. */
     private void moveShelf(String id, int delta, boolean focusDown) {
-        java.util.List<String> order = new java.util.ArrayList<>(prefs.shelfOrder());
-        if (order.isEmpty()) {
-            for (String[] shelf : MainActivity.shelfInventory(this)) order.add(shelf[0]);
-        }
+        java.util.List<String> order = currentOrder();
         int from = order.indexOf(id);
         int to = from + delta;
         if (from < 0 || to < 0 || to >= order.size()) return;
