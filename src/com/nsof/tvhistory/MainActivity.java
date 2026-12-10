@@ -804,13 +804,22 @@ public class MainActivity extends Activity {
         card.post(new Runnable() {
             @Override public void run() {
                 if (scroller == null) return;
-                View child = scroller.getChildCount() > 0 ? scroller.getChildAt(0) : null;
-                if (child == null) return;
+                View content = scroller.getChildCount() > 0 ? scroller.getChildAt(0) : null;
+                if (content == null) return;
+
+                // getTop() is relative to the card's immediate parent; walk up to the scroller's
+                // content so the vertical position is measured from the top of the whole list.
+                int cardTop = card.getTop();
+                View parent = (View) card.getParent();
+                while (parent != null && parent != scroller) {
+                    cardTop += parent.getTop();
+                    parent = (View) parent.getParent();
+                }
+
                 int viewport = scroller.getHeight();
-                int maxScroll = Math.max(0, child.getHeight() - viewport);
-                int target = card.getTop() + card.getHeight() / 2 - viewport / 2;
+                int maxScroll = Math.max(0, content.getHeight() - viewport);
+                int target = cardTop + card.getHeight() / 2 - viewport / 2;
                 int y = Math.max(0, Math.min(target, maxScroll));
-                // Instant and clamped: no race with the system scroll, the bottom card is reachable.
                 scroller.scrollTo(0, y);
             }
         });
