@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
     private TextView weatherView;
     private boolean weatherAsked;
     private Panel details;
+    private FrameLayout inputsHost;
+    private View headerView;
     private TextView appBadge;
     private ImageView wallpaperView;
     private View wallpaperScrim;
@@ -167,6 +169,7 @@ public class MainActivity extends Activity {
             }
         });
         final View header = buildHeader();
+        headerView = header;
         GradientDrawable fade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0xFF0D1015, 0xF20D1015, 0x000D1015});
         header.setBackground(fade);
@@ -339,7 +342,61 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Never leave a black screen: any failure falls back to a minimal, working screen. */
+    private void showFallback() {
+        try {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER);
+            box.setBackgroundColor(0xFF0D1015);
+            box.setPadding(dp(60), dp(60), dp(60), dp(60));
+
+            TextView text = new TextView(this);
+            text.setText(T.of("Не удалось загрузить историю просмотра"));
+            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            text.setTextColor(0xFFEDF1F6);
+            text.setGravity(Gravity.CENTER);
+            box.addView(text);
+
+            TextView apps = pill("", T.of("Открыть приложения"), new Runnable() {
+                @Override public void run() {
+                    startActivity(new Intent(MainActivity.this, AppsActivity.class));
+                }
+            }, false);
+            LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            al.topMargin = dp(24);
+            apps.setLayoutParams(al);
+            box.addView(apps);
+
+            TextView settings = pill("", T.of("Системные настройки"), new Runnable() {
+                @Override public void run() { openSystemSettings(); }
+            }, false);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            sl.topMargin = dp(12);
+            settings.setLayoutParams(sl);
+            box.addView(settings);
+
+            frame.removeAllViews();
+            frame.setBackgroundColor(0xFF0D1015);
+            frame.addView(box, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            apps.requestFocus();
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void rebuild() {
+        try {
+            rebuildInner();
+        } catch (Throwable e) {
+            android.util.Log.w("TVHISTORY", "rebuild failed", e);
+            showFallback();
+        }
+    }
+
+    private void rebuildInner() {
         loadRows();
         renderShelves(null, 0);
         getWindow().getDecorView().postDelayed(new Runnable() {
@@ -1337,9 +1394,159 @@ public class MainActivity extends Activity {
     }
 
     private void openLiveTv() {
-        // Our own list of inputs: the tuner app jumps straight into live TV, and HDMI sources are
-        // only reachable from a list.
-        startActivity(new Intent(MainActivity.this, TvInputsActivity.class));
+        showInputs();
+    }
+
+    /** The inputs panel: a glass card in the middle of the screen, as the reference shows it. */
+    private void showInputs() {
+        if (inputsHost != null) return;
+        try {
+            android.media.tv.TvInputManager manager =
+                    (android.media.tv.TvInputManager) getSystemService(TV_INPUT_SERVICE);
+            java.util.List<android.media.tv.TvInputInfo> list = new java.util.ArrayList<>();
+            if (manager != null) list.addAll(manager.getTvInputList());
+            java.util.Collections.sort(list, new java.util.Comparator<android.media.tv.TvInputInfo>() {
+                @Override public int compare(android.media.tv.TvInputInfo a, android.media.tv.TvInputInfo b) {
+                    int ra = inputRank(a);
+                    int rb = inputRank(b);
+                    if (ra != rb) return ra - rb;
+                    return String.valueOf(a.loadLabel(MainActivity.this))
+                            .compareToIgnoreCase(String.valueOf(b.loadLabel(MainActivity.this)));
+                }
+            });
+            if (list.isEmpty()) {
+                startActivity(new Intent(this, TvInputsActivity.class));
+                return;
+            }
+
+            inputsHost = new FrameLayout(this);
+            View dim = new View(this);
+            dim.setBackgroundColor(0xCC0D1015);
+            dim.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { closeInputs(); }
+            });
+            inputsHost.addView(dim, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(28), dp(24), dp(28), dp(24));
+            GradientDrawable glass = new GradientDrawable();
+            glass.setColor(0xF21C2028);
+            glass.setCornerRadius(dp(20));
+            glass.setStroke(dp(1), 0x1FFFFFFF);
+            box.setBackground(glass);
+
+            TextView title = new TextView(this);
+            title.setText("▣  " + T.of("Входы и сигналы ТВ"));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            title.setTextColor(0xFFF2F5F8);
+            title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+            box.addView(title);
+
+            TextView sub = new TextView(this);
+            sub.setText(T.of("Выберите источник сигнала или ТВ-каналы"));
+            sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            sub.setTextColor(0xFF94A3B8);
+            sub.setPadding(0, dp(6), 0, dp(16));
+            box.addView(sub);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (final android.media.tv.TvInputInfo input : list) {
+                String label = String.valueOf(input.loadLabel(this));
+                if (!seen.add(label)) continue;   // the firmware reports some ports twice
+                row.addView(inputTile(input));
+            }
+            HorizontalScrollView strip = new HorizontalScrollView(this);
+            strip.setHorizontalScrollBarEnabled(false);
+            strip.setClipChildren(false);
+            strip.addView(row);
+            box.addView(strip);
+
+            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            blp.gravity = Gravity.CENTER;
+            blp.leftMargin = dp(110);
+            blp.rightMargin = dp(110);
+            inputsHost.addView(box, blp);
+            frame.addView(inputsHost, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            frame.bringChildToFront(headerView);
+            View first = row.getChildAt(0);
+            if (first != null) first.requestFocus();
+        } catch (Throwable e) {
+            startActivity(new Intent(this, TvInputsActivity.class));
+        }
+    }
+
+    private int inputRank(android.media.tv.TvInputInfo input) {
+        int type = input.getType();
+        if (type == android.media.tv.TvInputInfo.TYPE_TUNER) return 0;
+        if (type == android.media.tv.TvInputInfo.TYPE_HDMI) return 1;
+        if (type == android.media.tv.TvInputInfo.TYPE_COMPOSITE
+                || type == android.media.tv.TvInputInfo.TYPE_SVIDEO) return 2;
+        return 3;
+    }
+
+    private View inputTile(final android.media.tv.TvInputInfo input) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setPadding(dp(12), dp(16), dp(12), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xCC232833);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), 0x1FFFFFFF);
+        tile.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(190), dp(150));
+        lp.rightMargin = dp(12);
+        tile.setLayoutParams(lp);
+
+        ImageView icon = new ImageView(this);
+        android.graphics.drawable.Drawable d = input.loadIcon(this);
+        if (d != null) tile.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
+
+        TextView name = new TextView(this);
+        CharSequence label = input.loadLabel(this);
+        name.setText(label == null ? input.getId() : label.toString());
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        name.setTextColor(0xFFEDF1F6);
+        name.setGravity(Gravity.CENTER);
+        name.setMaxLines(2);
+        name.setPadding(0, dp(10), 0, 0);
+        tile.addView(name);
+
+        tile.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                GradientDrawable shape = new GradientDrawable();
+                shape.setCornerRadius(dp(14));
+                shape.setColor(focused ? 0xF22F3742 : 0xCC232833);
+                shape.setStroke(dp(2), focused ? 0xFF5CE1E6 : 0x1FFFFFFF);
+                v.setBackground(shape);
+                if (focused) v.animate().scaleX(1.05f).scaleY(1.05f).setDuration(110).start();
+                else v.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+            }
+        });
+        tile.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                closeInputs();
+                Intent i = new Intent(MainActivity.this, TvInputsActivity.class);
+                i.putExtra("inputId", input.getId());
+                startActivity(i);
+            }
+        });
+        return tile;
+    }
+
+    private void closeInputs() {
+        if (inputsHost == null) return;
+        frame.removeView(inputsHost);
+        inputsHost = null;
+        if (gearView != null) gearView.requestFocus();
     }
 
     private void openSystemSettings() {

@@ -37,6 +37,7 @@ public class TvInputsActivity extends Activity {
 
         TvInputManager manager = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (manager != null) inputs.addAll(manager.getTvInputList());
+        String wanted = getIntent() == null ? null : getIntent().getStringExtra("inputId");
         // Tuner first, then HDMI in numeric order, then the rest — the same order as the set's own
         // source list, and the one viewers expect.
         java.util.Collections.sort(inputs, new java.util.Comparator<TvInputInfo>() {
@@ -48,6 +49,14 @@ public class TvInputsActivity extends Activity {
             }
         });
         buildList();
+        if (wanted != null) {
+            for (TvInputInfo info : inputs) {
+                if (info.getId().equals(wanted)) {
+                    watch(info);
+                    break;
+                }
+            }
+        }
     }
 
     private void buildList() {
