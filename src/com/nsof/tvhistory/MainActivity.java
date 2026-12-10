@@ -340,8 +340,9 @@ public class MainActivity extends Activity {
         if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
                 && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP) {
             View focus = getCurrentFocus();
-            if (focus instanceof Card) {
-                // Back to the app the poster belongs to, not to a random tile.
+            if (focus instanceof Card && CONTINUE_ID.equals(focus.getTag())) {
+                // Only from the top "continue" shelf Up goes to the app tile. From "Favourites"
+                // below it, Up stays in the shelves and lands on "Continue watching".
                 String pkg = ((Card) focus).pkg();
                 View tile = pkg == null ? null : appTiles.get(pkg);
                 if (tile == null) tile = selectedPkg == null ? null : appTiles.get(selectedPkg);

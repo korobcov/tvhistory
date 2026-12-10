@@ -165,7 +165,7 @@ final class Panel {
         panelWidth = dp(320);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, dp(210));
         lp.gravity = Gravity.END | Gravity.TOP;
-        lp.topMargin = dp(248);   // level with the top of the posters
+        lp.topMargin = dp(300);   // clear of the app tiles and level with the posters
         lp.rightMargin = dp(44);
         frame.addView(panel, lp);
         panel.setVisibility(View.GONE);
