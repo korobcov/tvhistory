@@ -35,7 +35,7 @@ final class Card extends LinearLayout {
     Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs,
          boolean landscape) {
         super(ctx);
-        final int W = landscape ? Math.round(widthFor(prefs) * 1.12f) : widthFor(prefs);
+        final int W = landscape ? Math.round(widthFor(prefs) * 0.78f) : widthFor(prefs);
         final Ui.Theme theme = Ui.of(prefs);
         pkg = item.pkg;
         setOrientation(VERTICAL);
@@ -58,7 +58,7 @@ final class Card extends LinearLayout {
         GradientDrawable ringShape = new GradientDrawable();
         ringShape.setColor(0x00000000);
         ringShape.setCornerRadius(dp(10));
-        ringShape.setStroke(dp(2), theme.accent);
+        ringShape.setStroke(dp(3), 0xFF6FF0F5);
         ring.setBackground(ringShape);
         ring.setLayoutParams(new FrameLayout.LayoutParams(widthPx, artH));
         ring.setVisibility(View.GONE);

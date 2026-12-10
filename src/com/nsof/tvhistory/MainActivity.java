@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
         details.setListener(new Panel.Listener() {
             @Override public void onPanelVisible(final boolean visible) {
                 // Only the media shelves make room for the panel; the app row always stays whole.
-                int free = details == null ? dp(400) : details.width() + dp(48);
+                int free = details == null ? dp(340) : details.width() + dp(40);
                 for (View block : blocks.values()) {
                     block.setPadding(0, 0, visible ? free : 0, 0);
                 }
