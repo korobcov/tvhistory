@@ -354,6 +354,8 @@ public class MainActivity extends Activity {
                 View tile = pkg == null ? null : appTiles.get(pkg);
                 if (tile == null) tile = selectedPkg == null ? null : appTiles.get(selectedPkg);
                 if (tile != null) {
+                    // Coming up from the shelves: bring the app back into the middle of the row.
+                    centerAppTile(pkg != null ? pkg : selectedPkg);
                     tile.requestFocus();
                     return true;
                 }
