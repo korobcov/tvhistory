@@ -34,6 +34,8 @@ public class SettingsActivity extends Activity {
     private String pendingShelfFocus;
     private boolean pendingShelfFocusDown;
     private LinearLayout rows;
+    /** Holds nothing but the shelf rows, so a move can swap two children instead of a rebuild. */
+    private LinearLayout shelfBox;
     private ScrollView scroller;
     private TextView title;
     private View panel;
@@ -220,6 +222,9 @@ public class SettingsActivity extends Activity {
                     @Override public void set(boolean v) { prefs.showFavourites(v); }
                 });
                 hint(T.of("Полки: стрелки меняют порядок, «Да/Нет» — показывать"));
+                shelfBox = new LinearLayout(this);
+                shelfBox.setOrientation(LinearLayout.VERTICAL);
+                rows.addView(shelfBox);
                 for (final String[] shelf : orderedShelves()) {
                     shelfRow(shelf[0], shelf[1]);
                 }
@@ -397,7 +402,7 @@ public class SettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(8);
         line.setLayoutParams(lp);
-        rows.addView(line);
+        (shelfBox != null ? shelfBox : rows).addView(line);
 
         shelfUp.put(id, up);
         shelfDown.put(id, down);
@@ -462,9 +467,32 @@ public class SettingsActivity extends Activity {
         java.util.Collections.swap(order, from, to);
         prefs.shelfOrder(order);
         prefs.shelfSort(Prefs.SORT_MANUAL);
-        pendingShelfFocus = id;
-        pendingShelfFocusDown = focusDown;
-        rebuild();
+
+        // Swapped in place: a rebuild scrolled the whole section back to the top.
+        LinearLayout line = rowView(id);
+        if (line != null && shelfBox != null) {
+            int childIndex = shelfBox.indexOfChild(line);
+            if (childIndex >= 0) {
+                shelfBox.removeView(line);
+                int target = Math.max(0, Math.min(to, shelfBox.getChildCount()));
+                shelfBox.addView(line, target);
+            }
+        }
+        View arrow = (focusDown ? shelfDown : shelfUp).get(id);
+        if (arrow != null) {
+            final View focus = arrow;
+            focus.post(new Runnable() {
+                @Override public void run() { focus.requestFocus(); }
+            });
+        }
+    }
+
+    /** The row view a shelf's arrow belongs to. */
+    private LinearLayout rowView(String id) {
+        View up = shelfUp.get(id);
+        if (up == null) return null;
+        View controls = (View) up.getParent();
+        return controls == null ? null : (LinearLayout) controls.getParent();
     }
 
     private void hint(String text) {
