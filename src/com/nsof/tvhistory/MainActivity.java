@@ -763,7 +763,17 @@ public class MainActivity extends Activity {
             appBadge.setVisibility(View.GONE);
             return;
         }
-        appBadge.setText(T.of("История") + " • " + history + "   " + T.of("Избранное") + " • " + favourites);
+        // A zero counter fades: the line stays readable without shouting "0".
+        String left = T.of("История") + " • " + history;
+        String right = T.of("Избранное") + " • " + favourites;
+        String gap = "    ";
+        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(left + gap + right);
+        line.setSpan(new android.text.style.ForegroundColorSpan(history > 0 ? 0xFF7FD8C9 : 0x4DFFFFFF),
+                0, left.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        line.setSpan(new android.text.style.ForegroundColorSpan(favourites > 0 ? 0xFF7FD8C9 : 0x4DFFFFFF),
+                left.length() + gap.length(), line.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        appBadge.setText(line);
         appBadge.setVisibility(View.VISIBLE);
     }
 
@@ -1237,7 +1247,7 @@ public class MainActivity extends Activity {
         appBadge = new TextView(this);
         appBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         appBadge.setTextColor(0xFF7FD8C9);
-        appBadge.setPadding(dp(6), dp(6), 0, 0);
+        appBadge.setPadding(dp(6), dp(10), 0, dp(18));
         appBadge.setVisibility(View.GONE);
         block.addView(appBadge);
     }
