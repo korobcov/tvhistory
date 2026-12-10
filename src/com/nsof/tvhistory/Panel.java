@@ -102,7 +102,7 @@ final class Panel {
 
         panel = new LinearLayout(host);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(22), dp(18), dp(22), dp(14));
+        panel.setPadding(dp(24), dp(20), dp(24), dp(24));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xE6181C24);   // 90%: the text stays readable over any frame
         bg.setCornerRadius(dp(13));
@@ -162,10 +162,10 @@ final class Panel {
 
         // A fixed column on the right: it never covers the posters, which get the same width back
         // as padding, and it never slides over the shelf below.
-        panelWidth = dp(320);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, dp(210));
+        panelWidth = dp(340);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, dp(232));
         lp.gravity = Gravity.END | Gravity.TOP;
-        lp.topMargin = dp(300);   // clear of the app tiles and level with the posters
+        lp.topMargin = dp(278);   // clear of the app tiles and level with the posters
         lp.rightMargin = dp(44);
         frame.addView(panel, lp);
         panel.setVisibility(View.GONE);
