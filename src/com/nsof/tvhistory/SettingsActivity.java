@@ -21,6 +21,8 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -163,6 +165,12 @@ public class SettingsActivity extends Activity {
             rebuild();
             return;
         }
+        if (level == 4) {
+            level = 1;
+            focusRow = T.of("Приложения на полке");
+            rebuild();
+            return;
+        }
         if (level == 3) {
             orderMovingId = null;
             level = 1;
@@ -201,6 +209,9 @@ public class SettingsActivity extends Activity {
         } else if (level == 3) {
             title.setText(T.of("Порядок полок"));
             buildOrderRows();
+        } else if (level == 4) {
+            title.setText(T.of("Приложения на полке"));
+            buildAppsRows();
         } else {
             title.setText(SECTIONS[section]);
             buildSectionRows();
@@ -318,6 +329,12 @@ public class SettingsActivity extends Activity {
                 row(T.of("Изменить порядок полок"), null, new Runnable() {
                     @Override public void run() {
                         level = 3;
+                        rebuild();
+                    }
+                });
+                row(T.of("Приложения на полке"), null, new Runnable() {
+                    @Override public void run() {
+                        level = 4;
                         rebuild();
                     }
                 });
@@ -630,6 +647,85 @@ public class SettingsActivity extends Activity {
                 }
             });
         }
+    }
+
+    /** Which apps sit on the launcher shelf, and in what order. */
+    private void buildAppsRows() {
+        final List<AppList.App> apps = AppList.launchers(this, true, prefs.appOrder(), prefs.appHidden());
+        for (final AppList.App app : apps) {
+            final boolean shown = !prefs.appHidden().contains(app.pkg);
+
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setBackground(face(false));
+            line.setPaddingRelative(dp(22), dp(10), dp(22), dp(10));
+
+            TextView name = new TextView(this);
+            name.setText(app.label);
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            name.setTextColor(0xFFEDEDF0);
+            name.setMaxLines(2);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            name.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            line.addView(name);
+
+            final TextView up = chip("▲");
+            final TextView down = chip("▼");
+            up.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { moveApp(app.pkg, -1); }
+            });
+            down.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { moveApp(app.pkg, 1); }
+            });
+            line.addView(up);
+            line.addView(down, chipParams(dp(6)));
+
+            final Switch sw = new Switch(this);
+            sw.setChecked(shown);
+            sw.setFocusable(false);
+            sw.setClickable(false);
+            int accent = Ui.accent(prefs);
+            sw.setThumbTintList(new ColorStateList(
+                    new int[][]{{android.R.attr.state_checked}, {}},
+                    new int[]{accent, 0xFF6B6B74}));
+            sw.setTrackTintList(new ColorStateList(
+                    new int[][]{{android.R.attr.state_checked}, {}},
+                    new int[]{(accent & 0x00FFFFFF) | 0x66000000, 0xFF34333A}));
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            slp.leftMargin = dp(10);
+            sw.setLayoutParams(slp);
+            line.addView(sw);
+
+            line.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    boolean next = !sw.isChecked();
+                    sw.setChecked(next);
+                    prefs.appHide(app.pkg, !next);
+                }
+            });
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(6);
+            line.setLayoutParams(lp);
+            rows.addView(line);
+        }
+        hint(T.of("▲▼ — порядок, переключатель — показывать приложение на полке"));
+    }
+
+    private void moveApp(String pkg, int delta) {
+        List<AppList.App> all = AppList.launchers(this, true, prefs.appOrder(), prefs.appHidden());
+        List<String> order = new ArrayList<>();
+        for (AppList.App app : all) order.add(app.pkg);
+        int from = order.indexOf(pkg);
+        int to = from + delta;
+        if (from < 0 || to < 0 || to >= order.size()) return;
+        java.util.Collections.swap(order, from, to);
+        prefs.appOrder(order);
+        rebuild();
     }
 
     /** A row with a real switch on the right: one press shows or hides the shelf. */

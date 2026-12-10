@@ -33,6 +33,11 @@ final class AppList {
     private AppList() {}
 
     static List<App> launchers(Context ctx) {
+        return launchers(ctx, false, null, null);
+    }
+
+    /** All launchers, or only the ones shown on the shelf, in the order the viewer set. */
+    static List<App> launchers(Context ctx, boolean includeHidden, List<String> order, java.util.Set<String> hidden) {
         PackageManager pm = ctx.getPackageManager();
         Map<String, ResolveInfo> found = new LinkedHashMap<>();
 
@@ -56,8 +61,21 @@ final class AppList {
             if (launch == null) continue;
             apps.add(new App(pkg, label == null ? pkg : label.toString().trim(), ri.loadIcon(pm), launch));
         }
+        if (hidden != null && !includeHidden) {
+            List<App> shown = new ArrayList<>();
+            for (App app : apps) if (!hidden.contains(app.pkg)) shown.add(app);
+            apps = shown;
+        }
+        final List<String> preferred = order == null ? Collections.<String>emptyList() : order;
         Collections.sort(apps, new Comparator<App>() {
-            @Override public int compare(App a, App b) { return a.label.compareToIgnoreCase(b.label); }
+            @Override public int compare(App a, App b) {
+                int ia = preferred.indexOf(a.pkg);
+                int ib = preferred.indexOf(b.pkg);
+                if (ia >= 0 && ib >= 0) return ia - ib;
+                if (ia >= 0) return -1;
+                if (ib >= 0) return 1;
+                return a.label.compareToIgnoreCase(b.label);
+            }
         });
         return apps;
     }

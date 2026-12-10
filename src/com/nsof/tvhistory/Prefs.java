@@ -168,6 +168,34 @@ final class Prefs {
 
     // — which ratings to show —
 
+    // — apps on the shelf —
+
+    java.util.List<String> appOrder() {
+        return new java.util.ArrayList<>(java.util.Arrays.asList(
+                sp.getString("app_order", "").split("\n")));
+    }
+
+    void appOrder(java.util.List<String> order) {
+        StringBuilder sb = new StringBuilder();
+        for (String pkg : order) {
+            if (pkg == null || pkg.trim().isEmpty()) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(pkg);
+        }
+        sp.edit().putString("app_order", sb.toString()).apply();
+    }
+
+    java.util.Set<String> appHidden() {
+        return new java.util.HashSet<>(sp.getStringSet("app_hidden", new java.util.HashSet<String>()));
+    }
+
+    void appHide(String pkg, boolean hidden) {
+        java.util.Set<String> set = appHidden();
+        if (hidden ? set.add(pkg) : set.remove(pkg)) {
+            sp.edit().putStringSet("app_hidden", set).apply();
+        }
+    }
+
     // — weather —
 
     String geoCity() { return sp.getString("geo_city", ""); }

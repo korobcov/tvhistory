@@ -1038,7 +1038,7 @@ public class MainActivity extends Activity {
 
     /** The first shelf is the box itself: the apps, with "all apps" as the last tile. */
     private void addAppsRow() {
-        final List<AppList.App> apps = AppList.launchers(this);
+        final List<AppList.App> apps = AppList.launchers(this, false, prefs.appOrder(), prefs.appHidden());
         if (apps.isEmpty()) return;
 
         LinearLayout block = new LinearLayout(this);
@@ -1277,22 +1277,9 @@ public class MainActivity extends Activity {
     }
 
     private void openLiveTv() {
-        String[] packages = {"com.android.tv", "com.google.android.tv", "com.mediatek.tvinput"};
-        for (String name : packages) {
-            Intent i = getPackageManager().getLeanbackLaunchIntentForPackage(name);
-            if (i == null) i = getPackageManager().getLaunchIntentForPackage(name);
-            if (i != null) {
-                try {
-                    startActivity(i);
-                    return;
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.Channels.CONTENT_URI));
-        } catch (Throwable ignored) {
-        }
+        // Our own list of inputs: the tuner app jumps straight into live TV, and HDMI sources are
+        // only reachable from a list.
+        startActivity(new Intent(MainActivity.this, TvInputsActivity.class));
     }
 
     private void openSystemSettings() {
