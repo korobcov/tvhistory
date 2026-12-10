@@ -7,7 +7,7 @@ A small launcher-independent Android TV app that turns the system's **Continue w
 and a title page that hands you over to the service instead of silently starting a video.
 
 Made for boxes and TVs whose stock launcher either has no such rows or drowns them in promo
-banners. Tested on Android TV 9 and 12 boxes.
+banners. Tested on an Android TV 9 box (Android 9, SDK 28).
 
 ![Continue watching and Favourites](docs/screenshots/history-en.png)
 
@@ -15,10 +15,13 @@ banners. Tested on Android TV 9 and 12 boxes.
 
 - Reads the **TV provider** tables `watch_next_program` (Continue watching) and
   `preview_program` (Favourites) — the same data Google TV's own rows are built from.
-- Fills in **posters, backdrops and descriptions from TMDB**, in Russian, matched by title and,
-  where possible, by media type: an entry shorter than 45 minutes is looked up as a series, so a
-  cartoon "Луана" is not confused with the 1968 film of the same name.
-- Shows **season and episode numbers** (`1 сезон · 49 серия`) on the card and on the title page.
+- **Works without direct access to TMDB** — when the provider blocks `api.themoviedb.org` and
+  `image.tmdb.org`, requests and pictures go through mirrors the way Lampa does it: `apitmdb.cub.red`,
+  `imagetmdb.com` and its country mirrors, in turn until one answers.
+- Fills in **posters, backdrops and descriptions from TMDB**, in the interface language, matched by
+  title and, where possible, by media type: an entry shorter than 45 minutes is looked up as a
+  series, so a cartoon "Луана" is not confused with the 1968 film of the same name.
+- Shows **season and episode numbers** (`Season 1 · Episode 49`) on the card and on the title page.
 - Drops rows published by uninstalled or disabled apps — otherwise you get dead tiles.
 - Drops the adverts services slip into their favourites: Kinopoisk marks them with `ad_vendor`/`ad_type`
   in the deep link, and its section banners ("Новый раздел…") have no film id at all.
@@ -34,8 +37,9 @@ banners. Tested on Android TV 9 and 12 boxes.
 
 ![Title page](docs/screenshots/title-page-en.png)
 
-The whole interface is localised: Russian and English, English unless the TV speaks Russian.
-It can be switched in Settings → Display. The TMDB data follows the same choice, so titles,
+The whole interface is localised: Russian, English and Arabic, following the system language
+(a Russian box gets Russian, an Arabic one gets Arabic laid out right to left, anything else gets
+English). It can be switched in Settings → Display. The TMDB data follows the same choice, so titles,
 descriptions and posters arrive in the selected language when TMDB has them.
 
 ![Settings in English](docs/screenshots/settings-en.png)
@@ -76,13 +80,15 @@ instead of jumping back to the top.
 
 ![Choosing an option](docs/screenshots/settings-options-en.png)
 
-- **Display** — interface language (system / Russian / English), poster size (small / medium / large), the app label, the season/episode
+- **Display** — interface language (system / Russian / English / Arabic), colour scheme, poster size (small / medium / large), the app label, the season/episode
   line, each shelf on or off, and whether Kinopoisk's adverts are filtered out.
 - **Shelves** — which shelves to show (every discovered shelf with a toggle), order of the shelves (by name / by number of titles / by recency / **manual**), where
   "Continue watching" goes, and the order inside a shelf.
 - **Presses** — what OK on a card does (title page or straight into the service) and whether a held
   OK offers to hide.
-- **TMDB and cache** — your own API key (empty means the one compiled in), the language of TMDB data
+- **TMDB and cache** — your own API key (empty means the one compiled in), the TMDB proxy
+  (automatic / proxy only / off) with a "Data source" row showing the address that answered last,
+  your own API and image addresses, the language of TMDB data
   (**the TV's own language by default**, or Russian/English), how long descriptions live, and the
   image cache with its used size and a clean-up button.
 - **Hidden** — bring hidden titles back.
@@ -114,8 +120,11 @@ See [CHANGELOG.md](CHANGELOG.md) — written in plain language.
 
 ## Version and releases
 
-Current version: **0.3**. The version is passed to `aapt2` by `build.sh` (`VERSION_NAME`,
-`VERSION_CODE`) and shown in Settings → About.
+[![Latest release](https://img.shields.io/github/v/release/korobcov/tvhistory)](https://github.com/korobcov/tvhistory/releases/latest)
+
+The number is not repeated in the text: the badge above and the
+[Releases](https://github.com/korobcov/tvhistory/releases/latest) page show the current one. The
+build takes it from `build.sh` (`VERSION_NAME`, `VERSION_CODE`) and shows it in Settings → About.
 
 ![About](docs/screenshots/about-en.png)
 
@@ -123,7 +132,7 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`): tag a co
 attached to the release.
 
 ```bash
-git tag v0.3 && git push origin v0.3      # builds and publishes the APK
+git tag vX.Y.Z && git push origin vX.Y.Z   # builds and publishes the APK
 ./build.sh                                 # or build locally: out/app.apk
 ```
 
@@ -194,17 +203,18 @@ the home screen.
 
 ## Layout notes
 
-- Cards size themselves to the poster's aspect ratio; the list scrolls vertically, so both rows
-  never have to fit on one screen.
+- A card tile is always 2:3, so the rows keep a steady rhythm. A poster of another shape (some are
+  2:2.8 or 3:4) is shown whole over a blurred backdrop instead of being cropped.
 - The title page's picture is sized by `adjustViewBounds`, so a horizontal still gets no grey bands
   above and below it.
-- Buttons are custom views: dark chip at rest, white fill with dark text and a slight scale-up on
-  focus — the stock TV buttons are almost invisible from a sofa.
+- Buttons are custom views: a dark plate at rest, an accent-tinted fill with a matching outline on
+  focus, and no scale-up — scaling got the outline clipped by its container. The stock TV buttons
+  are almost invisible from a sofa.
 
 ## Known limitations
 
 - Plex offers no deep link to an item page (see above).
-- `episode_title` exists in the provider but neither Kinopoisk nor Plex fills it, so only numbers
+- `episode_title` exists in the provider but the app does not use it, so only numbers
   are shown.
 - TMDB data is Russian-only (`language=ru`) — easy to make configurable if needed.
 - Caching: posters and backdrops are kept as JPEG files and TMDB answers as JSON (14 days), both in
