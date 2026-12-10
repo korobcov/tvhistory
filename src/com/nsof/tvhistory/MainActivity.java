@@ -637,6 +637,15 @@ public class MainActivity extends Activity {
                         break;
                 }
             }
+            if (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                // Android's own focus search picks a card on the shelf above when there is nothing
+                // to the right, and the cursor flies away. Staying on the last poster is what a
+                // viewer expects from the end of a shelf.
+                View focused = getCurrentFocus();
+                if (focused instanceof Card && isRowEnd(focused)) {
+                    return true;
+                }
+            }
             if (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
                 View focused = getCurrentFocus();
                 if (focused instanceof Card && isRowStart(focused)) {
@@ -672,6 +681,13 @@ public class MainActivity extends Activity {
     private boolean isRowStart(View card) {
         if (!(card.getParent() instanceof LinearLayout)) return false;
         return ((LinearLayout) card.getParent()).indexOfChild(card) == 0;
+    }
+
+    /** The last card of its shelf: there is nothing to the right, so focus must stay put. */
+    private boolean isRowEnd(View card) {
+        if (!(card.getParent() instanceof LinearLayout)) return false;
+        LinearLayout row = (LinearLayout) card.getParent();
+        return row.indexOfChild(card) == row.getChildCount() - 1;
     }
 
     private void keepVisible(final View block) {
