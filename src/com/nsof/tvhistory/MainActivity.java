@@ -799,6 +799,17 @@ public class MainActivity extends Activity {
     }
 
     /** Keeps the chosen app in the middle of the row, so it sits above its posters. */
+    /** The focused poster sits in the middle of the screen, not under the header or at the edge. */
+    private void centerCardVertically(final View card) {
+        card.post(new Runnable() {
+            @Override public void run() {
+                if (scroller == null) return;
+                int target = card.getTop() + card.getHeight() / 2 - scroller.getHeight() / 2;
+                scroller.smoothScrollTo(0, Math.max(0, target));
+            }
+        });
+    }
+
     private void centerAppTile(String pkg) {
         if (movePkg != null) return;   // never slide the row while a tile is being moved
         final View tile = pkg == null ? null : appTiles.get(pkg);
@@ -893,6 +904,7 @@ public class MainActivity extends Activity {
                         if (focused) {
                             details.show(item);
                             centerAppTile(selectedPkg);
+                            centerCardVertically(card);
                         }
                     }
                 });
