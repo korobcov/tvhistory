@@ -63,7 +63,7 @@ final class T {
         EN.put("Кеш", "Cache");
         EN.put("Полки", "Shelves");
         EN.put("Нажатия", "Presses");
-        EN.put("TMDB и кеш", "TMDB and cache");
+        EN.put("Данные и кеш", "Data and cache");
         EN.put("Скрытое", "Hidden");
         EN.put("О приложении", "About");
         EN.put("Язык интерфейса", "Interface language");
@@ -213,7 +213,7 @@ final class T {
         AR.put("Кеш", "الذاكرة المؤقتة");
         AR.put("Полки", "الأرفف");
         AR.put("Нажатия", "الضغطات");
-        AR.put("TMDB и кеш", "TMDB والذاكرة");
+        AR.put("Данные и кеш", "البيانات والتخزين");
         AR.put("Скрытое", "المخفي");
         AR.put("О приложении", "حول التطبيق");
         AR.put("Язык интерфейса", "لغة الواجهة");
