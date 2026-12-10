@@ -168,6 +168,9 @@ final class Card extends LinearLayout {
                 return false;
             }
         });
+        // The card itself keeps the edge: when the key reached the activity, focus had already
+        // been moved by the system search and the cursor flew to the shelf above.
+        setFocusable(true);
         setOnFocusChangeListener(new OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 if (ring != null) ring.setVisibility(focused ? View.VISIBLE : View.GONE);
@@ -228,5 +231,23 @@ final class Card extends LinearLayout {
             if (duration <= 0) return 0f;
             return Math.min(1f, (float) position / (float) duration);
         }
+    }
+
+    /** At the ends of a row the arrow must do nothing: the system would jump to another shelf. */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            int code = e.getKeyCode();
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT && isEdge(1)) return true;
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT && isEdge(-1)) return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    private boolean isEdge(int direction) {
+        if (!(getParent() instanceof android.view.ViewGroup)) return false;
+        android.view.ViewGroup row = (android.view.ViewGroup) getParent();
+        int index = row.indexOfChild(this);
+        if (index < 0) return false;
+        return direction > 0 ? index == row.getChildCount() - 1 : index == 0;
     }
 }
