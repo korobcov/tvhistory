@@ -293,9 +293,8 @@ final class Panel {
             leftScrim.setVisibility(View.VISIBLE);
             topScrim.setVisibility(View.VISIBLE);
             bottomScrim.setVisibility(View.VISIBLE);
-            panel.setAlpha(0f);
-            panel.setTranslationX(dp(24));
-            panel.animate().alpha(1f).translationX(0f).setDuration(180).start();
+            panel.setAlpha(1f);
+            panel.setTranslationX(0f);
         } else {
             panel.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() {
                 @Override public void run() { panel.setVisibility(View.GONE); }
