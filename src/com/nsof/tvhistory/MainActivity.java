@@ -1269,9 +1269,11 @@ public class MainActivity extends Activity {
         block.addView(title);
 
         Row row = new Row(this);
-        row.setStep(dp(150) + dp(12));
+        // The step must equal the tile width plus its margin, exactly as in the history shelves,
+        // or align() snaps the row to the wrong boundaries and the tiles jump.
+        row.setStep(dp(196) + dp(10));
         row.setHorizontalScrollBarEnabled(false);
-        row.setClipChildren(false);
+        row.setClipChildren(true);
         row.setClipToPadding(false);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
