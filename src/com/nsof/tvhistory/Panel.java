@@ -68,21 +68,23 @@ final class Panel {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(26), dp(22), dp(26), dp(22));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xE61B1B1F);
-        bg.setCornerRadius(dp(16));
+        bg.setColor(0xD91C2028);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), 0x1FFFFFFF);
         panel.setBackground(bg);
         panel.setAlpha(0f);
 
         title = new TextView(host);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 27);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         title.setTextColor(0xFFF2F2F5);
         title.setMaxLines(3);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         panel.addView(title);
 
         meta = new TextView(host);
-        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        meta.setTextColor(0xFF9C9CA6);
+        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        meta.setTextColor(0xFF94A3B8);
         meta.setPadding(0, dp(8), 0, dp(12));
         panel.addView(meta);
 
@@ -91,15 +93,15 @@ final class Panel {
         overviewScroll.setVerticalScrollBarEnabled(false);
         overview = new TextView(host);
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        overview.setTextColor(0xFFCAC4CE);
+        overview.setTextColor(0xFFCBD5E1);
         overview.setLineSpacing(dp(4), 1f);
         overviewScroll.addView(overview);
         panel.addView(overviewScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         progress = new TextView(host);
-        progress.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        progress.setTextColor(0xFFCAC4CE);
+        progress.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        progress.setTextColor(0xFF94A3B8);
         progress.setPadding(0, dp(14), 0, dp(6));
         panel.addView(progress);
 
@@ -211,7 +213,7 @@ final class Panel {
         if (item.duration <= 0 || item.position <= 0) return "";
         int done = (int) (item.position / 60000L);
         int total = (int) (item.duration / 60000L);
-        return T.of("Осталось ") + Math.max(0, total - done) + T.of(" мин");
+        return T.of("Продолжить просмотр · осталось ") + Math.max(0, total - done) + T.of(" мин");
     }
 
     private String join(String... parts) {

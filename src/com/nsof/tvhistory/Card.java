@@ -27,8 +27,14 @@ final class Card extends LinearLayout {
     private View ring;
 
     Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs) {
+        this(ctx, item, click, longPress, prefs, false);
+    }
+
+    /** A landscape 16:9 still for "continue watching", a portrait 2:3 poster for the rest. */
+    Card(Context ctx, Item item, View.OnClickListener click, final Runnable longPress, Prefs prefs,
+         boolean landscape) {
         super(ctx);
-        final int W = widthFor(prefs);
+        final int W = landscape ? Math.round(widthFor(prefs) * 1.12f) : widthFor(prefs);
         final Ui.Theme theme = Ui.of(prefs);
         setOrientation(VERTICAL);
         setFocusable(true);
@@ -37,7 +43,7 @@ final class Card extends LinearLayout {
         // One frame for every card — a portrait 2:3 tile. Mixed 16:9 and 2:3 art made the row ragged,
         // and a landscape still is centre-cropped rather than shrunk into a short, sad block.
         widthPx = W - dp(12);
-        final int artH = (int) (widthPx * 1.5f);
+        final int artH = landscape ? (int) (widthPx * 0.5625f) : (int) (widthPx * 1.5f);
 
         FrameLayout art = new FrameLayout(ctx);
         art.setLayoutParams(new LinearLayout.LayoutParams(widthPx, artH));
@@ -90,6 +96,25 @@ final class Card extends LinearLayout {
             art.addView(fill);
         }
 
+        if (item.progress() > 0f && item.progress() < 1f) {
+            TextView percent = new TextView(ctx);
+            percent.setText(Math.round(item.progress() * 100) + "%");
+            percent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            percent.setTextColor(0xFF0D1015);
+            percent.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            percent.setPadding(dp(6), dp(2), dp(6), dp(2));
+            GradientDrawable badge = new GradientDrawable();
+            badge.setColor(0xE65CE1E6);
+            badge.setCornerRadius(dp(6));
+            percent.setBackground(badge);
+            FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
+                    LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            plp.gravity = Gravity.TOP | Gravity.END;
+            plp.setMargins(0, dp(8), dp(8), 0);
+            percent.setLayoutParams(plp);
+            art.addView(percent);
+        }
+
         if (prefs.showAppLabel() && item.app != null && !item.app.isEmpty()) {
             TextView app = new TextView(ctx);
             app.setText(item.app);
@@ -125,7 +150,16 @@ final class Card extends LinearLayout {
         addView(art);
         addView(title);
 
-        if (prefs.showEpisode() && item.season > 0 && item.episode > 0) {
+        if (item.duration > 0 && item.position > 0) {
+            TextView left = new TextView(ctx);
+            left.setText(timeLeft(item));
+            left.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            left.setTextColor(0xFF94A3B8);
+            left.setPadding(0, dp(2), 0, 0);
+            left.setMaxLines(1);
+            left.setEllipsize(TextUtils.TruncateAt.END);
+            addView(left);
+        } else if (prefs.showEpisode() && item.season > 0 && item.episode > 0) {
             TextView ep = new TextView(ctx);
             ep.setText(T.seasonEpisode(item.season, item.episode));
             ep.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -196,6 +230,19 @@ final class Card extends LinearLayout {
     }
 
     /** Swaps the provider's still for the real poster once TMDB answers. */
+    private String timeLeft(Item item) {
+        long leftMin = Math.max(0, (item.duration - item.position) / 60000L);
+        long totalMin = Math.max(1, item.duration / 60000L);
+        return shortTime(leftMin) + " из " + shortTime(totalMin);
+    }
+
+    private String shortTime(long minutes) {
+        if (minutes < 60) return minutes + " мин";
+        long h = minutes / 60;
+        long m = minutes % 60;
+        return m == 0 ? h + " ч" : h + " ч " + m + " мин";
+    }
+
     /** TMDB knows the title in the chosen language; the provider's own may be in another one. */
     void setTitle(String name) {
         if (name != null && !name.isEmpty() && titleView != null) titleView.setText(name);

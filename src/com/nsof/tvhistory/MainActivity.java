@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     private ImageView wallpaperView;
     private View wallpaperScrim;
     private final Map<String, View> appTiles = new HashMap<>();
+    private final Map<String, android.graphics.drawable.Drawable> appIcons = new HashMap<>();
     private final Map<String, String> appLabels = new HashMap<>();
     /** The app whose shelves are shown; null means every shelf. */
     private String selectedPkg;
@@ -138,7 +139,7 @@ public class MainActivity extends Activity {
         // the way the Lampa menu opens from its leftmost poster.
         frame = new FrameLayout(this);
         GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF1A1A21, 0xFF0C0C0F});
+                new int[]{0xFF12151C, 0xFF0D1015});
         frame.setBackground(base);
         // The header is painted over the list and keeps an opaque background: a scrolled shelf goes
         // under it instead of showing through, and the list starts below it.
@@ -166,7 +167,9 @@ public class MainActivity extends Activity {
             }
         });
         final View header = buildHeader();
-        header.setBackgroundColor(0xFF0E0E10);
+        GradientDrawable fade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF0D1015, 0xF20D1015, 0x000D1015});
+        header.setBackground(fade);
         frame.addView(header, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         final int topPad = (int) (150 * getResources().getDisplayMetrics().density);
@@ -677,12 +680,22 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
+        // The app's own icon in front of its shelf title, as the reference shows.
+        String iconPkg = shelf.id != null && shelf.id.startsWith("app:") ? shelf.id.substring(4)
+                : (shelf.continueShelf ? selectedPkg : null);
+        android.graphics.drawable.Drawable shelfIcon = iconPkg == null ? null : appIcons.get(iconPkg);
+        if (shelfIcon != null) {
+            ImageView icon = new ImageView(this);
+            icon.setImageDrawable(shelfIcon);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            ilp.rightMargin = dp(8);
+            header.addView(icon, ilp);
+        }
+
         TextView title = new TextView(this);
         title.setText(shelf.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        title.setTextColor(0xFF9B9BA4);
-        title.setAllCaps(true);
-        title.setLetterSpacing(0.08f);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        title.setTextColor(0xFFE2E8F0);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         header.addView(title);
 
@@ -720,7 +733,7 @@ public class MainActivity extends Activity {
                     @Override public void onClick(View v) { open(item); }
                 }, new Runnable() {
                     @Override public void run() { askMenu(item, shelf); }
-                }, prefs);
+                }, prefs, shelf.continueShelf);
                 card.setTag(shelf.id);
                 card.setLeftEdge(new Runnable() {
                     @Override public void run() { openShelfMenu(shelf.id); }
@@ -1058,8 +1071,8 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText(T.of("Приложения"));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        title.setTextColor(0xFF9B9BA4);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        title.setTextColor(0xFF94A3B8);
         title.setAllCaps(true);
         title.setLetterSpacing(0.08f);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
@@ -1163,6 +1176,7 @@ public class MainActivity extends Activity {
         if (pkg != null) {
             appTiles.put(pkg, box);
             appLabels.put(pkg, label);
+            if (icon != null) appIcons.put(pkg, icon);
         }
         if (firstCard == null) firstCard = box;
         return box;
@@ -1193,11 +1207,10 @@ public class MainActivity extends Activity {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         clockView = new TextView(this);
-        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 64);
-        clockView.setTextColor(0xFFF7F7FA);
+        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 52);
+        clockView.setTextColor(0xFFFFFFFF);
         clockView.setIncludeFontPadding(false);
-        clockView.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
-        clockView.setLetterSpacing(-0.02f);
+        clockView.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         left.addView(clockView);
 
         LinearLayout line = new LinearLayout(this);
@@ -1206,12 +1219,12 @@ public class MainActivity extends Activity {
         line.setPadding(0, dp(6), 0, 0);
         dateView = new TextView(this);
         dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        dateView.setTextColor(0xFFB9B9C0);
+        dateView.setTextColor(0xFFB0B8C4);
         dateView.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
         line.addView(dateView);
         weatherView = new TextView(this);
         weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        weatherView.setTextColor(0xFFB9B9C0);
+        weatherView.setTextColor(0xFFB0B8C4);
         weatherView.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
         weatherView.setPadding(dp(16), 0, 0, 0);
         line.addView(weatherView);
@@ -1254,8 +1267,8 @@ public class MainActivity extends Activity {
         b.setClickable(true);
         GradientDrawable shape = new GradientDrawable();
         shape.setCornerRadius(dp(22));
-        shape.setColor(0x661F1F24);
-        shape.setStroke(dp(1), 0x33FFFFFF);
+        shape.setColor(0xB81C2028);
+        shape.setStroke(dp(1), 0x1FFFFFFF);
         b.setBackground(shape);
         if (spaced) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1267,8 +1280,8 @@ public class MainActivity extends Activity {
             @Override public void onFocusChange(View v, boolean focused) {
                 GradientDrawable shape = new GradientDrawable();
                 shape.setCornerRadius(dp(22));
-                shape.setColor(focused ? 0xCC2F2E34 : 0x661F1F24);
-                shape.setStroke(dp(2), focused ? Ui.accent(prefs) : 0x33FFFFFF);
+                shape.setColor(focused ? 0xD92A303A : 0xB81C2028);
+                shape.setStroke(dp(2), focused ? 0xFF5CE1E6 : 0x1FFFFFFF);
                 v.setBackground(shape);
             }
         });
