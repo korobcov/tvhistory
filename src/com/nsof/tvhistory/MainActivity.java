@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -15,6 +16,8 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -478,6 +481,8 @@ public class MainActivity extends Activity {
         focusAfterRebuild = null;
 
 
+        addAppsRow();
+
         if (shelves.isEmpty() || allEmpty()) {
             TextView none = new TextView(this);
             none.setText(T.of("Пока нечего показывать.\n\nЗапустите фильм или серию в Кинопоиске или Plex — ")
@@ -914,6 +919,122 @@ public class MainActivity extends Activity {
         // poster blink while it was fetched again.
         skipRebuildOnce = true;
         startActivity(detail);
+    }
+
+    // — apps —
+
+    /** The first shelf is the box itself: the apps, with "all apps" as the last tile. */
+    private void addAppsRow() {
+        final List<AppList.App> apps = AppList.launchers(this);
+        if (apps.isEmpty()) return;
+
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setClipChildren(false);
+        block.setClipToPadding(false);
+        LinearLayout.LayoutParams blockLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        blockLp.topMargin = dp(18);
+        block.setLayoutParams(blockLp);
+        root.addView(block);
+
+        TextView title = new TextView(this);
+        title.setText(T.of("Приложения"));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTextColor(0xFFB9B9C0);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hlp.setMargins(dp(6), dp(10), 0, dp(8));
+        title.setLayoutParams(hlp);
+        block.addView(title);
+
+        Row row = new Row(this);
+        row.setStep(dp(150) + dp(12));
+        row.setHorizontalScrollBarEnabled(false);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rlp.bottomMargin = dp(14);
+        row.setLayoutParams(rlp);
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setClipChildren(false);
+        row.addView(line, new HorizontalScrollView.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        block.addView(row);
+
+        for (AppList.App app : apps) {
+            if (!shelfCards.containsKey("app:" + app.pkg) && false) continue;
+            line.addView(appTile(app.pkg, app.label, app.icon,
+                    new Runnable() {
+                        @Override public void run() {
+                            try { startActivity(app.launch); } catch (Throwable ignored) {}
+                        }
+                    }));
+        }
+        line.addView(appTile(null, T.of("Все приложения"), null, new Runnable() {
+            @Override public void run() { startActivity(new Intent(MainActivity.this, AppsActivity.class)); }
+        }));
+        row.setPadding(0, 0, dp(2), 0);
+    }
+
+    private View appTile(String pkg, String label, android.graphics.drawable.Drawable icon,
+                         final Runnable action) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setFocusable(true);
+        box.setClickable(true);
+        box.setPadding(dp(10), dp(10), dp(10), dp(10));
+        box.setBackground(face(false));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(150),
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = dp(4);
+        box.setLayoutParams(lp);
+
+        ImageView art = new ImageView(this);
+        if (icon != null) {
+            Bitmap bmp = drawableToBitmap(icon, dp(72));
+            if (bmp != null) art.setImageBitmap(bmp);
+        } else {
+            art.setImageResource(R.drawable.icon);
+        }
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(72), dp(72));
+        ilp.bottomMargin = dp(8);
+        box.addView(art, ilp);
+
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        name.setTextColor(0xFFCAC4CE);
+        name.setGravity(Gravity.CENTER);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        box.addView(name, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) { v.setBackground(face(focused)); }
+        });
+        box.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+        if (firstCard == null) firstCard = box;
+        return box;
+    }
+
+    private Bitmap drawableToBitmap(android.graphics.drawable.Drawable drawable, int size) {
+        if (drawable == null) return null;
+        try {
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            drawable.setBounds(0, 0, size, size);
+            drawable.draw(canvas);
+            return bmp;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // — chrome —

@@ -27,6 +27,19 @@ final class Row extends HorizontalScrollView {
         step = px;
     }
 
+    /** The last card of the row: Right must not jump into the shelf below. */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN
+                && e.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+            View focus = findFocus();
+            if (focus != null && focus.getParent() instanceof android.view.ViewGroup) {
+                android.view.ViewGroup parent = (android.view.ViewGroup) focus.getParent();
+                if (parent.indexOfChild(focus) == parent.getChildCount() - 1) return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
     @Override public void requestChildFocus(View child, View focused) {
         super.requestChildFocus(child, focused);
         // The system may scroll once more after this callback, inside the same key event, so the
