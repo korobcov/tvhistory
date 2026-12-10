@@ -155,6 +155,17 @@ final class Panel {
         scrim.setVisibility(View.GONE);
     }
 
+    /** Only the picture behind the shelves: shown at start and while the focus is on an app. */
+    void showBackdrop(final Card.Item item) {
+        if (item == null) return;
+        final String key = item.title + "|" + item.app;
+        if (key.equals(shownKey)) return;
+        shownKey = key;
+        final int mine = ++token;
+        revealBackdrop();
+        loadPicture(item, mine);
+    }
+
     /** Facts for the focused card; TMDB fills in the rest when it answers. */
     void show(final Card.Item item) {
         final String key = item.title + "|" + item.app;
@@ -184,7 +195,7 @@ final class Panel {
         }
 
         reveal(true);
-        backdrop.setAlpha(0f);
+        loadPicture(item, mine);
 
         Tmdb.find(host, item.title, item.series, new Tmdb.Callback() {
             @Override public void onResult(JSONObject json) {
@@ -215,8 +226,34 @@ final class Panel {
         shownKey = null;
         token++;
         reveal(false);
-        backdrop.animate().alpha(0f).setDuration(160).start();
-        fadeScrims(0f, 160);
+    }
+
+    private void revealBackdrop() {
+        backdrop.setVisibility(View.VISIBLE);
+        scrim.setVisibility(View.VISIBLE);
+        leftScrim.setVisibility(View.VISIBLE);
+        topScrim.setVisibility(View.VISIBLE);
+        bottomScrim.setVisibility(View.VISIBLE);
+    }
+
+    /** The card's own still is the fallback when TMDB has no backdrop for it. */
+    private void loadPicture(final Card.Item item, final int mine) {
+        if (item.poster != null && !item.poster.isEmpty()) paintBackdrop(item.poster);
+        Tmdb.find(host, item.title, item.series, new Tmdb.Callback() {
+            @Override public void onResult(JSONObject json) {
+                if (mine != token || json == null) return;
+                String bg = Tmdb.backdropUrl(json);
+                if (bg != null) paintBackdrop(bg);
+            }
+        });
+    }
+
+    private void paintBackdrop(String url) {
+        ImageLoader.loadBackdrop(host, url, backdrop);
+        if (backdrop.getAlpha() < 1f) {
+            backdrop.animate().alpha(1f).setDuration(220).start();
+            fadeScrims(1f, 220);
+        }
     }
 
     private void fadeScrims(float alpha, long duration) {
@@ -243,11 +280,6 @@ final class Panel {
                 @Override public void run() { panel.setVisibility(View.GONE); }
             }).start();
             panel.setTranslationX(dp(24));
-            backdrop.setVisibility(View.GONE);
-            scrim.setVisibility(View.GONE);
-            leftScrim.setVisibility(View.GONE);
-            topScrim.setVisibility(View.GONE);
-            bottomScrim.setVisibility(View.GONE);
         }
     }
 

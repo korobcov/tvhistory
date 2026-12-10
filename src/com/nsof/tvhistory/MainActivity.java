@@ -640,6 +640,16 @@ public class MainActivity extends Activity {
         for (int i = 0; i < shown.size(); i++) addShelfBlock(shown.get(i), i);
         updateBadge(selectedPkg);
 
+        // The atmosphere is there from the start, not only once a poster is focused.
+        if (details != null) {
+            for (Shelf shelf : shown) {
+                if (!shelf.items.isEmpty()) {
+                    details.showBackdrop(shelf.items.get(0));
+                    break;
+                }
+            }
+        }
+
         if (hideStore.countAll() > 0) {
             final TextView undo = new TextView(this);
             undo.setText(T.hiddenCount(hideStore.countAll()));
