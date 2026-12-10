@@ -197,6 +197,7 @@ public class DetailActivity extends Activity {
                     ImageLoader.loadBackdrop(DetailActivity.this, providerPoster, backdrop);
                     meta.setText(metaLine(null, null, 0));
                     overview.setText(T.of("Описание не найдено."));
+                    loadYoutubeOverview();
                     return;
                 }
                 // The provider's name may be in another language than the poster and the description.
@@ -218,6 +219,17 @@ public class DetailActivity extends Activity {
                 meta.setText(metaLine(Tmdb.year(item), Tmdb.kind(item), Tmdb.rating(item)));
                 String text = Tmdb.text(item, "overview");
                 overview.setText(text == null ? T.of("Описание не найдено.") : text);
+                loadYoutubeOverview();
+            }
+        });
+    }
+
+    /** A YouTube row gets the video's own description; the provider leaves its columns empty. */
+    private void loadYoutubeOverview() {
+        if (!Youtube.isYoutube(appPackage)) return;
+        Youtube.overview(this, intentUri, new Youtube.Callback() {
+            @Override public void onResult(String text) {
+                if (text != null && !isFinishing()) overview.setText(text);
             }
         });
     }
