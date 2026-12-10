@@ -93,15 +93,12 @@ instead of jumping back to the top.
   image cache with its used size and a clean-up button.
 - **Hidden** — bring hidden titles back.
 
-**Reordering shelves.** The `↑↓` button is not on screen by itself: press **left** on the first card
-of a row and it slides in next to that row's title, already focused; move the focus away and it is
-gone again. OK starts moving that shelf: it gets a highlighted frame, the usual up/down
-navigation is suspended, ↑↓ swaps it with its neighbour (focus stays on it, the list scrolls to keep
-it in view), OK or Back finishes and puts the focus back on the button. The order is saved after every
-step, by shelf id, and restored on the next launch; the ends of the list simply ignore the arrow.
+**Shelf order.** In the Shelves section every shelf has ▲▼ arrows and a Yes/No switch: the arrows
+move it up or down, the switch hides it. Moving a shelf switches the order mode to "Manual", and the
+main screen follows that order. The separate "Shelf order" setting can also sort automatically — by
+name, by the number of titles or by recency.
 
-![The button appears on its own row](docs/screenshots/sort-button-en.png)
-![Reordering a shelf](docs/screenshots/reorder-en.png)
+![Shelf order and visibility](docs/screenshots/settings-shelves-en.png)
 
 ## Updates
 

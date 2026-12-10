@@ -47,10 +47,8 @@ public class MainActivity extends Activity {
     private View firstCard;
 
     /** id of the shelf being rearranged, null when nothing is being moved. */
-    private String reorderingId;
 
     private final List<Shelf> shelves = new ArrayList<>();
-    private final Map<String, View> sortButtons = new HashMap<>();
     private final Map<String, View> blocks = new HashMap<>();
     private final Map<String, List<View>> shelfCards = new HashMap<>();
     private View gearView;
@@ -102,7 +100,6 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         super.onPause();
-        reorderingId = null;   // every step was saved already
     }
 
     @Override protected void onResume() {
@@ -304,7 +301,6 @@ public class MainActivity extends Activity {
         if (animateId != null && blocks.containsKey(animateId)) oldTop = blocks.get(animateId).getTop();
 
         root.removeAllViews();
-        sortButtons.clear();
         blocks.clear();
         shelfCards.clear();
         firstCard = null;
@@ -374,7 +370,6 @@ public class MainActivity extends Activity {
             returnShelfId = null;
             returnIndex = -1;
         }
-        if (target == null && reorderingId != null) target = sortButtons.get(reorderingId);
         if (target == null) target = firstCard;
         if (target != null) {
             final View f = target;
@@ -388,88 +383,20 @@ public class MainActivity extends Activity {
     }
 
     private void addShelfBlock(final Shelf shelf, int index) {
-        final boolean active = shelf.id.equals(reorderingId);
-
         LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
         block.setClipChildren(false);
         block.setClipToPadding(false);
-        if (active) {
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFF1D2B2A);
-            bg.setCornerRadius(dp(12));
-            bg.setStroke(dp(2), 0xFF5CD6C0);
-            block.setBackground(bg);
-        }
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView sort = new TextView(this);
-        sort.setText("↑\n↓");
-        sort.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        sort.setLineSpacing(0f, 0.85f);
-        sort.setGravity(Gravity.CENTER);
-        sort.setPadding(dp(12), dp(6), dp(12), dp(6));
-        sort.setMinHeight(dp(48));
-        sort.setMinWidth(dp(48));
-        sort.setTextColor(0xFFE6E1E6);
-        sort.setBackground(face(false));
-        sort.setFocusable(true);
-        sort.setClickable(true);
-        // Hidden until the viewer presses left on the first card of this row: the list stays clean.
-        sort.setVisibility(active ? View.VISIBLE : View.GONE);
-        sort.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean focused) {
-                v.setBackground(face(focused));
-                if (!focused && !shelf.id.equals(reorderingId)) v.setVisibility(View.GONE);
-            }
-        });
-        sort.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (shelf.id.equals(reorderingId)) endReorder();
-                else beginReorder(shelf);
-            }
-        });
-        // The button sits at the very edge of the row: left from it must not slide to another
-        // shelf, and right/down return to the first card.
-        sort.setOnKeyListener(new View.OnKeyListener() {
-            @Override public boolean onKey(View v, int keyCode, KeyEvent e) {
-                if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
-                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                    return true;
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                    List<View> cards = shelfCards.get(shelf.id);
-                    if (cards != null && !cards.isEmpty()) {
-                        cards.get(0).requestFocus();
-                        return true;
-                    }
-                }
-                return false;
-            }
-        });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.rightMargin = dp(12);
-        sort.setLayoutParams(slp);
-        header.addView(sort);
-        sortButtons.put(shelf.id, sort);
-
         TextView title = new TextView(this);
         title.setText(shelf.title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTextColor(active ? 0xFFBDEBE2 : 0xFFB9B9C0);
+        title.setTextColor(0xFFB9B9C0);
         header.addView(title);
-
-        if (active) {
-            TextView hint = new TextView(this);
-            hint.setText(T.of("   ↑↓ переместить · ОК готово"));
-            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            hint.setTextColor(0xFF5CD6C0);
-            header.addView(hint);
-        }
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -597,92 +524,6 @@ public class MainActivity extends Activity {
                 UpdateUi.offer(MainActivity.this, release, notes);
             }
         });
-    }
-
-    // — rearranging —
-
-    private void beginReorder(Shelf shelf) {
-        reorderingId = shelf.id;
-        renderShelves(null, 0);
-    }
-
-    private void endReorder() {
-        final String was = reorderingId;
-        reorderingId = null;
-        saveOrder();
-        renderShelves(null, 0);
-        // The spec is explicit: focus comes back to the button that started this.
-        View sort = was == null ? null : sortButtons.get(was);
-        if (sort != null) {
-            final View target = sort;
-            target.post(new Runnable() {
-                @Override public void run() { target.requestFocus(); }
-            });
-        }
-    }
-
-    private void moveShelf(int delta) {
-        if (reorderingId == null) return;
-        int from = indexOf(reorderingId);
-        int to = from + delta;
-        if (from < 0 || to < 0 || to >= shelves.size()) return;   // edges: nothing happens
-        Collections.swap(shelves, from, to);
-        saveOrder();
-        renderShelves(reorderingId, 0);
-    }
-
-    private int indexOf(String id) {
-        for (int i = 0; i < shelves.size(); i++) if (shelves.get(i).id.equals(id)) return i;
-        return -1;
-    }
-
-    @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            if (reorderingId != null) {
-                switch (e.getKeyCode()) {
-                    case KeyEvent.KEYCODE_DPAD_UP:
-                        moveShelf(-1);
-                        return true;
-                    case KeyEvent.KEYCODE_DPAD_DOWN:
-                        moveShelf(1);
-                        return true;
-                    case KeyEvent.KEYCODE_DPAD_CENTER:
-                    case KeyEvent.KEYCODE_ENTER:
-                    case KeyEvent.KEYCODE_BACK:
-                        endReorder();
-                        return true;
-                    default:
-                        break;
-                }
-            }
-            if (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                // Android's own focus search picks a card on the shelf above when there is nothing
-                // to the right, and the cursor flies away. Staying on the last poster is what a
-                // viewer expects from the end of a shelf.
-                View focused = getCurrentFocus();
-                if (focused instanceof Card && isRowEnd(focused)) {
-                    return true;
-                }
-            }
-            if (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
-                View focused = getCurrentFocus();
-                if (focused instanceof Card && isRowStart(focused)) {
-                    final View sort = sortButtons.get(String.valueOf(focused.getTag()));
-                    if (sort != null) {
-                        sort.setVisibility(View.VISIBLE);
-                        sort.setAlpha(0f);
-                        sort.setTranslationX(-dp(10));
-                        sort.animate().alpha(1f).translationX(0f).setDuration(120).start();
-                        sort.post(new Runnable() {
-                            @Override public void run() { sort.requestFocus(); }
-                        });
-                    }
-                    // Same as the right edge: without this the focus search slides to another shelf.
-                    return true;
-                }
-            }
-        }
-        return super.dispatchKeyEvent(e);
     }
 
     private View cardAt(String shelfId, int index) {
@@ -963,15 +804,6 @@ public class MainActivity extends Activity {
                     target.post(new Runnable() {
                         @Override public void run() { target.requestFocus(); }
                     });
-                } else {
-                    View sort = sortButtons.get(shelf.id);
-                    if (sort != null) {
-                        sort.setVisibility(View.VISIBLE);
-                        final View target = sort;
-                        target.post(new Runnable() {
-                            @Override public void run() { target.requestFocus(); }
-                        });
-                    }
                 }
             }
         });
