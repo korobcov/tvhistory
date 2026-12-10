@@ -107,8 +107,10 @@ final class Omdb {
                     if (!prefs.showMeta()) continue;
                     label = "Meta";
                 } else continue;
+                if (value.endsWith("/10")) value = value.substring(0, value.length() - 3);
+                else if (value.endsWith("/100")) value = value.substring(0, value.length() - 4);
                 if (out.length() > 0) out.append(" · ");
-                out.append(label).append(' ').append(value.replace("/10", ""));
+                out.append(label).append(' ').append(value);
             }
         }
         String meta = o.optString("Metascore", "");
