@@ -48,6 +48,13 @@ final class Panel {
         listener = l;
     }
 
+    private int panelWidth;
+
+    /** Width the shelves must keep free on the right while the panel is open. */
+    int width() {
+        return panelWidth;
+    }
+
     private String shownKey;
     private int token;
 
@@ -130,6 +137,15 @@ final class Panel {
         panel.addView(overviewScroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        View divider = new View(host);
+        GradientDrawable line = new GradientDrawable();
+        line.setColor(0x33FFFFFF);
+        divider.setBackground(line);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        dlp.topMargin = dp(14);
+        panel.addView(divider, dlp);
+
         progress = new TextView(host);
         progress.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         progress.setTextColor(0xFF94A3B8);
@@ -144,9 +160,13 @@ final class Panel {
         panel.addView(bar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(3)));
 
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(430),
+        // A fixed column on the right: it never covers the posters, which get the same width back
+        // as padding, and it never slides over the shelf below.
+        panelWidth = Math.min((int) (host.getResources().getDisplayMetrics().widthPixels * 0.34f), dp(620));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.END | Gravity.BOTTOM;
+        lp.gravity = Gravity.END | Gravity.TOP;
+        lp.topMargin = dp(252);
         lp.rightMargin = dp(36);
         lp.bottomMargin = dp(30);
         frame.addView(panel, lp);
