@@ -179,10 +179,15 @@ final class ImageLoader {
 
     private static void applyCard(Bitmap bmp, Bitmap rounded, Bitmap blurred, ImageView fg, ImageView bg) {
         boolean landscape = bmp.getWidth() > bmp.getHeight() * 1.2f;
-        fg.setScaleType(landscape ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
-        fg.setImageBitmap(landscape ? bmp : (rounded == null ? bmp : rounded));
+        // The tile is 2:3. A poster of another shape (some are 2:2.8 or 3:4) must not be cropped —
+        // it is shown whole over the blurred backdrop instead, or its title would be cut off.
+        float aspect = bmp.getWidth() / (float) Math.max(1, bmp.getHeight());
+        boolean oddShape = Math.abs(aspect - 2f / 3f) > 0.06f;
+        boolean fit = landscape || oddShape;
+        fg.setScaleType(fit ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+        fg.setImageBitmap(fit ? bmp : (rounded == null ? bmp : rounded));
         if (bg == null) return;
-        if (landscape && blurred != null) {
+        if (fit && blurred != null) {
             bg.setVisibility(View.VISIBLE);
             bg.setImageBitmap(blurred);
         } else {
