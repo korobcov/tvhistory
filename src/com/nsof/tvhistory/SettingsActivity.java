@@ -355,24 +355,13 @@ public class SettingsActivity extends Activity {
 
             case 4:
                 final HideStore hiddenStore = new HideStore(this);
-                if (hiddenStore.count() == 0) {
+                if (hiddenStore.countAll() == 0) {
                     hint(T.of("Ничего не скрыто: всё, что нашли сервисы, показывается на полках"));
                 } else {
-                    row(T.of("Вернуть все"), String.valueOf(hiddenStore.count()), new Runnable() {
-                        @Override public void run() {
-                            hiddenStore.clear();
-                            rebuild();
-                        }
-                    });
-                    group(T.of("Скрытые позиции"));
-                    for (final String key : hiddenStore.hiddenKeys()) {
-                        row(hiddenStore.label(key), T.of("вернуть"), new Runnable() {
-                            @Override public void run() {
-                                hiddenStore.unhide(key);
-                                rebuild();
-                            }
-                        });
-                    }
+                    hiddenGroup(hiddenStore, true, T.of("Скрытое из истории"),
+                            T.of("Вернуть всё из истории"));
+                    hiddenGroup(hiddenStore, false, T.of("Скрытое из избранного"),
+                            T.of("Вернуть всё из избранного"));
                     hint(T.of("Скрытые позиции остаются в сервисе, но не показываются на полках"));
                 }
                 break;
@@ -513,6 +502,28 @@ public class SettingsActivity extends Activity {
         d.setColor(0xFF3A3942);
         d.setStroke(dp(2), Ui.accent(prefs));
         return d;
+    }
+
+    /** One of the two hidden lists: a restore-all row first, then the titles themselves. */
+    private void hiddenGroup(final HideStore store, final boolean fromContinue,
+                             String title, String restoreAll) {
+        int count = store.count(fromContinue);
+        if (count == 0) return;
+        group(title);
+        row(restoreAll, String.valueOf(count), new Runnable() {
+            @Override public void run() {
+                store.clear(fromContinue);
+                rebuild();
+            }
+        });
+        for (final String key : store.hiddenKeys(fromContinue)) {
+            row(store.label(key, fromContinue), T.of("вернуть"), new Runnable() {
+                @Override public void run() {
+                    store.unhide(key, fromContinue);
+                    rebuild();
+                }
+            });
+        }
     }
 
     /** A row with a real switch on the right: one press shows or hides the shelf. */

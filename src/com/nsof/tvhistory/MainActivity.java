@@ -253,11 +253,11 @@ public class MainActivity extends Activity {
     private void loadRows() {
         shelves.clear();
 
-        List<Card.Item> cont = read(WATCH_NEXT, false, new String[]{
+        List<Card.Item> cont = read(WATCH_NEXT, false, true, new String[]{
                 "title", "package_name", "type", "poster_art_uri", "intent_uri", "watch_next_type",
                 "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
                 "season_display_number", "episode_display_number", "episode_title"});
-        List<Card.Item> favs = read(PREVIEW, true, new String[]{
+        List<Card.Item> favs = read(PREVIEW, true, false, new String[]{
                 "title", "package_name", "type", "poster_art_uri", "thumbnail_uri", "intent_uri",
                 "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
                 "season_display_number", "episode_display_number", "episode_title"});
@@ -444,9 +444,9 @@ public class MainActivity extends Activity {
 
         for (int i = 0; i < shelves.size(); i++) addShelfBlock(shelves.get(i), i);
 
-        if (hideStore.count() > 0) {
+        if (hideStore.countAll() > 0) {
             final TextView undo = new TextView(this);
-            undo.setText(T.hiddenCount(hideStore.count()));
+            undo.setText(T.hiddenCount(hideStore.countAll()));
             undo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             undo.setTextColor(0xFFE6E1E6);
             undo.setGravity(Gravity.CENTER);
@@ -461,7 +461,7 @@ public class MainActivity extends Activity {
             });
             undo.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    hideStore.clear();
+                    hideStore.clearAll();
                     rebuild();
                 }
             });
@@ -711,7 +711,7 @@ public class MainActivity extends Activity {
 
     // — data —
 
-    private List<Card.Item> read(String uri, boolean groupByApp, String[] cols) {
+    private List<Card.Item> read(String uri, boolean groupByApp, boolean fromContinue, String[] cols) {
         List<Card.Item> list = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         ContentResolver cr = getContentResolver();
@@ -745,7 +745,7 @@ public class MainActivity extends Activity {
                         str(c, "episode_title"), ai.packageName);
                 if (groupByApp && prefs.hideKinopoiskAds() && isPromo(intent)) continue;
                 item.engagement = num(c, "last_engagement_time_utc_millis");
-                if (hideStore.isHidden(item)) continue;
+                if (hideStore.isHidden(item, fromContinue)) continue;
                 list.add(item);
             }
         } catch (Exception ignored) {
@@ -937,7 +937,7 @@ public class MainActivity extends Activity {
         hide.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 int index = shelf.items.indexOf(item);
-                hideStore.hide(item);
+                hideStore.hide(item, shelf.continueShelf);
                 dialog.dismiss();
                 rebuild();
                 // Hiding one card must not throw the viewer back to the top of the screen.
