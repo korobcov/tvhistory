@@ -230,8 +230,12 @@ public class DetailActivity extends Activity {
                 final double tmdb = new Prefs(DetailActivity.this).showTmdb() ? Tmdb.rating(item) : 0;
                 meta.setText(metaLine(year, kind, tmdb, null));
                 if (!Youtube.isYoutube(appPackage)) {
+                    // Series carry original_name, films original_title; the localised title rarely
+                    // matches what OMDb knows.
                     String omdbTitle = Tmdb.text(item, "original_title");
+                    if (omdbTitle == null) omdbTitle = Tmdb.text(item, "original_name");
                     if (omdbTitle == null) omdbTitle = Tmdb.text(item, "title");
+                    if (omdbTitle == null) omdbTitle = Tmdb.text(item, "name");
                     Omdb.ratings(DetailActivity.this, omdbTitle, Tmdb.year(item),
                             getIntent().getBooleanExtra("series", false), new Omdb.Callback() {
                                 @Override public void onResult(String ratings) {

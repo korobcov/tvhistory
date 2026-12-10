@@ -66,6 +66,15 @@ final class Omdb {
     }
 
     private static String fetch(String key, String title, String year, boolean series, Prefs prefs) {
+        String found = fetchOnce(key, title, year, series, prefs);
+        // A series' first-air year and the one OMDb stores may differ; the title alone still finds it.
+        if (found == null && year != null && year.length() >= 4) {
+            found = fetchOnce(key, title, null, series, prefs);
+        }
+        return found;
+    }
+
+    private static String fetchOnce(String key, String title, String year, boolean series, Prefs prefs) {
         HttpURLConnection c = null;
         try {
             String url = HOST + "?apikey=" + URLEncoder.encode(key, "UTF-8")
