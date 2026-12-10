@@ -89,7 +89,7 @@ public class SettingsActivity extends Activity {
         // exactly as wide as the shelf list, so the two line up and the shelves show through it.
         android.widget.FrameLayout host = new android.widget.FrameLayout(this);
         host.addView(box, new android.widget.FrameLayout.LayoutParams(
-                dp(220), android.widget.FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END));
+                dp(300), android.widget.FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END));
         setContentView(host);
 
         android.view.Window w = getWindow();
@@ -98,10 +98,10 @@ public class SettingsActivity extends Activity {
             w.setLayout(android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                     android.widget.FrameLayout.LayoutParams.MATCH_PARENT);
         }
-        box.setTranslationX(dp(220));
+        box.setTranslationX(dp(300));
         box.post(new Runnable() {
             @Override public void run() {
-                box.setTranslationX(dp(220));
+                box.setTranslationX(dp(300));
                 box.animate().translationX(0f).setDuration(220).start();
             }
         });
@@ -122,7 +122,7 @@ public class SettingsActivity extends Activity {
             return;
         }
         View v = panel;
-        v.animate().translationX(dp(220))
+        v.animate().translationX(dp(300))
                 .setDuration(180).start();
         v.postDelayed(new Runnable() {
             @Override public void run() { finish(); }
