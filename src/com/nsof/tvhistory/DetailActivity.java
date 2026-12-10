@@ -108,6 +108,7 @@ public class DetailActivity extends Activity {
         overview = new TextView(this);
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         overview.setTextColor(0xFFCFCFD6);
+        overview.setGravity(T.isArabic() ? Gravity.END : Gravity.START);
         overview.setLineSpacing(dp(4), 1f);
         // The inset is always there: adding it on focus shifted the text down a few pixels.
         overview.setPadding(dp(16), dp(12), dp(16), dp(12));
@@ -172,7 +173,10 @@ public class DetailActivity extends Activity {
         });
         description.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        description.addView(overview);
+        // Full width regardless of how long the text is: a short YouTube description used to sit in a
+        // narrow box of its own and looked different from a film's.
+        description.addView(overview, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         right.addView(description);
 
         root.addView(right);
