@@ -665,10 +665,9 @@ public class SettingsActivity extends Activity {
         rows.addView(g);
     }
 
+    /** Every yes/no setting is a switch in the row itself; no extra page for "Да / Нет". */
     private void toggle(String label, final boolean value, final Setter setter) {
-        choice(label, new String[]{T.of("Да"), T.of("Нет")}, value ? 0 : 1, new Picker() {
-            @Override public void pick(int i) { setter.set(i == 0); }
-        });
+        switchRow(label, value, setter);
     }
 
     private void choice(final String label, final String[] options, final int current, final Picker picker) {
