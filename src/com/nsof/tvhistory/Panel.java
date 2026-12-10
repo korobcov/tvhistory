@@ -25,6 +25,9 @@ final class Panel {
     private final Activity host;
     private final ImageView backdrop;
     private final View scrim;
+    private final View leftScrim;
+    private final View topScrim;
+    private final View bottomScrim;
     private final LinearLayout panel;
     private final TextView title;
     private final TextView meta;
@@ -58,10 +61,36 @@ final class Panel {
         frame.addView(backdrop, 0, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        // Two layers: the whole screen dimmed a little, and the left edge darkened more so the
+        // clock, the date and the app row always read over a bright frame.
         scrim = new View(host);
-        scrim.setBackgroundColor(0xCC0E0E10);
+        scrim.setBackgroundColor(0x800D1015);
         scrim.setAlpha(0f);
         frame.addView(scrim, 1, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        leftScrim = new View(host);
+        GradientDrawable leftFade = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xE60D1015, 0x990D1015, 0x000D1015});
+        leftScrim.setBackground(leftFade);
+        leftScrim.setAlpha(0f);
+        frame.addView(leftScrim, 2, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        topScrim = new View(host);
+        GradientDrawable topFade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xE60D1015, 0x660D1015, 0x000D1015});
+        topScrim.setBackground(topFade);
+        topScrim.setAlpha(0f);
+        frame.addView(topScrim, 3, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        bottomScrim = new View(host);
+        GradientDrawable bottomFade = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xCC0D1015, 0x4D0D1015, 0x000D1015});
+        bottomScrim.setBackground(bottomFade);
+        bottomScrim.setAlpha(0f);
+        frame.addView(bottomScrim, 4, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         panel = new LinearLayout(host);
@@ -175,8 +204,7 @@ final class Panel {
                 String bg = Tmdb.backdropUrl(json);
                 if (bg != null) {
                     ImageLoader.loadBackdrop(host, bg, backdrop);
-                    backdrop.animate().alpha(1f).setDuration(220).start();
-                    scrim.animate().alpha(1f).setDuration(220).start();
+                    fadeScrims(1f, 220);
                 }
             }
         });
@@ -188,7 +216,14 @@ final class Panel {
         token++;
         reveal(false);
         backdrop.animate().alpha(0f).setDuration(160).start();
-        scrim.animate().alpha(0f).setDuration(160).start();
+        fadeScrims(0f, 160);
+    }
+
+    private void fadeScrims(float alpha, long duration) {
+        scrim.animate().alpha(alpha).setDuration(duration).start();
+        leftScrim.animate().alpha(alpha).setDuration(duration).start();
+        topScrim.animate().alpha(alpha).setDuration(duration).start();
+        bottomScrim.animate().alpha(alpha).setDuration(duration).start();
     }
 
     private void reveal(boolean visible) {
@@ -197,6 +232,9 @@ final class Panel {
             panel.setVisibility(View.VISIBLE);
             backdrop.setVisibility(View.VISIBLE);
             scrim.setVisibility(View.VISIBLE);
+            leftScrim.setVisibility(View.VISIBLE);
+            topScrim.setVisibility(View.VISIBLE);
+            bottomScrim.setVisibility(View.VISIBLE);
             panel.setAlpha(0f);
             panel.setTranslationX(dp(24));
             panel.animate().alpha(1f).translationX(0f).setDuration(180).start();
@@ -207,6 +245,9 @@ final class Panel {
             panel.setTranslationX(dp(24));
             backdrop.setVisibility(View.GONE);
             scrim.setVisibility(View.GONE);
+            leftScrim.setVisibility(View.GONE);
+            topScrim.setVisibility(View.GONE);
+            bottomScrim.setVisibility(View.GONE);
         }
     }
 

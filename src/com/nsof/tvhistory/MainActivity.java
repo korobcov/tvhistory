@@ -1410,8 +1410,8 @@ public class MainActivity extends Activity {
 
         TextView name = new TextView(this);
         name.setText(label);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        name.setTextColor(0xFFD5D9E0);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        name.setTextColor(0xFFE7EBF1);
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER_VERTICAL);
@@ -1961,11 +1961,11 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(10));
         if (focused) {
-            d.setColor(0x1AFFFFFF);
+            d.setColor(0xF22A303A);
             d.setStroke(dp(2), Ui.accent(prefs));
         } else {
-            d.setColor(0x00000000);
-            d.setStroke(dp(1), 0x1FFFFFFF);
+            d.setColor(0xD91C2028);
+            d.setStroke(dp(1), 0x26FFFFFF);
         }
         return d;
     }
