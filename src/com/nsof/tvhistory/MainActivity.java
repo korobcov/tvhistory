@@ -181,9 +181,6 @@ public class MainActivity extends Activity {
                 if (header.getHeight() > 0) scroller.setPadding(0, header.getHeight(), 0, 0);
             }
         });
-        buildShelfMenu();
-        frame.addView(menuHost, new FrameLayout.LayoutParams(
-                dp(220), FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
         clockHandler.postDelayed(tick, 20_000);
     }
@@ -318,6 +315,24 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setColor(focused ? 0x1AFFFFFF : 0x00000000);
         return d;
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+            View focus = getCurrentFocus();
+            if (focus instanceof Card) {
+                // Back to the app the poster belongs to, not to a random tile.
+                String pkg = ((Card) focus).pkg();
+                View tile = pkg == null ? null : appTiles.get(pkg);
+                if (tile == null) tile = selectedPkg == null ? null : appTiles.get(selectedPkg);
+                if (tile != null) {
+                    tile.requestFocus();
+                    return true;
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override public void onBackPressed() {
@@ -789,11 +804,9 @@ public class MainActivity extends Activity {
                     @Override public void onClick(View v) { open(item); }
                 }, new Runnable() {
                     @Override public void run() { askMenu(item, shelf); }
-                }, prefs, shelf.continueShelf);
+                }, prefs, true);
                 card.setTag(shelf.id);
-                card.setLeftEdge(new Runnable() {
-                    @Override public void run() { openShelfMenu(shelf.id); }
-                });
+
                 card.setFocusListener(new Card.FocusListener() {
                     @Override public void onFocusChange(boolean focused) {
                         if (focused) details.show(item);

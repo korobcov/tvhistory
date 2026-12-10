@@ -22,6 +22,7 @@ final class Card extends LinearLayout {
     }
 
     private final ImageView poster;
+    private final String pkg;
     private TextView titleView;
     private final int widthPx;
     private View ring;
@@ -36,6 +37,7 @@ final class Card extends LinearLayout {
         super(ctx);
         final int W = landscape ? Math.round(widthFor(prefs) * 1.12f) : widthFor(prefs);
         final Ui.Theme theme = Ui.of(prefs);
+        pkg = item.pkg;
         setOrientation(VERTICAL);
         setFocusable(true);
         setPadding(dp(6), dp(6), dp(6), dp(6));
@@ -224,6 +226,10 @@ final class Card extends LinearLayout {
     }
 
     private FocusListener focusListener;
+
+    String pkg() {
+        return pkg;
+    }
 
     void setFocusListener(FocusListener listener) {
         focusListener = listener;

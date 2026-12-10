@@ -78,7 +78,7 @@ final class Panel {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 27);
         title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         title.setTextColor(0xFFF2F2F5);
-        title.setMaxLines(3);
+        title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         panel.addView(title);
 
@@ -95,7 +95,7 @@ final class Panel {
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         overview.setTextColor(0xFFCBD5E1);
         overview.setLineSpacing(dp(4), 1f);
-        overview.setMaxLines(3);
+        overview.setMaxLines(2);
         overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         overviewScroll.addView(overview);
         panel.addView(overviewScroll, new LinearLayout.LayoutParams(
