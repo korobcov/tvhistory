@@ -46,7 +46,7 @@ final class DiskCache {
         File d = dir(ctx, "img");
         if (d == null) return null;
         File f = new File(d, name(url));
-        if (!f.exists()) return null;
+        if (!f.exists() || f.length() == 0) return null;
         Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
         if (bmp == null) f.delete();          // truncated by a kill: drop it
         else f.setLastModified(System.currentTimeMillis());
@@ -57,11 +57,22 @@ final class DiskCache {
         File d = dir(ctx, "img");
         if (d == null) return;
         File f = new File(d, name(url));
+        // Written to a temporary file and renamed: a picture read from the cache while another
+        // thread was still writing it decoded as half a poster with grey below it.
+        File tmp = new File(d, name(url) + ".tmp");
         OutputStream out = null;
         try {
-            out = new FileOutputStream(f);
+            out = new FileOutputStream(tmp);
             bmp.compress(Bitmap.CompressFormat.JPEG, 90, out);
+            out.flush();
+            closeQuietly(out);
+            out = null;
+            if (!tmp.renameTo(f)) {
+                tmp.delete();
+                return;
+            }
         } catch (Exception ignored) {
+            tmp.delete();
         } finally {
             closeQuietly(out);
         }

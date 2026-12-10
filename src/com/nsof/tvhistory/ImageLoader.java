@@ -16,6 +16,9 @@ import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Set;
+import java.util.Collections;
+import java.util.HashSet;
 
 /** Downloads posters in the background; no libraries, http(s) and content:// both. */
 final class ImageLoader {
@@ -26,6 +29,9 @@ final class ImageLoader {
                 @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
             };
     private static final AtomicInteger TOKEN = new AtomicInteger();
+    /** URLs being downloaded right now: two cards asking for one picture must not race. */
+    private static final Set<String> IN_FLIGHT =
+            Collections.synchronizedSet(new HashSet<String>());
     /** Posters rounded once, in the background: clipToOutline on a whole card was too slow here. */
     private static final LruCache<String, Bitmap> ROUNDED =
             new LruCache<String, Bitmap>(24 * 1024 * 1024) {
@@ -54,9 +60,19 @@ final class ImageLoader {
         POOL.execute(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = DiskCache.readBitmap(ctx, uri);
-                if (bmp == null) {
-                    bmp = fetch(ctx, uri);
-                    if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                if (bmp == null && IN_FLIGHT.add(uri)) {
+                    try {
+                        bmp = fetch(ctx, uri);
+                        if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                    } finally {
+                        IN_FLIGHT.remove(uri);
+                    }
+                } else if (bmp == null) {
+                    // Someone else is fetching the same picture: wait for it briefly.
+                    for (int i = 0; i < 20 && bmp == null; i++) {
+                        try { Thread.sleep(100); } catch (InterruptedException ignored) { }
+                        bmp = DiskCache.readBitmap(ctx, uri);
+                    }
                 }
                 if (bmp == null) return;
                 final Bitmap ready = bmp;
@@ -104,9 +120,19 @@ final class ImageLoader {
         POOL.execute(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = DiskCache.readBitmap(ctx, uri);
-                if (bmp == null) {
-                    bmp = fetch(ctx, uri);
-                    if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                if (bmp == null && IN_FLIGHT.add(uri)) {
+                    try {
+                        bmp = fetch(ctx, uri);
+                        if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                    } finally {
+                        IN_FLIGHT.remove(uri);
+                    }
+                } else if (bmp == null) {
+                    // Someone else is fetching the same picture: wait for it briefly.
+                    for (int i = 0; i < 20 && bmp == null; i++) {
+                        try { Thread.sleep(100); } catch (InterruptedException ignored) { }
+                        bmp = DiskCache.readBitmap(ctx, uri);
+                    }
                 }
                 if (bmp == null) return;
                 final Bitmap ready = bmp;
@@ -207,9 +233,19 @@ final class ImageLoader {
         POOL.execute(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = DiskCache.readBitmap(ctx, uri);
-                if (bmp == null) {
-                    bmp = fetch(ctx, uri);
-                    if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                if (bmp == null && IN_FLIGHT.add(uri)) {
+                    try {
+                        bmp = fetch(ctx, uri);
+                        if (bmp != null) DiskCache.writeBitmap(ctx, uri, bmp);
+                    } finally {
+                        IN_FLIGHT.remove(uri);
+                    }
+                } else if (bmp == null) {
+                    // Someone else is fetching the same picture: wait for it briefly.
+                    for (int i = 0; i < 20 && bmp == null; i++) {
+                        try { Thread.sleep(100); } catch (InterruptedException ignored) { }
+                        bmp = DiskCache.readBitmap(ctx, uri);
+                    }
                 }
                 if (bmp == null) return;
                 final Bitmap ready = bmp;

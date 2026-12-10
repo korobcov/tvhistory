@@ -61,14 +61,14 @@
 
 ## الإصدار والتوثيق
 
-الإصدار الحالي — **0.4.2**. الإصدار يُمرَّر إلى `aapt2` من `build.sh` (`VERSION_NAME`،
+الإصدار الحالي — **0.4.3**. الإصدار يُمرَّر إلى `aapt2` من `build.sh` (`VERSION_NAME`،
 `VERSION_CODE`) ويظهر في «حول التطبيق».
 
 الإصدارات يبنيها GitHub Actions (`.github/workflows/release.yml`): ضع وسمًا — ويُرفَق ملف APK
 بالإصدار.
 
 ```bash
-git tag v0.4.2 && git push origin v0.4.2      # بناء الإصدار ونشره
+git tag v0.4.3 && git push origin v0.4.2      # بناء الإصدار ونشره
 ./build.sh                                 # أو البناء محليًا: out/app.apk
 ```
 
