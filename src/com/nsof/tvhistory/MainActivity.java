@@ -983,10 +983,11 @@ public class MainActivity extends Activity {
                 }
             }
             scroll.addView(line);
-            // MATCH_PARENT: the row must respect the block's right inset, otherwise it stretches to
-            // the whole line width and the posters slide under the detail panel.
-            block.addView(scroll, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            // The row is capped at ~58% of the screen width: posters can never reach the panel,
+            // even when scrolled.
+            int rowW = (int) (getResources().getDisplayMetrics().widthPixels * 0.58f);
+            block.addView(scroll, new LinearLayout.LayoutParams(rowW,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
             // At the end of a row the scroll stops a few pixels short of a card boundary, which
             // leaves the first card cut at the edge. A tail on the right makes the end land on a
             // boundary too, so the last cards keep the same margin as everywhere else.
