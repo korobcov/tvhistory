@@ -13,7 +13,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -412,10 +411,12 @@ public class MainActivity extends Activity {
             none.setPadding(dp(8), 0, 0, dp(12));
             block.addView(none);
         } else {
-            HorizontalScrollView scroll = new HorizontalScrollView(this);
+            Row scroll = new Row(this);
+            scroll.setStep(Card.widthFor(prefs) + dp(16));
             scroll.setHorizontalScrollBarEnabled(false);
-            scroll.setClipChildren(false);
-            scroll.setClipToPadding(false);
+            // The row is clipped to its own bounds: without that a scrolled row paints the tail of
+            // the previous card in the page margin, and the row looks shifted against the one below.
+            scroll.setClipChildren(true);
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
             line.setClipChildren(false);
@@ -480,6 +481,22 @@ public class MainActivity extends Activity {
             }
             scroll.addView(line);
             block.addView(scroll);
+            // At the end of a row the scroll stops a few pixels short of a card boundary, which
+            // leaves the first card cut at the edge. A tail on the right makes the end land on a
+            // boundary too, so the last cards keep the same margin as everywhere else.
+            final Row row = scroll;
+            final LinearLayout content = line;
+            scroll.post(new Runnable() {
+                @Override public void run() {
+                    int view = row.getWidth();
+                    int width = content.getWidth();
+                    if (view <= 0 || width <= view) return;
+                    int step = Card.widthFor(prefs) + dp(16);
+                    int rest = (width - view) % step;
+                    if (rest == 0) return;
+                    content.setPadding(0, dp(4), step - rest, dp(4));
+                }
+            });
         }
 
         blocks.put(shelf.id, block);
