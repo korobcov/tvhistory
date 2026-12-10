@@ -111,10 +111,10 @@ final class Panel {
         panel.setAlpha(0f);
 
         title = new TextView(host);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 27);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
         title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         title.setTextColor(0xFFF2F2F5);
-        title.setMaxLines(2);
+        title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         panel.addView(title);
 
@@ -131,7 +131,7 @@ final class Panel {
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         overview.setTextColor(0xFFCBD5E1);
         overview.setLineSpacing(dp(4), 1f);
-        overview.setMaxLines(4);
+        overview.setMaxLines(3);
         overview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         overviewScroll.addView(overview);
         panel.addView(overviewScroll, new LinearLayout.LayoutParams(
@@ -162,7 +162,7 @@ final class Panel {
 
         // A fixed column on the right: it never covers the posters, which get the same width back
         // as padding, and it never slides over the shelf below.
-        panelWidth = Math.min((int) (host.getResources().getDisplayMetrics().widthPixels * 0.34f), dp(620));
+        panelWidth = Math.min((int) (host.getResources().getDisplayMetrics().widthPixels * 0.30f), dp(560));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.END | Gravity.TOP;
