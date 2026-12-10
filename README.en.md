@@ -78,7 +78,7 @@ instead of jumping back to the top.
 
 - **Display** — interface language (system / Russian / English), poster size (small / medium / large), the app label, the season/episode
   line, each shelf on or off, and whether Kinopoisk's adverts are filtered out.
-- **Shelves** — order of the shelves (by name / by number of titles / by recency / **manual**), where
+- **Shelves** — which shelves to show (every discovered shelf with a toggle), order of the shelves (by name / by number of titles / by recency / **manual**), where
   "Continue watching" goes, and the order inside a shelf.
 - **Presses** — what OK on a card does (title page or straight into the service) and whether a held
   OK offers to hide.

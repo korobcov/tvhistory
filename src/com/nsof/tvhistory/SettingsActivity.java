@@ -174,12 +174,6 @@ public class SettingsActivity extends Activity {
                 toggle(T.of("Сезон и серия на карточке"), prefs.showEpisode(), new Setter() {
                     @Override public void set(boolean v) { prefs.showEpisode(v); }
                 });
-                toggle(T.of("Полка «Продолжить просмотр»"), prefs.showContinue(), new Setter() {
-                    @Override public void set(boolean v) { prefs.showContinue(v); }
-                });
-                toggle(T.of("Полки «Избранное»"), prefs.showFavourites(), new Setter() {
-                    @Override public void set(boolean v) { prefs.showFavourites(v); }
-                });
                 toggle(T.of("Прятать рекламу Кинопоиска"), prefs.hideKinopoiskAds(), new Setter() {
                     @Override public void set(boolean v) { prefs.hideKinopoiskAds(v); }
                 });
@@ -208,6 +202,20 @@ public class SettingsActivity extends Activity {
                             }
                         });
                 hint(T.of("«Вручную» расставляется на главном экране: влево на первой карточке, затем ↑↓ и ОК"));
+                toggle(T.of("Полка «Продолжить просмотр»"), prefs.showContinue(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showContinue(v); }
+                });
+                toggle(T.of("Полки «Избранное»"), prefs.showFavourites(), new Setter() {
+                    @Override public void set(boolean v) { prefs.showFavourites(v); }
+                });
+                hint(T.of("Какие полки показывать"));
+                for (final String[] shelf : MainActivity.shelfInventory(this)) {
+                    final String id = shelf[0];
+                    toggle(shelf[1], !prefs.shelfHidden(id), new Setter() {
+                        @Override public void set(boolean v) { prefs.shelfHidden(id, !v); }
+                    });
+                }
+
                 break;
 
             case 2:

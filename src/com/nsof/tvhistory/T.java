@@ -128,6 +128,7 @@ final class T {
         EN.put(" серия", " episode");
         EN.put(" сезон, ", " season, ");
         EN.put("Арабский", "Arabic");
+        EN.put("Какие полки показывать", "Which shelves to show");
     }
 
     static {
@@ -241,6 +242,7 @@ final class T {
         AR.put(" серия", " الحلقة");
         AR.put(" сезон, ", " الموسم، ");
         AR.put("Арабский", "العربية");
+        AR.put("Какие полки показывать", "أي الأرفف تُعرض");
     }
 
     private T() {}

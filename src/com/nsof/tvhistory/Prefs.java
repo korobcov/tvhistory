@@ -35,6 +35,26 @@ final class Prefs {
 
     void showEpisode(boolean v) { sp.edit().putBoolean("show_episode", v).apply(); }
 
+    /** Shelves switched off by id: "continue" or "app:<package>". */
+    java.util.Set<String> hiddenShelves() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        String raw = sp.getString("hidden_shelves", "");
+        for (String line : raw.split("\n")) {
+            if (!line.trim().isEmpty()) out.add(line.trim());
+        }
+        return out;
+    }
+
+    boolean shelfHidden(String id) { return hiddenShelves().contains(id); }
+
+    void shelfHidden(String id, boolean hidden) {
+        java.util.Set<String> set = hiddenShelves();
+        if (hidden) set.add(id); else set.remove(id);
+        StringBuilder sb = new StringBuilder();
+        for (String s : set) sb.append(s).append('\n');
+        sp.edit().putString("hidden_shelves", sb.toString()).apply();
+    }
+
     boolean showContinue() { return sp.getBoolean("show_continue", true); }
 
     void showContinue(boolean v) { sp.edit().putBoolean("show_continue", v).apply(); }

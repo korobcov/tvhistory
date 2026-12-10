@@ -3,9 +3,9 @@
 # Works locally and in CI: SDK paths come from env, everything else has sane defaults.
 set -e
 
-VERSION_NAME="${VERSION_NAME:-0.4}"
-# The code is derived from the name (0.3 → 300) so that a local build and a CI build of the same
-# version compare equal, and every release still updates over the previous one.
+VERSION_NAME="${VERSION_NAME:-0.4.1}"
+# The code is derived from the name (0.4.1 → 401, 0.4 → 400) so that a local build and a CI build
+# of the same version compare equal, and every release still updates over the previous one.
 if [ -z "${VERSION_CODE:-}" ]; then
   VERSION_CODE=$(awk -F. '{m=($2==""?0:$2); p=($3==""?0:$3); printf "%d", $1*10000 + m*100 + p}' <<<"$VERSION_NAME")
 fi

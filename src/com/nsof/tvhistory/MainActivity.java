@@ -167,6 +167,12 @@ public class MainActivity extends Activity {
             }
         }
 
+        // Shelves the viewer switched off in the settings.
+        java.util.Iterator<Shelf> it = shelves.iterator();
+        while (it.hasNext()) {
+            if (prefs.shelfHidden(it.next().id)) it.remove();
+        }
+
         orderShelves();
         for (Shelf s : shelves) orderItems(s);
     }
@@ -741,6 +747,43 @@ public class MainActivity extends Activity {
             "com.google.android.tvrecommendations",
             "com.google.android.videos",
             "com.android.vending"));
+
+    /** Shelf ids and labels the provider knows right now — used by the settings screen. */
+    static List<String[]> shelfInventory(android.content.Context ctx) {
+        List<String[]> out = new ArrayList<>();
+        out.add(new String[]{"continue", T.of("Продолжить просмотр")});
+        TreeMap<String, String> apps = new TreeMap<>(
+                java.text.Collator.getInstance(new java.util.Locale("ru", "RU")));
+        Cursor c = null;
+        try {
+            c = ctx.getContentResolver().query(Uri.parse(PREVIEW),
+                    new String[]{"package_name"}, null, null, null);
+            while (c != null && c.moveToNext()) {
+                String pkg = str(c, "package_name");
+                if (pkg == null || NOISE.contains(pkg) || apps.containsKey(pkg)) continue;
+                ApplicationInfo ai = appInfoIn(ctx, pkg);
+                if (ai == null) continue;
+                CharSequence name = ctx.getPackageManager().getApplicationLabel(ai);
+                apps.put(pkg, name == null ? pkg : name.toString());
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        for (java.util.Map.Entry<String, String> e : apps.entrySet()) {
+            out.add(new String[]{"app:" + e.getKey(), T.of("Избранное · ") + e.getValue()});
+        }
+        return out;
+    }
+
+    private static ApplicationInfo appInfoIn(android.content.Context ctx, String pkg) {
+        try {
+            ApplicationInfo ai = ctx.getPackageManager().getApplicationInfo(pkg, 0);
+            return ai.enabled ? ai : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     private ApplicationInfo appInfo(String pkg) {
         if (pkg == null || pkg.isEmpty()) return null;
