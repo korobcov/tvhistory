@@ -109,6 +109,8 @@ public class DetailActivity extends Activity {
         overview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         overview.setTextColor(0xFFCFCFD6);
         overview.setLineSpacing(dp(4), 1f);
+        // The inset is always there: adding it on focus shifted the text down a few pixels.
+        overview.setPadding(dp(16), dp(12), dp(16), dp(12));
         right.addView(overview);
 
         LinearLayout buttons = new LinearLayout(this);
@@ -151,7 +153,6 @@ public class DetailActivity extends Activity {
                 bg.setColor(focused ? Ui.focusSurface(new Prefs(DetailActivity.this)) : 0x00000000);
                 bg.setStroke(dp(2), focused ? Ui.accent(new Prefs(DetailActivity.this)) : 0x00000000);
                 overview.setBackground(bg);
-                overview.setPadding(dp(16), dp(12), dp(16), dp(12));
             }
         });
         description.setOnKeyListener(new View.OnKeyListener() {

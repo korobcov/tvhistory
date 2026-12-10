@@ -2,16 +2,19 @@ package com.nsof.tvhistory;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,6 +35,8 @@ public class SettingsActivity extends Activity {
     private final java.util.Map<String, View> shelfUp = new java.util.HashMap<>();
     private final java.util.Map<String, View> shelfDown = new java.util.HashMap<>();
     private String pendingShelfFocus;
+    private String orderMovingId;
+    private final Map<String, View> orderRows = new HashMap<>();
     private boolean pendingShelfFocusDown;
     private LinearLayout rows;
     /** Holds nothing but the shelf rows, so a move can swap two children instead of a rebuild. */
@@ -108,10 +113,33 @@ public class SettingsActivity extends Activity {
         rebuild();
     }
 
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        // The picked-up shelf follows Up/Down; handled here so the scrolling parent cannot take it.
+        if (level == 3 && orderMovingId != null && e.getAction() == KeyEvent.ACTION_DOWN) {
+            int code = e.getKeyCode();
+            if (code == KeyEvent.KEYCODE_DPAD_UP) {
+                moveOrderRow(orderMovingId, -1);
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
+                moveOrderRow(orderMovingId, 1);
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
     @Override public void onBackPressed() {
         if (level == 2) {
             level = 1;
             focusRow = choiceLabel;
+            rebuild();
+            return;
+        }
+        if (level == 3) {
+            orderMovingId = null;
+            level = 1;
+            focusRow = T.of("Изменить порядок полок");
             rebuild();
             return;
         }
@@ -143,6 +171,9 @@ public class SettingsActivity extends Activity {
         } else if (level == 2) {
             title.setText(T.of("Выбрать"));
             for (int i = 0; i < choiceOptions.length; i++) optionRow(i);
+        } else if (level == 3) {
+            title.setText(T.of("Порядок полок"));
+            buildOrderRows();
         } else {
             title.setText(SECTIONS[section]);
             buildSectionRows();
@@ -243,21 +274,19 @@ public class SettingsActivity extends Activity {
                                         : i == 2 ? Prefs.SORT_MANUAL : Prefs.SORT_RECENT);
                             }
                         });
-                hint(T.of("Порядок полок меняется стрелками здесь же; выбранный порядок — «Вручную»"));
-                toggle(T.of("Полка «Продолжить просмотр»"), prefs.showContinue(), new Setter() {
-                    @Override public void set(boolean v) { prefs.showContinue(v); }
+                group(T.of("Порядок"));
+                row(T.of("Изменить порядок полок"), null, new Runnable() {
+                    @Override public void run() {
+                        level = 3;
+                        rebuild();
+                    }
                 });
-                toggle(T.of("Полки «Избранное»"), prefs.showFavourites(), new Setter() {
-                    @Override public void set(boolean v) { prefs.showFavourites(v); }
-                });
-                hint(T.of("Полки: стрелки меняют порядок, «Да/Нет» — показывать"));
-                shelfBox = new LinearLayout(this);
-                shelfBox.setOrientation(LinearLayout.VERTICAL);
-                rows.addView(shelfBox);
+                group(T.of("Какие полки показывать"));
                 for (final String[] shelf : orderedShelves()) {
-                    shelfRow(shelf[0], shelf[1]);
+                    switchRow(shelf[1], !prefs.shelfHidden(shelf[0]), new Setter() {
+                        @Override public void set(boolean v) { prefs.shelfHidden(shelf[0], !v); }
+                    });
                 }
-
                 break;
 
             case 2:
@@ -386,57 +415,145 @@ public class SettingsActivity extends Activity {
     // — rows —
 
     /** One shelf in the list: its name, then ▲ ▼ and the Да/Нет switch under it. */
-    private void shelfRow(final String id, String label) {
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.VERTICAL);
+    /** The order screen: press OK on a shelf to pick it up, ▲▼ move it, OK puts it down. */
+    private void buildOrderRows() {
+        orderRows.clear();
+        shelfBox = new LinearLayout(this);
+        shelfBox.setOrientation(LinearLayout.VERTICAL);
+        rows.addView(shelfBox);
+        for (String[] shelf : orderedShelves()) orderRow(shelf[0], shelf[1]);
+        hint(T.of("ОК — взять полку, ▲▼ — двигать, ОК — готово"));
+    }
+
+    private void orderRow(final String id, String label) {
+        final LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setFocusable(true);
+        line.setClickable(true);
+        line.setPaddingRelative(dp(22), dp(13), dp(22), dp(13));
         line.setBackground(face(false));
-        line.setPaddingRelative(dp(22), dp(12), dp(22), dp(12));
-        line.setClipChildren(false);
+
+        final TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        name.setTextColor(0xFFEDEDF0);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        line.addView(name);
+
+        final TextView marks = new TextView(this);
+        marks.setText("▲▼");
+        marks.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        marks.setTextColor(Ui.accent(prefs));
+        marks.setPadding(dp(10), 0, 0, 0);
+        marks.setVisibility(View.GONE);
+        line.addView(marks);
+
+        line.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                boolean moving = id.equals(orderMovingId);
+                line.setBackground(moving ? movingFace() : face(focused));
+            }
+        });
+        line.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                orderMovingId = id.equals(orderMovingId) ? null : id;
+                marks.setVisibility(id.equals(orderMovingId) ? View.VISIBLE : View.GONE);
+                line.setBackground(id.equals(orderMovingId) ? movingFace() : face(true));
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(6);
+        line.setLayoutParams(lp);
+        (shelfBox != null ? shelfBox : rows).addView(line);
+        rowViews.put(label, line);
+        orderRows.put(id, line);
+        if (firstRow == null) firstRow = line;
+    }
+
+    /** Swaps the picked-up shelf with its neighbour and keeps the focus on it. */
+    private void moveOrderRow(String id, int delta) {
+        java.util.List<String> order = currentOrder();
+        int from = order.indexOf(id);
+        int to = from + delta;
+        if (from < 0 || to < 0 || to >= order.size()) return;
+        java.util.Collections.swap(order, from, to);
+        prefs.shelfOrder(order);
+        prefs.shelfSort(Prefs.SORT_MANUAL);
+
+        View line = orderRows.get(id);
+        if (line == null || shelfBox == null) return;
+        int childIndex = shelfBox.indexOfChild(line);
+        if (childIndex < 0) return;
+        shelfBox.removeView(line);
+        int target = Math.max(0, Math.min(to, shelfBox.getChildCount()));
+        shelfBox.addView(line, target);
+        line.requestFocus();
+    }
+
+    private GradientDrawable movingFace() {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0xFF3A3942);
+        d.setStroke(dp(2), Ui.accent(prefs));
+        return d;
+    }
+
+    /** A row with a real switch on the right: one press shows or hides the shelf. */
+    private void switchRow(String label, boolean value, final Setter setter) {
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setFocusable(true);
+        line.setClickable(true);
+        line.setPadding(dp(28), dp(11), dp(28), dp(11));
+        line.setBackground(face(false));
 
         TextView name = new TextView(this);
         name.setText(label);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        name.setTextColor(0xFFE6E1E6);
-        name.setSingleLine(true);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        name.setTextColor(0xFFEDEDF0);
+        name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         line.addView(name);
 
-        LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setGravity(Gravity.END);
-        controls.setPadding(0, dp(8), 0, 0);
+        final Switch sw = new Switch(this);
+        sw.setChecked(value);
+        sw.setFocusable(false);
+        sw.setClickable(false);
+        int accent = Ui.accent(prefs);
+        int trackOn = (accent & 0x00FFFFFF) | 0x66000000;
+        // On — the accent of the colour scheme, off — plainly grey, so the state reads at a glance.
+        sw.setThumbTintList(new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{accent, 0xFF6B6B74}));
+        sw.setTrackTintList(new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{trackOn, 0xFF34333A}));
+        line.addView(sw);
 
-        final TextView up = chip("▲");
-        final TextView down = chip("▼");
-        final TextView state = chip(prefs.shelfHidden(id) ? T.of("Нет") : T.of("Да"));
-
-        up.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { moveShelf(id, -1, false); }
-        });
-        down.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { moveShelf(id, 1, true); }
-        });
-        state.setOnClickListener(new View.OnClickListener() {
+        line.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                boolean hide = !prefs.shelfHidden(id);
-                prefs.shelfHidden(id, hide);
-                state.setText(hide ? T.of("Нет") : T.of("Да"));
+                boolean next = !sw.isChecked();
+                sw.setChecked(next);
+                setter.set(next);
+            }
+        });
+        line.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean focused) {
+                v.setBackground(face(focused));
             }
         });
 
-        controls.addView(up);
-        controls.addView(down, chipParams(dp(8)));
-        controls.addView(state, chipParams(dp(8)));
-        line.addView(controls);
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(8);
-        line.setLayoutParams(lp);
-        (shelfBox != null ? shelfBox : rows).addView(line);
-
-        shelfUp.put(id, up);
-        shelfDown.put(id, down);
+        rows.addView(line, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (firstRow == null) firstRow = line;
+        rowViews.put(label, line);
     }
 
     /** The stored order, completed with every shelf the provider knows and the stored one lacks. */
@@ -469,9 +586,9 @@ public class SettingsActivity extends Activity {
         v.setText(text);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         v.setGravity(Gravity.CENTER);
-        v.setMinWidth(dp(44));
-        v.setMinHeight(dp(42));
-        v.setPadding(dp(10), dp(6), dp(10), dp(6));
+        v.setMinWidth(dp(38));
+        v.setMinHeight(dp(40));
+        v.setPadding(dp(8), dp(6), dp(8), dp(6));
         v.setTextColor(0xFFE6E1E6);
         v.setBackground(face(false));
         v.setFocusable(true);
