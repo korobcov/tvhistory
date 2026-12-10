@@ -432,6 +432,24 @@ public class MainActivity extends Activity {
                 else beginReorder(shelf);
             }
         });
+        // The button sits at the very edge of the row: left from it must not slide to another
+        // shelf, and right/down return to the first card.
+        sort.setOnKeyListener(new View.OnKeyListener() {
+            @Override public boolean onKey(View v, int keyCode, KeyEvent e) {
+                if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    List<View> cards = shelfCards.get(shelf.id);
+                    if (cards != null && !cards.isEmpty()) {
+                        cards.get(0).requestFocus();
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.rightMargin = dp(12);
@@ -658,8 +676,9 @@ public class MainActivity extends Activity {
                         sort.post(new Runnable() {
                             @Override public void run() { sort.requestFocus(); }
                         });
-                        return true;
                     }
+                    // Same as the right edge: without this the focus search slides to another shelf.
+                    return true;
                 }
             }
         }
