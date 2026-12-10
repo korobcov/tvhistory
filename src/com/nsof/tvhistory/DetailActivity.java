@@ -3,8 +3,13 @@ package com.nsof.tvhistory;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -199,7 +204,7 @@ public class DetailActivity extends Activity {
                 if (item == null) {
                     // No TMDB match: the service's own still, blurred, still beats a black page.
                     ImageLoader.loadBackdrop(DetailActivity.this, providerPoster, backdrop);
-                    meta.setText(metaLine(null, null, 0));
+                    meta.setText(metaLine(null, null, 0, null));
                     overview.setText(T.of("Описание не найдено."));
                     loadYoutubeOverview();
                     return;
@@ -220,16 +225,17 @@ public class DetailActivity extends Activity {
                 if (url != null) ImageLoader.loadFill(DetailActivity.this, url, poster);
                 String bg = Tmdb.backdropUrl(item);
                 if (bg != null) ImageLoader.loadBackdrop(DetailActivity.this, bg, backdrop);
-                final String base = metaLine(Tmdb.year(item), Tmdb.kind(item),
-                        new Prefs(DetailActivity.this).showTmdb() ? Tmdb.rating(item) : 0);
-                meta.setText(base);
+                final String year = Tmdb.year(item);
+                final String kind = Tmdb.kind(item);
+                final double tmdb = new Prefs(DetailActivity.this).showTmdb() ? Tmdb.rating(item) : 0;
+                meta.setText(metaLine(year, kind, tmdb, null));
                 if (!Youtube.isYoutube(appPackage)) {
                     String omdbTitle = Tmdb.text(item, "original_title");
                     if (omdbTitle == null) omdbTitle = Tmdb.text(item, "title");
                     Omdb.ratings(DetailActivity.this, omdbTitle, Tmdb.year(item),
                             getIntent().getBooleanExtra("series", false), new Omdb.Callback() {
                                 @Override public void onResult(String ratings) {
-                                    if (ratings != null && !isFinishing()) meta.setText(base + " · " + ratings);
+                                    if (!isFinishing()) meta.setText(metaLine(year, kind, tmdb, ratings));
                                 }
                             });
                 }
@@ -295,17 +301,65 @@ public class DetailActivity extends Activity {
     }
 
     /** "2010 • сериал • 8.5 TMDB • 9 сезон, 1 серия • Plex" — the parts that are known. */
-    private String metaLine(String year, String kind, double rating) {
-        StringBuilder sb = new StringBuilder();
+    /**
+     * The line under the title: year, kind, the app's own icon, the episode, then every rating in
+     * order. The icon stands where the service name used to be — it is recognised faster than a word.
+     */
+    private CharSequence metaLine(String year, String kind, double rating, String ratings) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
         if (year != null) sb.append(year);
-        if (kind != null) sb.append(sb.length() > 0 ? "  •  " : "").append(kind);
-        if (rating > 0) sb.append(sb.length() > 0 ? "  •  " : "")
-                .append(String.format(java.util.Locale.ROOT, "%.1f", rating)).append(" TMDB");
+        if (kind != null) { sep(sb); sb.append(kind); }
         if (season > 0 && episode > 0) {
-            sb.append(sb.length() > 0 ? "  •  " : "").append(T.seasonEpisode(season, episode));
+            sep(sb); sb.append(T.seasonEpisode(season, episode));
         }
-        if (appName != null) sb.append(sb.length() > 0 ? "  •  " : "").append(appName);
-        return sb.toString();
+        Drawable icon = appIcon();
+        if (icon != null) {
+            Bitmap bmp = toBitmap(icon, dp(22));
+            if (bmp != null) {
+                sep(sb);
+                int at = sb.length();
+                sb.append("\uFFFC");
+                sb.setSpan(new ImageSpan(this, bmp, ImageSpan.ALIGN_CENTER), at, at + 1,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        } else if (appName != null) {
+            sep(sb);
+            sb.append(appName);
+        }
+        if (rating > 0) {
+            sep(sb);
+            sb.append(String.format(java.util.Locale.ROOT, "%.1f", rating)).append(" TMDB");
+        }
+        if (ratings != null && !ratings.isEmpty()) {
+            sep(sb);
+            sb.append(ratings);
+        }
+        return sb;
+    }
+
+    private void sep(SpannableStringBuilder sb) {
+        if (sb.length() > 0) sb.append("  •  ");
+    }
+
+    private Drawable appIcon() {
+        if (appPackage == null || appPackage.isEmpty()) return null;
+        try {
+            return getPackageManager().getApplicationIcon(appPackage);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Bitmap toBitmap(Drawable drawable, int size) {
+        try {
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            drawable.setBounds(0, 0, size, size);
+            drawable.draw(canvas);
+            return bmp;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** True for services whose link leads to the title's page; the rest only get their app opened. */
