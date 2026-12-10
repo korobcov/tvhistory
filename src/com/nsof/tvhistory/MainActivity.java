@@ -56,8 +56,6 @@ public class MainActivity extends Activity {
     private ScrollView menuHost;
     private LinearLayout menuList;
     private boolean menuOpen;
-    private boolean menuMoving;
-    private String menuMovingId;
     private View menuReturn;
     /** Where the focus must land after a rebuild: the card that was opened, or the gear button. */
     private String returnShelfId;
@@ -155,82 +153,34 @@ public class MainActivity extends Activity {
     private void openShelfMenu(String shelfId) {
         if (menuOpen) return;
         menuReturn = getCurrentFocus();
-        menuMoving = false;
-        menuMovingId = null;
-        buildMenuItems(shelfId);
-        menuOpen = true;
-        menuHost.setVisibility(View.VISIBLE);
-        menuHost.animate().translationX(0f).setDuration(180).start();
-    }
-
-    /** Fills the shelf list; a long press on an item turns on the reorder mode for it. */
-    private void buildMenuItems(String focusId) {
         menuList.removeAllViews();
         View focus = null;
         for (final Shelf shelf : shelves) {
-            final boolean moving = menuMoving && shelf.id.equals(menuMovingId);
             TextView item = new TextView(this);
-            item.setText(moving ? shelf.title + "   ▲▼" : shelf.title);
+            item.setText(shelf.title);
             item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            item.setTextColor(moving ? 0xFFF2F2F5 : 0xFFE8E8EC);
+            item.setTextColor(0xFFE8E8EC);
             item.setMaxLines(2);
             item.setEllipsize(android.text.TextUtils.TruncateAt.END);
             item.setPadding(dp(20), dp(12), dp(16), dp(12));
             item.setFocusable(true);
             item.setClickable(true);
-            item.setBackground(moving ? movingFace() : menuFace(false));
+            item.setBackground(menuFace(false));
             item.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override public void onFocusChange(View v, boolean focused) {
-                    if (menuMoving && shelf.id.equals(menuMovingId)) return;
                     v.setBackground(menuFace(focused));
                 }
             });
             item.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (menuMoving && shelf.id.equals(menuMovingId)) {
-                        menuMoving = false;
-                        menuMovingId = null;
-                        buildMenuItems(shelf.id);
-                        return;
-                    }
                     closeShelfMenu(false);
                     focusShelf(shelf.id);
                 }
             });
-            item.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    menuMoving = true;
-                    menuMovingId = shelf.id;
-                    buildMenuItems(shelf.id);
-                    return true;
-                }
-            });
             item.setOnKeyListener(new View.OnKeyListener() {
                 @Override public boolean onKey(View v, int code, KeyEvent e) {
-                    if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
-                    boolean movingThis = menuMoving && shelf.id.equals(menuMovingId);
-                    if (!movingThis && code == KeyEvent.KEYCODE_DPAD_LEFT) {
-                        menuMoving = true;
-                        menuMovingId = shelf.id;
-                        buildMenuItems(shelf.id);
-                        return true;
-                    }
-                    if (movingThis && code == KeyEvent.KEYCODE_DPAD_UP) {
-                        moveShelfBlock(shelf.id, -1);
-                        return true;
-                    }
-                    if (movingThis && code == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        moveShelfBlock(shelf.id, 1);
-                        return true;
-                    }
-                    if (code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                        if (movingThis) {
-                            menuMoving = false;
-                            menuMovingId = null;
-                            buildMenuItems(shelf.id);
-                        } else {
-                            closeShelfMenu(true);
-                        }
+                    if (code == KeyEvent.KEYCODE_DPAD_RIGHT && e.getAction() == KeyEvent.ACTION_DOWN) {
+                        closeShelfMenu(true);
                         return true;
                     }
                     return false;
@@ -238,56 +188,17 @@ public class MainActivity extends Activity {
             });
             menuList.addView(item, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            if (shelf.id.equals(focusId)) focus = item;
+            if (shelf.id.equals(shelfId)) focus = item;
         }
-        {
-            TextView tip = new TextView(this);
-            tip.setText(menuMoving ? T.of("▲▼ — двигать, ОК — готово")
-                    : T.of("◀ — переставить полки"));
-            tip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            tip.setTextColor(0xFF9C9CA6);
-            tip.setPadding(dp(20), dp(16), dp(16), dp(8));
-            menuList.addView(tip);
-        }
+        menuOpen = true;
+        menuHost.setVisibility(View.VISIBLE);
+        menuHost.animate().translationX(0f).setDuration(180).start();
         if (focus != null) {
             final View target = focus;
             target.post(new Runnable() {
                 @Override public void run() { target.requestFocus(); }
             });
         }
-    }
-
-    /** Swaps a shelf with its neighbour: the stored order, the shelves list and the two blocks. */
-    private void moveShelfBlock(String id, int delta) {
-        int from = -1;
-        for (int i = 0; i < shelves.size(); i++) {
-            if (shelves.get(i).id.equals(id)) { from = i; break; }
-        }
-        int to = from + delta;
-        if (from < 0 || to < 0 || to >= shelves.size()) return;
-        List<String> order = new ArrayList<>();
-        for (Shelf s : shelves) order.add(s.id);
-        Collections.swap(order, from, to);
-        prefs.shelfOrder(order);
-        prefs.shelfSort(Prefs.SORT_MANUAL);
-        Collections.swap(shelves, from, to);
-
-        View moving = blocks.get(id);
-        View other = blocks.get(order.get(from));
-        if (moving != null && other != null && moving.getParent() == root
-                && other.getParent() == root) {
-            int a = root.indexOfChild(moving);
-            int b = root.indexOfChild(other);
-            int lo = Math.min(a, b);
-            int hi = Math.max(a, b);
-            View first = a < b ? other : moving;
-            View second = a < b ? moving : other;
-            root.removeView(moving);
-            root.removeView(other);
-            root.addView(first, lo);
-            root.addView(second, hi);
-        }
-        buildMenuItems(id);
     }
 
     private void closeShelfMenu(boolean restoreFocus) {
@@ -318,12 +229,6 @@ public class MainActivity extends Activity {
     private GradientDrawable menuFace(boolean focused) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(focused ? 0xFF2F2E34 : 0x00000000);
-        return d;
-    }
-
-    private GradientDrawable movingFace() {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(0xFF3A3942);
         return d;
     }
 
