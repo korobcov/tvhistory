@@ -25,59 +25,65 @@ final class UpdateUi {
         final Dialog dialog = new Dialog(host);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(host, 28);
-        box.setPadding(pad, dp(host, 24), pad, dp(host, 20));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF1B1B1F);
-        bg.setCornerRadius(dp(host, 14));
-        box.setBackground(bg);
+        box.setBackgroundColor(0xFF0E0E10);
+        box.setPadding(dp(host, 48), dp(host, 36), dp(host, 48), dp(host, 32));
 
         TextView title = new TextView(host);
         title.setText(T.of("Доступно обновление ") + release.version);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTextColor(0xFFF2F2F5);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 0, 0, dp(host, 40));
         box.addView(title);
 
-        TextView head = new TextView(host);
-        head.setText(T.of("Что нового") + " · " + Updater.installedVersion(host) + " → " + release.version);
-        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        head.setTextColor(0xFF9C9CA6);
-        head.setPadding(0, dp(host, 6), 0, dp(host, 12));
-        box.addView(head);
+        LinearLayout body = new LinearLayout(host);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        body.setClipChildren(false);
+
+        LinearLayout left = new LinearLayout(host);
+        left.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0.9f);
+        llp.rightMargin = dp(host, 40);
+        body.addView(left, llp);
+
+        TextView installed = new TextView(host);
+        installed.setText(T.of("Установленная версия: ") + Updater.installedVersion(host));
+        installed.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        installed.setTextColor(0xFFB6B6BE);
+        installed.setLineSpacing(dp(host, 3), 1f);
+        left.addView(installed);
+
+        TextView found = new TextView(host);
+        found.setText(T.of("Найдена новая версия: ") + release.version);
+        found.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        found.setTextColor(0xFFF2F2F5);
+        found.setLineSpacing(dp(host, 3), 1f);
+        found.setPadding(0, dp(host, 8), 0, 0);
+        left.addView(found);
 
         // Older releases are listed too, so the notes really describe everything that changed.
         ScrollView scroll = new ScrollView(host);
         scroll.setFocusable(false);
-        TextView body = new TextView(host);
-        body.setText(notes.isEmpty() ? T.of("Список изменений пуст") : notes);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        body.setTextColor(0xFFCFCFD6);
-        body.setLineSpacing(dp(host, 3), 1f);
-        scroll.addView(body);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        box.addView(scroll, slp);
+        TextView changes = new TextView(host);
+        changes.setText(notes.isEmpty() ? T.of("Список изменений пуст") : notes);
+        changes.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        changes.setTextColor(0xFFCFCFD6);
+        changes.setLineSpacing(dp(host, 4), 1f);
+        scroll.addView(changes);
+        body.addView(scroll, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.MATCH_PARENT, 1.25f));
+
+        box.addView(body, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.END);
         row.setClipChildren(false);
-        row.setPadding(0, dp(host, 14), 0, 0);
-
-        View update = button(host, T.of("Обновить"), true);
-        update.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                dialog.dismiss();
-                prefs.offeredVersion(release.version);
-                download(host, release);
-            }
-        });
-        row.addView(update);
+        row.setPadding(0, dp(host, 26), 0, 0);
 
         View cancel = button(host, T.of("Отмена"), false);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        clp.leftMargin = dp(host, 16);
-        cancel.setLayoutParams(clp);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // Do not nag about the same version again; the settings row still offers it.
@@ -86,6 +92,20 @@ final class UpdateUi {
             }
         });
         row.addView(cancel);
+
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ulp.leftMargin = dp(host, 14);
+        View update = button(host, T.of("Установить"), true);
+        update.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dialog.dismiss();
+                prefs.offeredVersion(release.version);
+                download(host, release);
+            }
+        });
+        update.setLayoutParams(ulp);
+        row.addView(update);
         box.addView(row);
 
         Ui.rtl(box);
@@ -96,9 +116,7 @@ final class UpdateUi {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
             dialog.getWindow().setGravity(Gravity.CENTER);
             android.util.DisplayMetrics dm = host.getResources().getDisplayMetrics();
-            int width = Math.min(dp(host, 820), Math.round(dm.widthPixels * 0.86f));
-            int height = Math.min(dp(host, 560), Math.round(dm.heightPixels * 0.80f));
-            dialog.getWindow().setLayout(width, height);
+            dialog.getWindow().setLayout(dm.widthPixels, dm.heightPixels);
         }
         update.requestFocus();
     }
@@ -207,13 +225,15 @@ final class UpdateUi {
     private static View button(Activity host, String label, boolean primary) {
         TextView b = new TextView(host);
         b.setText(label);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setAllCaps(true);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(host, 26), dp(host, 13), dp(host, 26), dp(host, 13));
+        b.setMinWidth(dp(host, 190));
+        b.setPadding(dp(host, 22), dp(host, 12), dp(host, 22), dp(host, 12));
         b.setFocusable(true);
         b.setClickable(true);
-        b.setTextColor(0xFFE6E1E6);
-        b.setBackground(face(host, primary, primary));
+        b.setTextColor(Ui.accent(new Prefs(host)));
+        b.setBackground(face(host, primary, false));
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(host, primary, focused));
@@ -224,13 +244,13 @@ final class UpdateUi {
 
     private static GradientDrawable face(Activity host, boolean primary, boolean focused) {
         GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(host, 10));
+        d.setCornerRadius(dp(host, 6));
         if (focused) {
             d.setColor(Ui.focusSurface(new Prefs(host)));
             d.setStroke(dp(host, 2), Ui.accent(new Prefs(host)));
         } else {
-            d.setColor(primary ? 0xFF232227 : 0xFF1F1F24);
-            d.setStroke(dp(host, 2), 0xFF33323A);
+            d.setColor(0x00000000);
+            d.setStroke(dp(host, 1), 0xFF3A3A42);
         }
         return d;
     }
