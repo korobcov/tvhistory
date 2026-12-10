@@ -1189,6 +1189,94 @@ public class MainActivity extends Activity {
         block.addView(appBadge);
     }
 
+    /** Long OK on an app tile: move it along the row or take it off the row. */
+    private void showAppMenu(final String pkg, String label) {
+        try {
+            final android.app.Dialog dialog = new android.app.Dialog(this);
+            dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(26), dp(20), dp(26), dp(20));
+            GradientDrawable glass = new GradientDrawable();
+            glass.setColor(0xF21C2028);
+            glass.setCornerRadius(dp(18));
+            glass.setStroke(dp(1), 0x1FFFFFFF);
+            box.setBackground(glass);
+
+            TextView title = new TextView(this);
+            title.setText(label);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            title.setTextColor(0xFFF2F5F8);
+            title.setPadding(0, 0, 0, dp(12));
+            box.addView(title);
+
+            View first = null;
+            String[] items = {T.of("Переместить влево"), T.of("Переместить вправо"), T.of("Скрыть с полки")};
+            for (final String item : items) {
+                TextView row = new TextView(this);
+                row.setText(item);
+                row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                row.setTextColor(0xFFEDF1F6);
+                row.setFocusable(true);
+                row.setClickable(true);
+                row.setPadding(dp(16), dp(12), dp(16), dp(12));
+                GradientDrawable face = new GradientDrawable();
+                face.setColor(0x00000000);
+                face.setCornerRadius(dp(10));
+                row.setBackground(face);
+                row.setLayoutParams(new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                row.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                    @Override public void onFocusChange(View v, boolean focused) {
+                        GradientDrawable shape = new GradientDrawable();
+                        shape.setCornerRadius(dp(10));
+                        shape.setColor(focused ? 0x33FFFFFF : 0x00000000);
+                        shape.setStroke(dp(1), focused ? 0xFF5CE1E6 : 0x1AFFFFFF);
+                        v.setBackground(shape);
+                    }
+                });
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        dialog.dismiss();
+                        if (item.equals(T.of("Переместить влево"))) moveApp(pkg, -1);
+                        else if (item.equals(T.of("Переместить вправо"))) moveApp(pkg, 1);
+                        else hideApp(pkg);
+                    }
+                });
+                box.addView(row);
+                if (first == null) first = row;
+            }
+
+            dialog.setContentView(box);
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+                dialog.getWindow().setLayout(dp(420), android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+            }
+            dialog.show();
+            if (first != null) first.requestFocus();
+        } catch (Throwable e) {
+            android.util.Log.w("TVHISTORY", "app menu failed", e);
+        }
+    }
+
+    private void moveApp(String pkg, int delta) {
+        java.util.List<AppList.App> all = AppList.launchers(this, true, prefs.appOrder(), prefs.appHidden());
+        java.util.List<String> order = new java.util.ArrayList<>();
+        for (AppList.App app : all) order.add(app.pkg);
+        int from = order.indexOf(pkg);
+        int to = from + delta;
+        if (from < 0 || to < 0 || to >= order.size()) return;
+        java.util.Collections.swap(order, from, to);
+        prefs.appOrder(order);
+        rebuild();
+    }
+
+    private void hideApp(String pkg) {
+        prefs.appHide(pkg, true);
+        rebuild();
+    }
+
     private View appTile(final String pkg, String label, android.graphics.drawable.Drawable icon,
                          final Runnable action) {
         // A wide tile, as on the reference: the brand mark on the left, the name beside it.
@@ -1197,6 +1285,7 @@ public class MainActivity extends Activity {
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setFocusable(true);
         box.setClickable(true);
+        box.setLongClickable(true);
         box.setPadding(dp(14), dp(10), dp(14), dp(10));
         box.setBackground(face(false));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(196), dp(96));
@@ -1242,6 +1331,37 @@ public class MainActivity extends Activity {
         box.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { action.run(); }
         });
+        if (pkg != null) {
+            box.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) {
+                    showAppMenu(pkg, label);
+                    return true;
+                }
+            });
+            // A held OK: remotes report the hold through timing, not always through the flag.
+            box.setOnKeyListener(new View.OnKeyListener() {
+                private long downAt;
+
+                @Override public boolean onKey(View v, int keyCode, android.view.KeyEvent event) {
+                    if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                            && keyCode != android.view.KeyEvent.KEYCODE_ENTER) return false;
+                    if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        downAt = android.os.SystemClock.elapsedRealtime();
+                        if ((event.getFlags() & android.view.KeyEvent.FLAG_LONG_PRESS) != 0) {
+                            showAppMenu(pkg, label);
+                            return true;
+                        }
+                        return false;
+                    }
+                    if (event.getAction() == android.view.KeyEvent.ACTION_UP
+                            && android.os.SystemClock.elapsedRealtime() - downAt > 600) {
+                        showAppMenu(pkg, label);
+                        return true;
+                    }
+                    return false;
+                }
+            });
+        }
         if (pkg != null) {
             appTiles.put(pkg, box);
             appLabels.put(pkg, label);

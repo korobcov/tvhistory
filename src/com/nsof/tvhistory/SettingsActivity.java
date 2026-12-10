@@ -332,12 +332,6 @@ public class SettingsActivity extends Activity {
                         rebuild();
                     }
                 });
-                row(T.of("Приложения на полке"), null, new Runnable() {
-                    @Override public void run() {
-                        level = 4;
-                        rebuild();
-                    }
-                });
                 group(T.of("Какие полки показывать"));
                 for (final String[] shelf : orderedShelves()) {
                     switchRow(shelf[1], !prefs.shelfHidden(shelf[0]), new Setter() {
