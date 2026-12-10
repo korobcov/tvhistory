@@ -1213,6 +1213,7 @@ public class MainActivity extends Activity {
         box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
                 v.setBackground(face(focused));
+                if (focused && details != null) details.hide();
                 if (pendingSelect != null) clockHandler.removeCallbacks(pendingSelect);
                 if (focused && !building && !suppressAppSelect && pkg != null) {
                     pendingSelect = new Runnable() {
@@ -1333,6 +1334,7 @@ public class MainActivity extends Activity {
         }
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean focused) {
+                if (focused && details != null) details.hide();
                 GradientDrawable shape = new GradientDrawable();
                 shape.setCornerRadius(dp(22));
                 shape.setColor(focused ? 0x33FFFFFF : 0x1AFFFFFF);
