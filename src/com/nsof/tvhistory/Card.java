@@ -196,8 +196,10 @@ final class Card extends LinearLayout {
                     }
                     return false;
                 }
-                if (event.getAction() == android.view.KeyEvent.ACTION_UP) {
-                    if (android.os.SystemClock.elapsedRealtime() - downAt > 700 && longPress != null) {
+                if (event.getAction() == android.view.KeyEvent.ACTION_UP && downAt != 0) {
+                    long held = android.os.SystemClock.elapsedRealtime() - downAt;
+                    downAt = 0;
+                    if (held > 700 && longPress != null) {
                         longPress.run();
                         return true;
                     }

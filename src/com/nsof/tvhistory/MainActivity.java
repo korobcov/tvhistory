@@ -679,12 +679,17 @@ public class MainActivity extends Activity {
         }
 
         if (focusAppPkg != null) {
-            View tile = appTiles.get(focusAppPkg);
+            final String pkg = focusAppPkg;
+            focusAppPkg = null;
+            final View tile = appTiles.get(pkg);
             if (tile != null) {
-                final View f = tile;
-                f.post(new Runnable() {
-                    @Override public void run() { f.requestFocus(); }
+                // Stay on the tile that was just moved — the generic restore below would jump to
+                // the first tile of the row and break the reorder.
+                if (movePkg != null) showArrows(pkg, true);
+                tile.post(new Runnable() {
+                    @Override public void run() { tile.requestFocus(); }
                 });
+                return;
             }
         }
         View target = focusAfterRebuild;
@@ -1328,16 +1333,28 @@ public class MainActivity extends Activity {
         movePkg = null;
     }
 
+    /** Shuffles the tile inside its row without rebuilding the row: the focus stays put. */
     private void moveApp(String pkg, int delta) {
-        java.util.List<AppList.App> all = AppList.launchers(this, true, prefs.appOrder(), prefs.appHidden());
-        java.util.List<String> order = new java.util.ArrayList<>();
-        for (AppList.App app : all) order.add(app.pkg);
-        int from = order.indexOf(pkg);
+        View tile = appTiles.get(pkg);
+        if (tile == null || !(tile.getParent() instanceof LinearLayout)) return;
+        LinearLayout line = (LinearLayout) tile.getParent();
+        int from = line.indexOfChild(tile);
         int to = from + delta;
-        if (from < 0 || to < 0 || to >= order.size()) return;
-        java.util.Collections.swap(order, from, to);
+        if (from < 0 || to < 0 || to >= line.getChildCount()) return;
+        line.removeViewAt(from);
+        line.addView(tile, to);
+
+        java.util.List<String> order = new java.util.ArrayList<>();
+        for (int i = 0; i < line.getChildCount(); i++) {
+            Object tag = line.getChildAt(i).getTag();
+            if (tag instanceof String) order.add((String) tag);
+        }
+        // Keep the apps hidden from this row (and not seen at all) at the end of the order.
+        for (AppList.App app : AppList.launchers(this, true, prefs.appOrder(), prefs.appHidden())) {
+            if (!order.contains(app.pkg)) order.add(app.pkg);
+        }
         prefs.appOrder(order);
-        rebuild();
+        tile.requestFocus();
     }
 
     private void hideApp(String pkg) {
@@ -1447,8 +1464,9 @@ public class MainActivity extends Activity {
                         }
                         return false;
                     }
-                    if (event.getAction() == android.view.KeyEvent.ACTION_UP
+                    if (event.getAction() == android.view.KeyEvent.ACTION_UP && downAt != 0
                             && android.os.SystemClock.elapsedRealtime() - downAt > 600) {
+                        downAt = 0;
                         showAppMenu(pkg, label, v);
                         return true;
                     }
@@ -1457,6 +1475,7 @@ public class MainActivity extends Activity {
             });
         }
         if (pkg != null) {
+            box.setTag(pkg);
             appTiles.put(pkg, box);
             appLabels.put(pkg, label);
             if (icon != null) appIcons.put(pkg, icon);
