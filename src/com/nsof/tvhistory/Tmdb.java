@@ -164,10 +164,23 @@ final class Tmdb {
 
     private static JSONObject queryIn(android.content.Context ctx, String title, boolean preferTv,
                                       String language) {
+        // The real host first, then the mirrors Lampa uses: TMDB is blocked in some networks.
+        for (String base : Proxy.apiBases(new Prefs(ctx))) {
+            JSONObject hit = queryAt(ctx, base, title, preferTv, language);
+            if (hit != null) {
+                Proxy.markApi(base);
+                return hit;
+            }
+        }
+        return null;
+    }
+
+    private static JSONObject queryAt(android.content.Context ctx, String base, String title,
+                                      boolean preferTv, String language) {
         HttpURLConnection c = null;
         try {
             String scope = preferTv ? "/search/tv" : "/search/multi";
-            String url = API + scope + "?api_key=" + key(ctx) + "&language=" + language
+            String url = base + scope + "?api_key=" + key(ctx) + "&language=" + language
                     + "&include_adult=false&query="
                     + URLEncoder.encode(title, "UTF-8");
             c = (HttpURLConnection) new URL(url).openConnection();

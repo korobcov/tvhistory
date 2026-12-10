@@ -161,6 +161,27 @@ final class Prefs {
 
     void tmdbKey(String v) { sp.edit().putString("tmdb_key", v == null ? "" : v.trim()).apply(); }
 
+    /** auto (real host, then mirrors), on (mirrors only) or off (real host only). */
+    String tmdbProxy() { return sp.getString("tmdb_proxy", Proxy.MODE_AUTO); }
+
+    void tmdbProxy(String v) { sp.edit().putString("tmdb_proxy", v).apply(); }
+
+    String goodApiBase() { return sp.getString("tmdb_api_base", ""); }
+
+    void goodApiBase(String v) { sp.edit().putString("tmdb_api_base", v).apply(); }
+
+    String goodImageBase() { return sp.getString("tmdb_image_base", ""); }
+
+    void goodImageBase(String v) { sp.edit().putString("tmdb_image_base", v).apply(); }
+
+    String tmdbApiProxy() { return sp.getString("tmdb_api_proxy", ""); }
+
+    void tmdbApiProxy(String v) { sp.edit().putString("tmdb_api_proxy", v).apply(); }
+
+    String tmdbImageProxy() { return sp.getString("tmdb_image_proxy", ""); }
+
+    void tmdbImageProxy(String v) { sp.edit().putString("tmdb_image_proxy", v).apply(); }
+
     String langSetting() { return sp.getString("tmdb_lang", LANG_SYSTEM); }
 
     void langSetting(String v) { sp.edit().putString("tmdb_lang", v).apply(); }

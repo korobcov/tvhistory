@@ -321,6 +321,22 @@ final class ImageLoader {
                     return in == null ? null : BitmapFactory.decodeStream(in);
                 }
             }
+            // image.tmdb.org is blocked in some networks; the mirrors carry the same paths.
+            for (String base : Proxy.imageBases(new Prefs(ctx))) {
+                String target = Proxy.rebase(uri, "https://image.tmdb.org", base);
+                Bitmap bmp = fetchDirect(ctx, target);
+                if (bmp != null) {
+                    Proxy.markImage(base);
+                    return bmp;
+                }
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Bitmap fetchDirect(Context ctx, String uri) {
             for (int attempt = 0; attempt < 2; attempt++) {
                 HttpURLConnection c = null;
                 try {
@@ -339,8 +355,5 @@ final class ImageLoader {
                 }
             }
             return null;
-        } catch (Exception e) {
-            return null;
-        }
     }
 }

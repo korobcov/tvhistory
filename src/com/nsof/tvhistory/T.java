@@ -129,6 +129,21 @@ final class T {
         EN.put(" сезон, ", " season, ");
         EN.put("Арабский", "Arabic");
         EN.put("Какие полки показывать", "Which shelves to show");
+        EN.put("Прокси TMDB", "TMDB proxy");
+        EN.put("Автоматически", "Automatic");
+        EN.put("Только через прокси", "Proxy only");
+        EN.put("Выключено", "Off");
+        EN.put("Свой прокси API", "Own API proxy");
+        EN.put("Свой прокси картинок", "Own image proxy");
+        EN.put("не задан", "not set");
+        EN.put("Источник данных", "Data source");
+        EN.put("Если адрес TMDB не отвечает, приложение само переключается на зеркала",
+                "If the TMDB host does not answer, the app switches to mirrors by itself");
+        EN.put("прямой адрес", "direct address");
+        EN.put("Например https://imagetmdb.com — адрес, к которому дописывается путь картинки",
+                "For example https://imagetmdb.com — the address an image path is appended to");
+        EN.put("Например https://apitmdb.cub.red/3 — адрес, к которому дописывается путь запроса",
+                "For example https://apitmdb.cub.red/3 — the address a request path is appended to");
     }
 
     static {
@@ -243,6 +258,21 @@ final class T {
         AR.put(" сезон, ", " الموسم، ");
         AR.put("Арабский", "العربية");
         AR.put("Какие полки показывать", "أي الأرفف تُعرض");
+        AR.put("Прокси TMDB", "وكيل TMDB");
+        AR.put("Автоматически", "تلقائي");
+        AR.put("Только через прокси", "عبر الوكيل فقط");
+        AR.put("Выключено", "متوقف");
+        AR.put("Свой прокси API", "وكيل API خاص");
+        AR.put("Свой прокси картинок", "وكيل الصور خاص");
+        AR.put("не задан", "غير محدد");
+        AR.put("Источник данных", "مصدر البيانات");
+        AR.put("Если адрес TMDB не отвечает, приложение само переключается на зеркала",
+                "إذا لم يستجب عنوان TMDB ينتقل التطبيق تلقائيًا إلى المرايا");
+        AR.put("прямой адрес", "العنوان المباشر");
+        AR.put("Например https://imagetmdb.com — адрес, к которому дописывается путь картинки",
+                "مثال https://imagetmdb.com — يُضاف مسار الصورة إلى هذا العنوان");
+        AR.put("Например https://apitmdb.cub.red/3 — адрес, к которому дописывается путь запроса",
+                "مثال https://apitmdb.cub.red/3 — يُضاف مسار الطلب إلى هذا العنوان");
     }
 
     private T() {}

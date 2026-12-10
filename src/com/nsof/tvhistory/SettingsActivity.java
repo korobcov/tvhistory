@@ -237,7 +237,30 @@ public class SettingsActivity extends Activity {
                         @Override public void run() { checkKey(); }
                     });
                 }
-                choice(T.of("Язык данных TMDB"), new String[]{T.of("Как в системе"), T.of("Русский"), T.of("Английский")},
+                choice(T.of("Прокси TMDB"),
+                        new String[]{T.of("Автоматически"), T.of("Только через прокси"), T.of("Выключено")},
+                        proxyIndex(), new Picker() {
+                            @Override public void pick(int i) {
+                                prefs.tmdbProxy(i == 1 ? Proxy.MODE_ON
+                                        : i == 2 ? Proxy.MODE_OFF : Proxy.MODE_AUTO);
+                            }
+                        });
+                row(T.of("Источник данных"),
+                        sourceName(Proxy.currentApi(prefs) != null && !Proxy.currentApi(prefs).isEmpty()
+                                ? Proxy.currentApi(prefs) : prefs.goodApiBase()), null);
+                hint(T.of("Если адрес TMDB не отвечает, приложение само переключается на зеркала"));
+                row(T.of("Свой прокси API"),
+                        prefs.tmdbApiProxy().isEmpty() ? T.of("не задан") : prefs.tmdbApiProxy(),
+                        new Runnable() {
+                            @Override public void run() { askProxy(false); }
+                        });
+                row(T.of("Свой прокси картинок"),
+                        prefs.tmdbImageProxy().isEmpty() ? T.of("не задан") : prefs.tmdbImageProxy(),
+                        new Runnable() {
+                            @Override public void run() { askProxy(true); }
+                        });
+                choice(T.of("Язык данных TMDB"),
+                        new String[]{T.of("Как в системе"), T.of("Русский"), T.of("Английский"), T.of("Арабский")},
                         langIndex(), new Picker() {
                             @Override public void pick(int i) {
                                 prefs.langSetting(i == 1 ? Prefs.LANG_RU
@@ -440,6 +463,76 @@ public class SettingsActivity extends Activity {
 
     // — other dialogs —
 
+    /** Own proxy for the API or for the pictures; empty turns it off. */
+    private void askProxy(final boolean images) {
+        final Dialog d = new Dialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(28), dp(22), dp(28), dp(22));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF1B1B1F);
+        bg.setCornerRadius(dp(14));
+        box.setBackground(bg);
+
+        TextView t = new TextView(this);
+        t.setText(T.of(images ? "Свой прокси картинок" : "Свой прокси API"));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        t.setTextColor(0xFFF2F2F5);
+        box.addView(t);
+
+        TextView hint = new TextView(this);
+        hint.setText(T.of(images
+                ? "Например https://imagetmdb.com — адрес, к которому дописывается путь картинки"
+                : "Например https://apitmdb.cub.red/3 — адрес, к которому дописывается путь запроса"));
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        hint.setTextColor(0xFF8C8C96);
+        hint.setPadding(0, dp(6), 0, dp(12));
+        box.addView(hint);
+
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setText(images ? prefs.tmdbImageProxy() : prefs.tmdbApiProxy());
+        input.setSelection(input.getText().length());
+        input.setTextColor(0xFFE6E1E6);
+        box.addView(input);
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setPadding(0, dp(14), 0, 0);
+
+        View save = dialogButton(T.of("Сохранить"));
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String value = Proxy.trimEnd(input.getText().toString());
+                if (images) prefs.tmdbImageProxy(value); else prefs.tmdbApiProxy(value);
+                d.dismiss();
+                rebuild();
+            }
+        });
+        buttons.addView(save);
+
+        View cancel = dialogButton(T.of("Отмена"));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(14);
+        cancel.setLayoutParams(lp);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { d.dismiss(); }
+        });
+        buttons.addView(cancel);
+        box.addView(buttons);
+
+        d.setContentView(box);
+        d.show();
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            d.getWindow().setGravity(Gravity.CENTER);
+            d.getWindow().setLayout(dp(700), LinearLayout.LayoutParams.WRAP_CONTENT);
+        }
+        input.requestFocus();
+    }
+
     private void askKey() {
         final Dialog d = new Dialog(this);
         LinearLayout box = new LinearLayout(this);
@@ -640,6 +733,21 @@ public class SettingsActivity extends Activity {
     private int itemSortIndex() {
         String v = prefs.itemSort();
         return Prefs.SORT_NAME.equals(v) ? 1 : Prefs.SORT_MANUAL.equals(v) ? 2 : 0;
+    }
+
+    /** "api.themoviedb.org" reads better than the whole URL. */
+    private String sourceName(String base) {
+        if (base == null || base.isEmpty()) base = "https://api.themoviedb.org/3";
+        try {
+            return android.net.Uri.parse(base).getHost();
+        } catch (Exception e) {
+            return base;
+        }
+    }
+
+    private int proxyIndex() {
+        String mode = prefs.tmdbProxy();
+        return Proxy.MODE_ON.equals(mode) ? 1 : Proxy.MODE_OFF.equals(mode) ? 2 : 0;
     }
 
     private int uiLangIndex() {
