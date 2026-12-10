@@ -358,6 +358,12 @@ public class SettingsActivity extends Activity {
                 if (hiddenStore.count() == 0) {
                     hint(T.of("Ничего не скрыто: всё, что нашли сервисы, показывается на полках"));
                 } else {
+                    row(T.of("Вернуть все"), String.valueOf(hiddenStore.count()), new Runnable() {
+                        @Override public void run() {
+                            hiddenStore.clear();
+                            rebuild();
+                        }
+                    });
                     group(T.of("Скрытые позиции"));
                     for (final String key : hiddenStore.hiddenKeys()) {
                         row(hiddenStore.label(key), T.of("вернуть"), new Runnable() {
@@ -367,13 +373,6 @@ public class SettingsActivity extends Activity {
                             }
                         });
                     }
-                    group(T.of("Все сразу"));
-                    row(T.of("Вернуть все"), String.valueOf(hiddenStore.count()), new Runnable() {
-                        @Override public void run() {
-                            hiddenStore.clear();
-                            rebuild();
-                        }
-                    });
                     hint(T.of("Скрытые позиции остаются в сервисе, но не показываются на полках"));
                 }
                 break;
