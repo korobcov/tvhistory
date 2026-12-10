@@ -164,18 +164,6 @@ public class MainActivity extends Activity {
         details = new Panel(this, frame);
         details.setListener(new Panel.Listener() {
             @Override public void onPanelVisible(final boolean visible) {
-                // Only the media shelves make room for the panel; the app row always stays whole.
-                int free = details == null ? dp(340) : details.width() + dp(44);
-                for (View block : blocks.values()) {
-                    block.setPadding(0, 0, visible ? free : 0, 0);
-                }
-                // The shelf narrowed under the focused card: re-scroll so it stays in view.
-                final View focus = getCurrentFocus();
-                if (visible && focus != null) {
-                    focus.post(new Runnable() {
-                        @Override public void run() { focus.requestFocus(); }
-                    });
-                }
             }
         });
         final View header = buildHeader();
@@ -648,6 +636,15 @@ public class MainActivity extends Activity {
         }
 
         List<Shelf> shown = shelvesFor(selectedPkg);
+        if (shown.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText(T.of("Пока пусто. Запустите фильм — он появится здесь."));
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            none.setTextColor(0xFF7C7C85);
+            none.setPadding(dp(8), dp(24), dp(40), dp(24));
+            root.addView(none);
+            return;
+        }
         for (int i = 0; i < shown.size(); i++) addShelfBlock(shown.get(i), i);
         updateBadge(selectedPkg);
 
@@ -743,8 +740,14 @@ public class MainActivity extends Activity {
 
     /** Every shelf, or only the two that belong to the app in focus. */
     private List<Shelf> shelvesFor(String pkg) {
-        if (pkg == null) return shelves;
         List<Shelf> result = new ArrayList<>();
+        if (pkg == null) {
+            // No app chosen yet: only the shared history, no per-app favourites.
+            for (Shelf shelf : shelves) {
+                if (shelf.continueShelf) result.add(shelf);
+            }
+            return result;
+        }
         String label = appLabels.containsKey(pkg) ? appLabels.get(pkg) : pkg;
         for (Shelf shelf : shelves) {
             if (shelf.continueShelf) {
@@ -759,8 +762,7 @@ public class MainActivity extends Activity {
                 result.add(new Shelf(shelf.id, T.of("Избранное из ") + label, shelf.items, false));
             }
         }
-        // Nothing of its own: show what is playing across the apps instead of an empty screen.
-        return result.isEmpty() ? shelves : result;
+        return result;
     }
 
     /** The viewer moved onto an app: rebuild the shelves for it, keeping the focus on its tile. */
@@ -853,6 +855,8 @@ public class MainActivity extends Activity {
         block.setOrientation(LinearLayout.VERTICAL);
         block.setClipChildren(false);
         block.setClipToPadding(false);
+        // Fixed right inset for the detail panel: the posters never slide under it.
+        block.setPadding(0, 0, details != null ? details.width() + dp(44) : dp(384), 0);
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -1243,6 +1247,8 @@ public class MainActivity extends Activity {
         block.setOrientation(LinearLayout.VERTICAL);
         block.setClipChildren(false);
         block.setClipToPadding(false);
+        // Fixed right inset for the detail panel: the posters never slide under it.
+        block.setPadding(0, 0, details != null ? details.width() + dp(44) : dp(384), 0);
         LinearLayout.LayoutParams blockLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         blockLp.topMargin = dp(18);
