@@ -62,7 +62,7 @@ public class SettingsActivity extends Activity {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(0xE61C1B1F);
+        box.setBackgroundColor(0xEB1C1B1F);
         // The panel runs edge to edge: a highlighted row covers its full width, the way the Lampa
         // settings do. The inset lives inside the rows instead.
         box.setPadding(0, dp(26), 0, dp(30));
@@ -84,18 +84,24 @@ public class SettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         panel = box;
-        setContentView(box);
+
+        // The window is the whole screen and stays transparent: the panel is the only thing drawn,
+        // exactly as wide as the shelf list, so the two line up and the shelves show through it.
+        android.widget.FrameLayout host = new android.widget.FrameLayout(this);
+        host.addView(box, new android.widget.FrameLayout.LayoutParams(
+                dp(220), android.widget.FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END));
+        setContentView(host);
 
         android.view.Window w = getWindow();
         if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(0xFF16161A));
-            w.setLayout(dp(220), LinearLayout.LayoutParams.MATCH_PARENT);
-            w.setGravity(Gravity.END);
+            w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+            w.setLayout(android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT);
         }
         box.setTranslationX(dp(220));
         box.post(new Runnable() {
             @Override public void run() {
-                box.setTranslationX(box.getWidth());
+                box.setTranslationX(dp(220));
                 box.animate().translationX(0f).setDuration(220).start();
             }
         });
@@ -115,7 +121,7 @@ public class SettingsActivity extends Activity {
             rebuild();
             return;
         }
-        View v = getWindow().getDecorView();
+        View v = panel;
         v.animate().translationX(dp(220))
                 .setDuration(180).start();
         v.postDelayed(new Runnable() {
