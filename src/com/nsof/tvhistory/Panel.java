@@ -114,7 +114,7 @@ final class Panel {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         title.setTextColor(0xFFF2F2F5);
-        title.setMaxLines(1);
+        title.setMaxLines(2);   // long titles wrap instead of being chopped
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         panel.addView(title);
 
