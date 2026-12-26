@@ -1,14 +1,19 @@
 package com.nsof.tvhistory;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** One poster tile: the whole art, its title, which app it came from, and a progress bar when partly watched. */
@@ -29,7 +34,14 @@ final class Card extends LinearLayout {
     private final ImageView poster;
     private final String pkg;
     private TextView titleView;
+    private ScrollView titleScroll;
     private int titleToken;
+    private String fullTitle = "";
+    private String trimmedTitle = "";
+    private boolean titleTruncated;
+    private int collapsedTitleHeight;
+    private ValueAnimator titleScrollAnim;
+    private Runnable titleScrollTask;
     private final int widthPx;
     private View ring;
 
@@ -134,12 +146,23 @@ final class Card extends LinearLayout {
         // Two lines keep the row compact; long titles are ellipsized at a word boundary.
         title.setMaxLines(3);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        title.setPadding(0, dp(7), 0, 0);
+        title.setPadding(0, 0, 0, 0);
+
+        titleScroll = new ScrollView(ctx);
+        titleScroll.setFocusable(false);
+        titleScroll.setVerticalScrollBarEnabled(false);
+        titleScroll.setVerticalFadingEdgeEnabled(true);
+        titleScroll.setFadingEdgeLength(dp(8));
+        titleScroll.setPadding(0, dp(7), 0, 0);
+        titleScroll.addView(title, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+
         setCardTitle(item.title);
 
         artSlot.addView(art);
         addView(artSlot);
-        addView(title);
+        addView(titleScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         if (item.duration > 0 && item.position > 0) {
             TextView left = new TextView(ctx);
@@ -209,9 +232,16 @@ final class Card extends LinearLayout {
                 // 10-foot UI: the focused card must be obvious from across the room.
                 animate().scaleX(focused ? 1.04f : 1f).scaleY(focused ? 1.04f : 1f)
                         .setDuration(110).start();
+                if (focused) startTitleScroll();
+                else stopTitleScroll();
                 if (focusListener != null) focusListener.onFocusChange(focused);
             }
         });
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        stopTitleScroll();
+        super.onDetachedFromWindow();
     }
 
     /** Told when the card takes or loses the focus: the launcher shows its details panel then. */
@@ -244,10 +274,16 @@ final class Card extends LinearLayout {
     /** Trims a card title strictly at a word boundary once TextView lays out its lines. */
     private void setCardTitle(String raw) {
         if (titleView == null) return;
+        stopTitleScroll();
         final String clean = raw == null ? "" : raw.replaceAll("\\s+", " ").trim();
+        fullTitle = clean;
+        trimmedTitle = clean;
+        titleTruncated = false;
+        collapsedTitleHeight = 0;
         final int maxLines = clean.length() > 30 ? 3 : 2;
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, clean.length() > 30 ? 13f : 14f);
         titleView.setMaxLines(maxLines);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
         final int mine = ++titleToken;
         titleView.setText(clean);
         titleView.post(new Runnable() {
@@ -267,9 +303,119 @@ final class Card extends LinearLayout {
                     if (sp > 0) cut = sp;
                 }
                 String trimmed = clean.substring(0, cut).replaceAll("[,;:\\-—–(\\[\\s]+$", "");
-                if (!trimmed.isEmpty()) titleView.setText(trimmed + "…");
+                if (!trimmed.isEmpty()) {
+                    trimmedTitle = trimmed + "…";
+                    titleTruncated = true;
+                    collapsedTitleHeight = titleView.getHeight();
+                    titleView.setText(trimmedTitle);
+                    if (isFocused()) startTitleScroll();
+                }
             }
         });
+    }
+
+    /** Smooth vertical marquee for long truncated titles while the card holds focus. */
+    private void startTitleScroll() {
+        if (!titleTruncated || titleScroll == null || titleView == null || collapsedTitleHeight <= 0) return;
+        cancelTitleAnim();
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) titleScroll.getLayoutParams();
+        lp.height = collapsedTitleHeight + titleScroll.getPaddingTop() + titleScroll.getPaddingBottom();
+        titleScroll.setLayoutParams(lp);
+        titleView.setMaxLines(Integer.MAX_VALUE);
+        titleView.setEllipsize(null);
+        titleView.setText(fullTitle);
+        titleScroll.scrollTo(0, 0);
+        final int mine = titleToken;
+        titleView.post(new Runnable() {
+            @Override public void run() {
+                if (mine != titleToken || !isFocused() || titleView == null || titleScroll == null) return;
+                final int maxY = titleView.getHeight() - collapsedTitleHeight;
+                if (maxY <= dp(2)) return;
+                scheduleScrollDown(maxY, mine, 900);
+            }
+        });
+    }
+
+    private void scheduleScrollDown(final int maxY, final int mine, long delayMs) {
+        titleScrollTask = new Runnable() {
+            @Override public void run() {
+                if (mine != titleToken || !isFocused() || titleScroll == null) return;
+                int durMs = Math.max(1200, (int) (maxY / getResources().getDisplayMetrics().density * 45));
+                titleScrollAnim = ValueAnimator.ofInt(0, maxY);
+                titleScrollAnim.setDuration(durMs);
+                titleScrollAnim.setInterpolator(new LinearInterpolator());
+                titleScrollAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    @Override public void onAnimationUpdate(ValueAnimator a) {
+                        if (titleScroll != null) titleScroll.scrollTo(0, (Integer) a.getAnimatedValue());
+                    }
+                });
+                titleScrollAnim.addListener(new AnimatorListenerAdapter() {
+                    private boolean canceled;
+                    @Override public void onAnimationCancel(Animator a) { canceled = true; }
+                    @Override public void onAnimationEnd(Animator a) {
+                        if (canceled || mine != titleToken || !isFocused()) return;
+                        scheduleScrollReset(maxY, mine);
+                    }
+                });
+                titleScrollAnim.start();
+            }
+        };
+        postDelayed(titleScrollTask, delayMs);
+    }
+
+    private void scheduleScrollReset(final int maxY, final int mine) {
+        titleScrollTask = new Runnable() {
+            @Override public void run() {
+                if (mine != titleToken || !isFocused() || titleScroll == null) return;
+                titleScrollAnim = ValueAnimator.ofInt(maxY, 0);
+                titleScrollAnim.setDuration(450);
+                titleScrollAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    @Override public void onAnimationUpdate(ValueAnimator a) {
+                        if (titleScroll != null) titleScroll.scrollTo(0, (Integer) a.getAnimatedValue());
+                    }
+                });
+                titleScrollAnim.addListener(new AnimatorListenerAdapter() {
+                    private boolean canceled;
+                    @Override public void onAnimationCancel(Animator a) { canceled = true; }
+                    @Override public void onAnimationEnd(Animator a) {
+                        if (canceled || mine != titleToken || !isFocused()) return;
+                        scheduleScrollDown(maxY, mine, 900);
+                    }
+                });
+                titleScrollAnim.start();
+            }
+        };
+        postDelayed(titleScrollTask, 1300);
+    }
+
+    private void cancelTitleAnim() {
+        if (titleScrollTask != null) {
+            removeCallbacks(titleScrollTask);
+            titleScrollTask = null;
+        }
+        if (titleScrollAnim != null) {
+            titleScrollAnim.cancel();
+            titleScrollAnim = null;
+        }
+    }
+
+    private void stopTitleScroll() {
+        cancelTitleAnim();
+        if (titleScroll != null) {
+            titleScroll.scrollTo(0, 0);
+            if (titleScroll.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) titleScroll.getLayoutParams();
+                if (lp.height != LinearLayout.LayoutParams.WRAP_CONTENT) {
+                    lp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
+                    titleScroll.setLayoutParams(lp);
+                }
+            }
+        }
+        if (titleView != null && titleTruncated) {
+            titleView.setMaxLines(fullTitle.length() > 30 ? 3 : 2);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleView.setText(trimmedTitle);
+        }
     }
 
     void setPoster(String uri) {
