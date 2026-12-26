@@ -112,15 +112,14 @@ final class Weather {
     }
 
     static void load(final Context ctx, final Callback cb) {
-        final Handler ui = new Handler(Looper.getMainLooper());
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final String line = fetch(ctx);
-                ui.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(line); }
                 });
             }
-        }).start();
+        });
     }
 
     /** Looks the city name up and saves its coordinates; empty resets to IP auto-detection. */
@@ -649,30 +648,14 @@ final class Weather {
     }
 
     private static JSONObject getJson(String url, String headerName, String headerValue) {
-        HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(5000);
-            c.setReadTimeout(5000);
-            if (headerName != null && headerValue != null) {
-                c.setRequestProperty(headerName, headerValue);
-            }
-            if (c.getResponseCode() != 200) return null;
-            return new JSONObject(body(c));
+            java.util.Map<String, String> headers = (headerName != null && headerValue != null)
+                    ? java.util.Collections.singletonMap(headerName, headerValue) : null;
+            String body = Http.get(url, 5000, 5000, headers);
+            return body == null ? null : new JSONObject(body);
         } catch (Exception ignored) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
-    }
-
-    private static String body(HttpURLConnection c) throws Exception {
-        StringBuilder sb = new StringBuilder();
-        BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-        String line;
-        while ((line = r.readLine()) != null) sb.append(line);
-        r.close();
-        return sb.toString();
     }
 
     private static File file(Context ctx) {

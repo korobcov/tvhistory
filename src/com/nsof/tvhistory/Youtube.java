@@ -8,8 +8,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -69,7 +67,7 @@ final class Youtube {
             return;
         }
         if (cached != null) cache.delete();
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final String text = tidy(fetch(id));
                 if (text != null) write(cache, text);
@@ -79,7 +77,7 @@ final class Youtube {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     /** The channel (author) of a YouTube video, taken from the video page and cached on disk. */
@@ -90,7 +88,7 @@ final class Youtube {
             return;
         }
         final File cache = new File(new File(new File(host.getFilesDir(), "cache"), "yt"), id + ".channel.txt");
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 String cached = read(cache);
                 if (cached != null && !cached.trim().isEmpty()) {
@@ -111,61 +109,45 @@ final class Youtube {
                     }
                 });
             }
-        }).start();
+        });
+    }
+
+    private static java.util.Map<String, String> ytHeaders() {
+        java.util.Map<String, String> headers = new java.util.HashMap<>();
+        headers.put("User-Agent",
+                "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 (KHTML, like Gecko) "
+                        + "Chrome/120.0 Mobile Safari/537.36");
+        headers.put("Accept-Language", "ru,en;q=0.8");
+        headers.put("Cookie", "CONSENT=YES+");
+        return headers;
     }
 
     private static String fetch(String id) {
+        java.util.Map<String, String> headers = ytHeaders();
         String[] pages = {
                 "https://www.youtube.com/watch?v=" + id + "&hl=ru",
                 "https://m.youtube.com/watch?v=" + id + "&hl=ru"
         };
         for (String page : pages) {
-            HttpURLConnection c = null;
-            try {
-                c = (HttpURLConnection) new URL(page).openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(10000);
-                c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent",
-                        "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 (KHTML, like Gecko) "
-                                + "Chrome/120.0 Mobile Safari/537.36");
-                c.setRequestProperty("Accept-Language", "ru,en;q=0.8");
-                c.setRequestProperty("Cookie", "CONSENT=YES+");
-                if (c.getResponseCode() != 200) continue;
-                String text = parse(readAll(c.getInputStream()));
-                if (text != null) return text;
-            } catch (Exception ignored) {
-            } finally {
-                if (c != null) c.disconnect();
-            }
+            String body = Http.get(page, 8000, 10000, headers);
+            if (body == null) continue;
+            String text = parse(body);
+            if (text != null) return text;
         }
         return null;
     }
 
     private static String fetchChannel(String id) {
+        java.util.Map<String, String> headers = ytHeaders();
         String[] pages = {
                 "https://www.youtube.com/watch?v=" + id + "&hl=ru",
                 "https://m.youtube.com/watch?v=" + id + "&hl=ru"
         };
         for (String page : pages) {
-            HttpURLConnection c = null;
-            try {
-                c = (HttpURLConnection) new URL(page).openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(10000);
-                c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent",
-                        "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 (KHTML, like Gecko) "
-                                + "Chrome/120.0 Mobile Safari/537.36");
-                c.setRequestProperty("Accept-Language", "ru,en;q=0.8");
-                c.setRequestProperty("Cookie", "CONSENT=YES+");
-                if (c.getResponseCode() != 200) continue;
-                String channel = parseChannel(readAll(c.getInputStream()));
-                if (channel != null) return channel;
-            } catch (Exception ignored) {
-            } finally {
-                if (c != null) c.disconnect();
-            }
+            String body = Http.get(page, 8000, 10000, headers);
+            if (body == null) continue;
+            String channel = parseChannel(body);
+            if (channel != null) return channel;
         }
         return null;
     }

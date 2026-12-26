@@ -22,8 +22,6 @@ import java.util.HashSet;
 
 /** Downloads posters in the background; no libraries, http(s) and content:// both. */
 final class ImageLoader {
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(4);
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> CACHE =
             new LruCache<String, Bitmap>(48 * 1024 * 1024) {
                 @Override protected int sizeOf(String key, Bitmap value) { return value.getByteCount(); }
@@ -93,13 +91,13 @@ final class ImageLoader {
         if (hit != null) { fit(view, hit, widthPx); return; }
         final int token = TOKEN.incrementAndGet();
         view.setTag(token);
-        POOL.execute(new Runnable() {
+        Io.img(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = obtain(ctx, uri);
                 if (bmp == null) return;
                 final Bitmap ready = bmp;
                 CACHE.put(uri, ready);
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() {
                         if (view.getTag() instanceof Integer && ((Integer) view.getTag()) == token)
                             fit(view, ready, widthPx);
@@ -139,7 +137,7 @@ final class ImageLoader {
         }
         final int token = TOKEN.incrementAndGet();
         fg.setTag(token);
-        POOL.execute(new Runnable() {
+        Io.img(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = obtain(ctx, uri);
                 if (bmp == null) return;
@@ -154,7 +152,7 @@ final class ImageLoader {
                 } else {
                     blurred = null;
                 }
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() {
                         if (fg.getTag() instanceof Integer && ((Integer) fg.getTag()) == token)
                             applyCard(ready, rounded, blurred, fg, bg);
@@ -166,7 +164,7 @@ final class ImageLoader {
 
     private static void blurLater(final String uri, final Bitmap bmp, final ImageView bg,
                                   final Integer token) {
-        POOL.execute(new Runnable() {
+        Io.img(new Runnable() {
             @Override public void run() {
                 Bitmap blurred = BLUR.get(uri);
                 if (blurred == null) {
@@ -174,7 +172,7 @@ final class ImageLoader {
                     BLUR.put(uri, blurred);
                 }
                 final Bitmap ready = blurred;
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() {
                         if (bg != null && (token == null || token.equals(bg.getTag()))) {
                             bg.setVisibility(View.VISIBLE);
@@ -237,13 +235,13 @@ final class ImageLoader {
         if (hit != null) { view.setImageBitmap(hit); return; }
         final int token = TOKEN.incrementAndGet();
         view.setTag(token);
-        POOL.execute(new Runnable() {
+        Io.img(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = obtain(ctx, uri);
                 if (bmp == null) return;
                 final Bitmap ready = bmp;
                 CACHE.put(uri, ready);
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() {
                         if (view.getTag() instanceof Integer && ((Integer) view.getTag()) == token)
                             view.setImageBitmap(ready);
@@ -264,7 +262,7 @@ final class ImageLoader {
         }
         final int token = TOKEN.incrementAndGet();
         view.setTag(token);
-        POOL.execute(new Runnable() {
+        Io.img(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = DiskCache.readBitmap(ctx, uri);
                 if (bmp == null) {
@@ -274,7 +272,7 @@ final class ImageLoader {
                 if (bmp == null) return;
                 final Bitmap ready = scaleBackdrop(bmp);
                 BACKDROPS.put(uri, ready);
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() {
                         if (view.getTag() instanceof Integer && ((Integer) view.getTag()) == token) {
                             view.setImageBitmap(ready);

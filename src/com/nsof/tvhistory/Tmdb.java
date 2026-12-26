@@ -2,21 +2,13 @@ package com.nsof.tvhistory;
 
 import android.content.Context;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** Posters and descriptions from TMDB, looked up by the title the TV provider gives us. */
 final class Tmdb {
@@ -27,22 +19,10 @@ final class Tmdb {
 
     /** Answers TMDB gives for the configured key: 1 when it works, 0 when rejected. */
     static boolean checkKey(android.content.Context ctx) {
-        java.net.HttpURLConnection c = null;
-        try {
-            String url = API + "/configuration?api_key=" + key(ctx);
-            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            return c.getResponseCode() == 200;
-        } catch (Exception e) {
-            return false;
-        } finally {
-            if (c != null) c.disconnect();
-        }
+        String url = API + "/configuration?api_key=" + key(ctx);
+        return Http.status(url, 8000, 10000) == 200;
     }
 
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Map<String, JSONObject> CACHE =
             new LinkedHashMap<String, JSONObject>(64, 0.75f, true) {
                 @Override protected boolean removeEldestEntry(Map.Entry<String, JSONObject> e) {
@@ -60,7 +40,7 @@ final class Tmdb {
     /** Same search, but in a fixed language — used when a language has no translation. */
     static void findIn(final android.content.Context ctx, final String title, final boolean preferTv,
                        final String language, final android.os.Handler main, final Callback cb) {
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 JSONObject found = null;
                 for (String attempt : attempts(title)) {
@@ -72,7 +52,7 @@ final class Tmdb {
                     @Override public void run() { cb.onResult(hit); }
                 });
             }
-        }, "tmdb-fallback").start();
+        });
     }
 
     static boolean hasArabic(String s) {
@@ -95,7 +75,7 @@ final class Tmdb {
         JSONObject hit = CACHE.get(cacheKey);
         if (hit != null) { cb.onResult(hit); return; }
 
-        POOL.execute(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 JSONObject cachedHit = null;
                 String cached = DiskCache.readMeta(ctx, cacheKey, new Prefs(ctx).metaTtlMs());
@@ -108,7 +88,7 @@ final class Tmdb {
                 }
                 if (cachedHit != null) {
                     final JSONObject fromDisk = cachedHit;
-                    MAIN.post(new Runnable() {
+                    Io.ui(new Runnable() {
                         @Override public void run() { cb.onResult(fromDisk); }
                     });
                     return;
@@ -123,7 +103,7 @@ final class Tmdb {
                     CACHE.put(cacheKey, hitResult);
                     DiskCache.writeMeta(ctx, cacheKey, hitResult.toString());
                 }
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(hitResult); }
                 });
             }
@@ -137,7 +117,7 @@ final class Tmdb {
     /** Live search: several titles for a query, for the search screen (not the "best match" above). */
     static void searchList(final android.content.Context ctx, final String title, final ListCallback cb) {
         if (title == null || title.trim().isEmpty()) { cb.onResults(null); return; }
-        POOL.execute(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 java.util.List<JSONObject> found = null;
                 for (String base : Proxy.apiBases(new Prefs(ctx))) {
@@ -164,7 +144,7 @@ final class Tmdb {
                     }
                 }
                 final java.util.List<JSONObject> result = found;
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResults(result); }
                 });
             }
@@ -185,7 +165,7 @@ final class Tmdb {
         JSONObject hit = CACHE.get(cacheKey);
         if (hit != null) { cb.onResult(hit); return; }
 
-        POOL.execute(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 JSONObject cachedHit = null;
                 String cached = DiskCache.readMeta(ctx, cacheKey, new Prefs(ctx).metaTtlMs());
@@ -198,7 +178,7 @@ final class Tmdb {
                 }
                 if (cachedHit != null) {
                     final JSONObject ready = cachedHit;
-                    MAIN.post(new Runnable() {
+                    Io.ui(new Runnable() {
                         @Override public void run() { cb.onResult(ready); }
                     });
                     return;
@@ -214,7 +194,7 @@ final class Tmdb {
                     }
                 }
                 final JSONObject result = found;
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(result); }
                 });
             }
@@ -223,28 +203,18 @@ final class Tmdb {
 
     private static JSONObject fetchByIdAt(android.content.Context ctx, String base,
                                           String kind, String id, String language) {
-        HttpURLConnection c = null;
         try {
             String url = base + "/" + kind + "/" + URLEncoder.encode(id, "UTF-8")
                     + "?api_key=" + key(ctx) + "&language=" + language;
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            if (c.getResponseCode() != 200) return null;
-            StringBuilder body = new StringBuilder();
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            String line;
-            while ((line = r.readLine()) != null) body.append(line);
-            r.close();
-            JSONObject o = new JSONObject(body.toString());
+            String body = Http.get(url, 8000, 10000, null);
+            if (body == null) return null;
+            JSONObject o = new JSONObject(body);
             o.put("media_type", kind);
             String date = o.optString("release_date", o.optString("first_air_date", ""));
             if (date != null && date.length() >= 4) o.put("year", date.substring(0, 4));
             return o;
         } catch (Exception e) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
     }
 
@@ -258,12 +228,12 @@ final class Tmdb {
         final String id = tmdbId.trim();
         final String kind = series ? "tv" : "movie";
         final String cacheKey = "en_title:" + kind + ":" + id;
-        POOL.execute(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 String cached = DiskCache.readMeta(ctx, cacheKey, new Prefs(ctx).metaTtlMs());
                 if (cached != null && !cached.trim().isEmpty()) {
                     final String hit = cached.trim();
-                    MAIN.post(new Runnable() {
+                    Io.ui(new Runnable() {
                         @Override public void run() { cb.onResult(hit); }
                     });
                     return;
@@ -278,7 +248,7 @@ final class Tmdb {
                     }
                 }
                 final String result = title;
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(result); }
                 });
             }
@@ -287,47 +257,28 @@ final class Tmdb {
 
     private static String fetchTitleById(android.content.Context ctx, String base,
                                          String kind, String id, String language) {
-        HttpURLConnection c = null;
         try {
             String url = base + "/" + kind + "/" + URLEncoder.encode(id, "UTF-8")
                     + "?api_key=" + key(ctx) + "&language=" + language;
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            if (c.getResponseCode() != 200) return null;
-            StringBuilder body = new StringBuilder();
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            String line;
-            while ((line = r.readLine()) != null) body.append(line);
-            r.close();
-            JSONObject o = new JSONObject(body.toString());
+            String body = Http.get(url, 8000, 10000, null);
+            if (body == null) return null;
+            JSONObject o = new JSONObject(body);
             String t = text(o, "title");
             if (t == null) t = text(o, "name");
             return t;
         } catch (Exception e) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
     }
 
     private static java.util.List<JSONObject> searchAt(android.content.Context ctx, String base, String title) {
-        HttpURLConnection c = null;
         try {
             String url = base + "/search/multi?api_key=" + key(ctx) + "&language=" + new Prefs(ctx).tmdbLanguage()
                     + "&include_adult=false&query=" + URLEncoder.encode(title, "UTF-8");
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            int code = c.getResponseCode();
-            if (code != 200) return null;
-            StringBuilder body = new StringBuilder();
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            String line;
-            while ((line = r.readLine()) != null) body.append(line);
-            r.close();
+            String body = Http.get(url, 8000, 10000, null);
+            if (body == null) return null;
 
-            JSONArray results = new JSONObject(body.toString()).optJSONArray("results");
+            JSONArray results = new JSONObject(body).optJSONArray("results");
             if (results == null || results.length() == 0) return null;
             java.util.List<JSONObject> out = new java.util.ArrayList<>();
             for (int i = 0; i < results.length() && out.size() < 20; i++) {
@@ -344,8 +295,6 @@ final class Tmdb {
             return out.isEmpty() ? null : out;
         } catch (Exception e) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
     }
 
@@ -424,24 +373,16 @@ final class Tmdb {
 
     private static JSONObject queryAt(android.content.Context ctx, String base, String title,
                                       boolean preferTv, String language) {
-        HttpURLConnection c = null;
         try {
             String scope = preferTv ? "/search/tv" : "/search/multi";
             String url = base + scope + "?api_key=" + key(ctx) + "&language=" + language
                     + "&include_adult=false&query="
                     + URLEncoder.encode(title, "UTF-8");
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            int code = c.getResponseCode();
-            android.util.Log.i("TVHISTORY", "tmdb " + code + " " + (preferTv ? "tv" : "multi") + " «" + title + "»");
-            StringBuilder body = new StringBuilder();
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            String line;
-            while ((line = r.readLine()) != null) body.append(line);
-            r.close();
+            String body = Http.get(url, 8000, 10000, null);
+            android.util.Log.i("TVHISTORY", "tmdb " + (body != null ? 200 : -1) + " " + (preferTv ? "tv" : "multi") + " «" + title + "»");
+            if (body == null) return null;
 
-            JSONArray results = new JSONObject(body.toString()).optJSONArray("results");
+            JSONArray results = new JSONObject(body).optJSONArray("results");
             if (results == null || results.length() == 0) return null;
 
             JSONObject best = null;
@@ -478,8 +419,6 @@ final class Tmdb {
             return best;
         } catch (Exception e) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
     }
 

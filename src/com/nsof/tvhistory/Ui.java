@@ -1,14 +1,51 @@
 package com.nsof.tvhistory;
 
-/** Colour schemes. One place, so the frame, the focus surface and the progress bar never clash. */
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.view.ViewParent;
+
+/** Colour schemes, sizing and common View helpers. */
 final class Ui {
 
+    static int dp(Context ctx, int v) {
+        return Math.round(v * ctx.getResources().getDisplayMetrics().density);
+    }
+
+    static int dp(View view, int v) {
+        return dp(view.getContext(), v);
+    }
+
+    static boolean isDescendant(View ancestor, View child) {
+        if (ancestor == null || child == null) return false;
+        if (child == ancestor) return true;
+        ViewParent p = child.getParent();
+        while (p != null) {
+            if (p == ancestor) return true;
+            p = p.getParent();
+        }
+        return false;
+    }
+
+    static GradientDrawable round(int fill, float radiusPx) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(radiusPx);
+        return d;
+    }
+
+    static GradientDrawable roundStroke(int fill, float radiusPx, int strokeW, int strokeColor) {
+        GradientDrawable d = round(fill, radiusPx);
+        d.setStroke(strokeW, strokeColor);
+        return d;
+    }
+
     /** Arabic reads right to left: mirror the whole view tree when it is selected. */
-    static void rtl(android.view.View root) {
+    static void rtl(View root) {
         if (root == null) return;
         root.setLayoutDirection(T.isArabic()
-                ? android.view.View.LAYOUT_DIRECTION_RTL
-                : android.view.View.LAYOUT_DIRECTION_LOCALE);
+                ? View.LAYOUT_DIRECTION_RTL
+                : View.LAYOUT_DIRECTION_LOCALE);
     }
 
     static final class Theme {

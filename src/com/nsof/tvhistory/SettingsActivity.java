@@ -376,7 +376,7 @@ public class SettingsActivity extends Activity {
                         @Override public void run() {
                             final SettingsActivity host = SettingsActivity.this;
                             Toast.makeText(host, T.of("Загрузка…"), Toast.LENGTH_SHORT).show();
-                            new Thread(new Runnable() {
+                            Io.net(new Runnable() {
                                 @Override public void run() {
                                     final boolean ok = Wallpaper.refreshOnlineSync(host);
                                     host.runOnUiThread(new Runnable() {
@@ -388,7 +388,7 @@ public class SettingsActivity extends Activity {
                                         }
                                     });
                                 }
-                            }).start();
+                            });
                         }
                     });
                 }
@@ -438,7 +438,7 @@ public class SettingsActivity extends Activity {
                                         prefs.geoManual() ? prefs.geoCity() : "", T.of("Москва"), new KeySaver() {
                                             @Override public void save(final String city) {
                                                 final SettingsActivity host = SettingsActivity.this;
-                                                new Thread(new Runnable() {
+                                                Io.net(new Runnable() {
                                                     @Override public void run() {
                                                         final boolean ok = Weather.setCity(host, city);
                                                         host.runOnUiThread(new Runnable() {
@@ -452,7 +452,7 @@ public class SettingsActivity extends Activity {
                                                             }
                                                         });
                                                     }
-                                                }).start();
+                                                });
                                             }
                                         }, T.of("Город"));
                             }
@@ -1411,7 +1411,7 @@ public class SettingsActivity extends Activity {
 
     private void checkKey() {
         Toast.makeText(this, T.of("Проверяю…"), Toast.LENGTH_SHORT).show();
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final boolean ok = Tmdb.checkKey(SettingsActivity.this);
                 runOnUiThread(new Runnable() {
@@ -1421,7 +1421,7 @@ public class SettingsActivity extends Activity {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private void askClearCache() {
@@ -1699,7 +1699,7 @@ public class SettingsActivity extends Activity {
 
     private void buildBlockedAppsRows() {
         hint(T.of("Загрузка…"));
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final List<SearchApps.Candidate> list = SearchApps.candidates(SettingsActivity.this);
                 runOnUiThread(new Runnable() {
@@ -1730,7 +1730,7 @@ public class SettingsActivity extends Activity {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private String citySummary() {

@@ -1,19 +1,11 @@
 package com.nsof.tvhistory;
 
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Collections;
 
 /** JustWatch lookup: by TMDB id and type, find Okko's and KinoPoisk's deep-links. */
 final class JustWatch {
@@ -23,9 +15,6 @@ final class JustWatch {
     }
 
     interface Callback { void onResult(Result r); }
-
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(2);
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static final String ENDPOINT = "https://apis.justwatch.com/graphql";
     // Same request the LAMPA plugin uses; server only accepts this exact shape.
@@ -42,10 +31,10 @@ final class JustWatch {
         }
         final String t = title.trim();
         final String id = tmdbId.trim();
-        POOL.execute(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final Result r = find(t, id, series);
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(r); }
                 });
             }
@@ -120,27 +109,9 @@ final class JustWatch {
         return "okko://" + body + "&referrer=okkoweb";
     }
 
-    private static String post(String body) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(ENDPOINT).openConnection();
-        try {
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            c.setRequestMethod("POST");
-            c.setRequestProperty("Content-Type", "application/json");
-            c.setRequestProperty("User-Agent", "Mozilla/5.0");
-            c.setDoOutput(true);
-            OutputStream os = c.getOutputStream();
-            os.write(body.getBytes("UTF-8"));
-            os.close();
-            if (c.getResponseCode() != 200) return "";
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = r.readLine()) != null) sb.append(line).append('\n');
-            r.close();
-            return sb.toString();
-        } finally {
-            c.disconnect();
-        }
+    private static String post(String body) {
+        String res = Http.postJson(ENDPOINT, body, 8000, 10000,
+                Collections.singletonMap("User-Agent", "Mozilla/5.0"));
+        return res == null ? "" : res;
     }
 }

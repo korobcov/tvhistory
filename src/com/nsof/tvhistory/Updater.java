@@ -18,6 +18,7 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Checks GitHub releases for a newer APK, downloads it and hands it to the system installer. */
@@ -25,7 +26,6 @@ final class Updater {
 
     private static final String RELEASES =
             "https://api.github.com/repos/korobcov/lura/releases?per_page=30";
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     static final class Release {
         String version = "";
@@ -51,24 +51,15 @@ final class Updater {
 
     static void check(final Context ctx, final Callback cb) {
         final String installed = installedVersion(ctx);
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 Release best = null;
                 final StringBuilder notes = new StringBuilder();
                 try {
-                    HttpURLConnection c = (HttpURLConnection) new URL(RELEASES).openConnection();
-                    c.setConnectTimeout(8000);
-                    c.setReadTimeout(10000);
-                    c.setRequestProperty("Accept", "application/vnd.github+json");
-                    int code = c.getResponseCode();
-                    if (code == 200) {
-                        StringBuilder body = new StringBuilder();
-                        BufferedReader r = new BufferedReader(
-                                new InputStreamReader(c.getInputStream(), "UTF-8"));
-                        String line;
-                        while ((line = r.readLine()) != null) body.append(line);
-                        r.close();
-                        JSONArray list = new JSONArray(body.toString());
+                    String body = Http.get(RELEASES, 8000, 10000,
+                            Collections.singletonMap("Accept", "application/vnd.github+json"));
+                    if (body != null) {
+                        JSONArray list = new JSONArray(body);
                         List<Release> newer = new ArrayList<>();
                         for (int i = 0; i < list.length(); i++) {
                             JSONObject o = list.optJSONObject(i);
@@ -106,11 +97,11 @@ final class Updater {
                 }
                 final Release found = best;
                 final String text = notes.toString();
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(found, text); }
                 });
             }
-        }, "update-check").start();
+        });
     }
 
     interface DownloadCallback {
@@ -120,11 +111,11 @@ final class Updater {
     }
 
     static void download(final Context ctx, final Release release, final DownloadCallback cb) {
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 HttpURLConnection c = null;
                 try {
-                    MAIN.post(new Runnable() {
+                    Io.ui(new Runnable() {
                         @Override public void run() { cb.onProgress(T.of("Скачиваю обновление…")); }
                     });
                     c = (HttpURLConnection) new URL(release.apkUrl).openConnection();
@@ -140,19 +131,19 @@ final class Updater {
                     fos.close();
                     in.close();
                     final File apk = out;
-                    MAIN.post(new Runnable() {
+                    Io.ui(new Runnable() {
                         @Override public void run() { cb.onDone(apk); }
                     });
                 } catch (Exception e) {
                     final String message = e.getMessage() == null ? e.toString() : e.getMessage();
-                    MAIN.post(new Runnable() {
+                    Io.ui(new Runnable() {
                         @Override public void run() { cb.onError(message); }
                     });
                 } finally {
                     if (c != null) c.disconnect();
                 }
             }
-        }, "update-download").start();
+        });
     }
 
     /** Allowed to hand an APK to the installer? Since Android 8 this is a per-app toggle. */

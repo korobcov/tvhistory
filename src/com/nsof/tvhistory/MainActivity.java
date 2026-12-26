@@ -637,13 +637,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isDescendantOf(View child, View ancestor) {
-        if (child == null || ancestor == null) return false;
-        View p = child;
-        while (p != null) {
-            if (p == ancestor) return true;
-            p = p.getParent() instanceof View ? (View) p.getParent() : null;
-        }
-        return false;
+        return Ui.isDescendant(ancestor, child);
     }
 
     /** First card of the topmost media shelf (below the apps row), or null if none exist. */
@@ -2259,25 +2253,7 @@ public class MainActivity extends Activity {
     }
 
     private void paintWallpaper() {
-        if (wallpaperView == null) return;
-        Wallpaper.loadActive(this, new Wallpaper.Callback() {
-            @Override public void onReady(android.graphics.Bitmap bmp) {
-                if (wallpaperView == null || isFinishing()) return;
-                if (bmp == null) {
-                    wallpaperView.setImageDrawable(null);
-                    if (wallpaperScrim != null) wallpaperScrim.setVisibility(View.GONE);
-                    return;
-                }
-                wallpaperView.setImageBitmap(bmp);
-                if (wallpaperScrim != null) {
-                    String dim = prefs.backdropDim();
-                    int color = Prefs.DIM_LOW.equals(dim) ? 0x730E0E10
-                            : Prefs.DIM_HIGH.equals(dim) ? 0xD90E0E10 : 0xB30E0E10;
-                    wallpaperScrim.setBackgroundColor(color);
-                    wallpaperScrim.setVisibility(View.VISIBLE);
-                }
-            }
-        });
+        Wallpaper.apply(this, wallpaperView, wallpaperScrim, prefs);
     }
 
     private void updateClock() {

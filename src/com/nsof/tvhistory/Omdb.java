@@ -1,19 +1,13 @@
 package com.nsof.tvhistory;
 
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
 
 /**
@@ -53,16 +47,15 @@ final class Omdb {
                 return;
             }
         }
-        final Handler ui = new Handler(Looper.getMainLooper());
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final String line = fetch(key, title, year, series, new Prefs(ctx));
                 write(cache, line == null ? "" : line);
-                ui.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(line); }
                 });
             }
-        }).start();
+        });
     }
 
     private static String fetch(String key, String title, String year, boolean series, Prefs prefs) {
@@ -75,26 +68,16 @@ final class Omdb {
     }
 
     private static String fetchOnce(String key, String title, String year, boolean series, Prefs prefs) {
-        HttpURLConnection c = null;
         try {
             String url = HOST + "?apikey=" + URLEncoder.encode(key, "UTF-8")
                     + "&t=" + URLEncoder.encode(title, "UTF-8")
                     + (year != null && year.length() >= 4 ? "&y=" + URLEncoder.encode(year.substring(0, 4), "UTF-8") : "")
                     + "&type=" + (series ? "series" : "movie");
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(8000);
-            if (c.getResponseCode() != 200) return null;
-            StringBuilder body = new StringBuilder();
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            String line;
-            while ((line = r.readLine()) != null) body.append(line);
-            r.close();
-            return parse(new JSONObject(body.toString()), prefs);
+            String body = Http.get(url, 8000, 8000, null);
+            if (body == null) return null;
+            return parse(new JSONObject(body), prefs);
         } catch (Exception e) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
     }
 

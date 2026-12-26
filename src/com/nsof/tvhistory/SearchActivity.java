@@ -202,34 +202,11 @@ public class SearchActivity extends Activity {
     }
 
     private static boolean isDescendant(View ancestor, View v) {
-        android.view.ViewParent p = v.getParent();
-        while (p != null) {
-            if (p == ancestor) return true;
-            p = p.getParent();
-        }
-        return false;
+        return Ui.isDescendant(ancestor, v);
     }
 
     private void paintWallpaper() {
-        if (wallpaperView == null) return;
-        Wallpaper.loadActive(this, new Wallpaper.Callback() {
-            @Override public void onReady(android.graphics.Bitmap bmp) {
-                if (wallpaperView == null || isFinishing()) return;
-                if (bmp == null) {
-                    wallpaperView.setImageDrawable(null);
-                    if (wallpaperScrim != null) wallpaperScrim.setVisibility(View.GONE);
-                    return;
-                }
-                wallpaperView.setImageBitmap(bmp);
-                if (wallpaperScrim != null) {
-                    String dim = prefs.backdropDim();
-                    int color = Prefs.DIM_LOW.equals(dim) ? 0x730E0E10
-                            : Prefs.DIM_HIGH.equals(dim) ? 0xD90E0E10 : 0xB30E0E10;
-                    wallpaperScrim.setBackgroundColor(color);
-                    wallpaperScrim.setVisibility(View.VISIBLE);
-                }
-            }
-        });
+        Wallpaper.apply(this, wallpaperView, wallpaperScrim, prefs);
     }
 
     @Override public void onBackPressed() {
@@ -735,7 +712,7 @@ public class SearchActivity extends Activity {
     private void preloadLocal() {
         if (loaded || loadingLocal) return;
         loadingLocal = true;
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final List<AppList.App> loadedApps = AppList.launchers(SearchActivity.this);
                 final List<Card.Item> loadedMedia = new ArrayList<>();
@@ -762,7 +739,7 @@ public class SearchActivity extends Activity {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private List<Card.Item> loadMedia(String uri) {

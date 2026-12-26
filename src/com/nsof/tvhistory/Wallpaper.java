@@ -61,25 +61,47 @@ final class Wallpaper {
         return local != null ? local : defaultFile(ctx);
     }
 
+    static void apply(final android.app.Activity host, final android.widget.ImageView wallpaperView,
+                      final android.view.View wallpaperScrim, final Prefs prefs) {
+        if (wallpaperView == null) return;
+        loadActive(host, new Callback() {
+            @Override public void onReady(Bitmap bmp) {
+                if (wallpaperView == null || host.isFinishing()) return;
+                if (bmp == null) {
+                    wallpaperView.setImageDrawable(null);
+                    if (wallpaperScrim != null) wallpaperScrim.setVisibility(android.view.View.GONE);
+                    return;
+                }
+                wallpaperView.setImageBitmap(bmp);
+                if (wallpaperScrim != null) {
+                    String dim = prefs.backdropDim();
+                    int color = Prefs.DIM_LOW.equals(dim) ? 0x730E0E10
+                            : Prefs.DIM_HIGH.equals(dim) ? 0xD90E0E10 : 0xB30E0E10;
+                    wallpaperScrim.setBackgroundColor(color);
+                    wallpaperScrim.setVisibility(android.view.View.VISIBLE);
+                }
+            }
+        });
+    }
+
     static void loadActive(final Context ctx, final Callback cb) {
         final int mine = TOKEN.incrementAndGet();
-        final Handler ui = new Handler(Looper.getMainLooper());
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 File local = file(ctx);
                 if (local != null) {
-                    post(ui, cb, mine, decodeFile(local));
+                    post(Io.MAIN, cb, mine, decodeFile(local));
                     return;
                 }
                 Prefs prefs = new Prefs(ctx);
                 String theme = prefs.defaultBgTheme();
                 if (Prefs.BG_NONE.equals(theme)) {
-                    post(ui, cb, mine, null);
+                    post(Io.MAIN, cb, mine, null);
                     return;
                 }
                 File cached = defaultFile(ctx);
                 if (cached != null) {
-                    post(ui, cb, mine, decodeFile(cached));
+                    post(Io.MAIN, cb, mine, decodeFile(cached));
                 }
                 boolean fresh = cached != null && !prefs.defaultBgForceRefresh()
                         && (System.currentTimeMillis() - cached.lastModified() < ONLINE_TTL_MS);
@@ -89,12 +111,12 @@ final class Wallpaper {
                 if (fetched != null) {
                     saveOnline(ctx, theme, fetched);
                     prefs.defaultBgForceRefresh(false);
-                    post(ui, cb, mine, fetched);
+                    post(Io.MAIN, cb, mine, fetched);
                 } else if (cached == null) {
-                    post(ui, cb, mine, null);
+                    post(Io.MAIN, cb, mine, null);
                 }
             }
-        }).start();
+        });
     }
 
     static boolean refreshOnlineSync(Context ctx) {
@@ -269,23 +291,11 @@ final class Wallpaper {
     }
 
     private static JSONObject getJson(String url) {
-        HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(6000);
-            c.setReadTimeout(8000);
-            c.setRequestProperty("User-Agent", UA);
-            if (c.getResponseCode() != 200) return null;
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = r.readLine()) != null) sb.append(line);
-            r.close();
-            return new JSONObject(sb.toString());
+            String body = Http.get(url, 6000, 8000, java.util.Collections.singletonMap("User-Agent", UA));
+            return body == null ? null : new JSONObject(body);
         } catch (Exception ignored) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
     }
 

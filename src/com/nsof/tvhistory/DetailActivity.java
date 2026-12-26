@@ -697,7 +697,7 @@ public class DetailActivity extends Activity {
         if (appSearchRow == null) return;
         final boolean hasOpen = intentUri != null && !intentUri.isEmpty();
         final String skipPkg = hasOpen ? appPackage : null;
-        new Thread(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final java.util.List<SearchEntry> entries = new java.util.ArrayList<>();
                 for (SearchApps.Candidate cand : SearchApps.candidates(DetailActivity.this)) {
@@ -729,7 +729,7 @@ public class DetailActivity extends Activity {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     /** Open the exact title inside LAMPA via its search-provider deep-link (content://…/video/<id>). */

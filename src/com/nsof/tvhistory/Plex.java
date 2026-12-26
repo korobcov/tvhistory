@@ -1,31 +1,23 @@
 package com.nsof.tvhistory;
 
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 
 import org.json.JSONObject;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserFactory;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.io.StringReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Map;
 
 /** Plex integration: find a title on the user's servers via the Plex API and build a deep-link. */
 final class Plex {
     interface Callback { void onResult(String deepLink); }
-
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(2);
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     static void search(final Context ctx, final List<String> titles, final String year,
                        final String token, final Callback cb) {
@@ -47,10 +39,10 @@ final class Plex {
         }
         final String t = token.trim();
         final int wantYear = parseYear(year);
-        POOL.execute(new Runnable() {
+        Io.net(new Runnable() {
             @Override public void run() {
                 final String link = find(q, wantYear, t);
-                MAIN.post(new Runnable() {
+                Io.ui(new Runnable() {
                     @Override public void run() { cb.onResult(link); }
                 });
             }
@@ -86,31 +78,13 @@ final class Plex {
         }
     }
 
-    private static String pinRequest(String urlStr, String clientId, boolean post) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
-        try {
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            c.setRequestProperty("Accept", "application/json");
-            c.setRequestProperty("X-Plex-Client-Identifier", clientId);
-            c.setRequestProperty("X-Plex-Product", "Lura");
-            if (post) {
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                c.setFixedLengthStreamingMode(0);
-                c.getOutputStream().close();
-            }
-            int code = c.getResponseCode();
-            if (code != 200 && code != 201) return "";
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = r.readLine()) != null) sb.append(line).append('\n');
-            r.close();
-            return sb.toString();
-        } finally {
-            c.disconnect();
-        }
+    private static String pinRequest(String urlStr, String clientId, boolean post) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Accept", "application/json");
+        headers.put("X-Plex-Client-Identifier", clientId);
+        headers.put("X-Plex-Product", "Lura");
+        String body = Http.request(urlStr, post ? "POST" : "GET", 8000, 10000, headers);
+        return body == null ? "" : body;
     }
 
     private static String find(List<String> titles, int wantYear, String token) {
@@ -217,23 +191,10 @@ final class Plex {
         }
     }
 
-    private static String http(String urlStr) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
-        try {
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(10000);
-            c.setRequestProperty("Accept", "application/xml");
-            int code = c.getResponseCode();
-            if (code != 200) return "";
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = r.readLine()) != null) sb.append(line).append('\n');
-            r.close();
-            return sb.toString();
-        } finally {
-            c.disconnect();
-        }
+    private static String http(String urlStr) {
+        String body = Http.get(urlStr, 8000, 10000,
+                Collections.singletonMap("Accept", "application/xml"));
+        return body == null ? "" : body;
     }
 
     private static String norm(String s) {
