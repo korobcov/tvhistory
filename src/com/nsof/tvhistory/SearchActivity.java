@@ -42,44 +42,19 @@ import java.util.Set;
  */
 public class SearchActivity extends Activity {
 
-    private static final int LAYOUT_RU = 0, LAYOUT_EN = 1, LAYOUT_AR = 2, LAYOUT_SYM = 3;
     private static final int REQ_RECORD_AUDIO = 2;
-
-    private static final String[] DIGITS = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
-    private static final String[][] ROWS_RU = {
-            {"Й", "Ц", "У", "К", "Е", "Н", "Г", "Ш", "Щ", "З", "Х", "Ъ"},
-            {"Ф", "Ы", "В", "А", "П", "Р", "О", "Л", "Д", "Ж", "Э"},
-            {"Я", "Ч", "С", "М", "И", "Т", "Ь", "Б", "Ю"}
-    };
-    private static final String[][] ROWS_EN = {
-            {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
-            {"A", "S", "D", "F", "G", "H", "J", "K", "L"},
-            {"Z", "X", "C", "V", "B", "N", "M"}
-    };
-    private static final String[][] ROWS_AR = {
-            {"ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "د"},
-            {"ش", "س", "ي", "ب", "ل", "ا", "ت", "ن", "م", "ك", "ط"},
-            {"ئ", "ء", "ؤ", "ر", "لا", "ى", "ة", "و", "ز", "ظ"}
-    };
-    private static final String[][] ROWS_SYM = {
-            {"!", "@", "#", "$", "%", "^", "&", "*", "(", ")"},
-            {"-", "_", "+", "=", "/", "\\", ":", ";", "\"", "'"},
-            {"<", ">", "[", "]", "{", "}", "|", "~", ",", ".", "?"}
-    };
 
     private Prefs prefs;
     private PosterStore posterStore;
     private String query = "";
-    private int layout = LAYOUT_RU;
-    private int lastLetters = LAYOUT_RU;
     private boolean keyboardMode = true;
 
     private TextView queryView;
     private LinearLayout keyboard;
+    private TvKeyboard tvKeyboard;
     private ScrollView resultsScroller;
     private LinearLayout results;
     private View loadingView;
-    private View firstKey;
     private View firstResult;
     private Panel panel;
     private View micView;
@@ -101,8 +76,8 @@ public class SearchActivity extends Activity {
         prefs = new Prefs(this);
         posterStore = new PosterStore(this);
         T.init(prefs);
-        layout = T.isArabic() ? LAYOUT_AR : T.isRussian() ? LAYOUT_RU : LAYOUT_EN;
-        lastLetters = layout;
+        int initialLayout = T.isArabic() ? TvKeyboard.LAYOUT_AR
+                : T.isRussian() ? TvKeyboard.LAYOUT_RU : TvKeyboard.LAYOUT_EN;
         boolean wallpaperBg = Prefs.SEARCH_BG_WALLPAPER.equals(prefs.searchBackground());
 
         FrameLayout screen = new FrameLayout(this);
@@ -154,7 +129,10 @@ public class SearchActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         klp.topMargin = dp(12);
         root.addView(keyboard, klp);
-        buildKeyboard();
+        tvKeyboard = new TvKeyboard(this, prefs, keyboard, initialLayout, new TvKeyboard.Listener() {
+            @Override public void onChar(String s) { append(s); }
+            @Override public void onBackspace() { backspace(); }
+        });
 
         screen.addView(root, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -211,7 +189,7 @@ public class SearchActivity extends Activity {
         resultsScroller.setVisibility(View.GONE);
         keyboard.setVisibility(View.VISIBLE);
         if (panel != null) panel.hide();
-        final View target = firstKey;
+        final View target = tvKeyboard != null ? tvKeyboard.firstKey() : null;
         if (target != null) {
             target.post(new Runnable() {
                 @Override public void run() {
@@ -403,139 +381,10 @@ public class SearchActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
-    // — keyboard —
-
-    private void buildKeyboard() {
-        keyboard.removeAllViews();
-        firstKey = null;
-        keyboard.addView(keyRow(DIGITS));
-        for (String[] row : contentRows()) {
-            keyboard.addView(keyRow(row));
-        }
-        keyboard.addView(actionRow());
-    }
-
-    private String[][] contentRows() {
-        switch (layout) {
-            case LAYOUT_EN: return ROWS_EN;
-            case LAYOUT_AR: return ROWS_AR;
-            case LAYOUT_SYM: return ROWS_SYM;
-            default: return ROWS_RU;
-        }
-    }
-
-    private LinearLayout keyRow(String[] row) {
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER_HORIZONTAL);
-        line.setPadding(0, 0, 0, dp(6));
-        for (int i = 0; i < row.length; i++) {
-            final String ch = row[i];
-            View k = key(ch, new Runnable() {
-                @Override public void run() { append(ch); }
-            });
-            LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(dp(62), dp(58));
-            if (i > 0) klp.setMarginStart(dp(6));
-            line.addView(k, klp);
-        }
-        return line;
-    }
-
-    private LinearLayout actionRow() {
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        View lang = key(langLabel(), new Runnable() {
-            @Override public void run() { toggleLang(); }
-        });
-        line.addView(lang, new LinearLayout.LayoutParams(dp(92), dp(58)));
-
-        View space = key(T.of("Пробел"), new Runnable() {
-            @Override public void run() { append(" "); }
-        });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, dp(58), 1f);
-        slp.setMarginStart(dp(8));
-        slp.setMarginEnd(dp(8));
-        line.addView(space, slp);
-
-        View backspace = key("⌫", new Runnable() {
-            @Override public void run() { backspace(); }
-        });
-        line.addView(backspace, new LinearLayout.LayoutParams(dp(92), dp(58)));
-
-        View sym = key(symLabel(), new Runnable() {
-            @Override public void run() { toggleSym(); }
-        });
-        LinearLayout.LayoutParams sylp = new LinearLayout.LayoutParams(dp(92), dp(58));
-        sylp.setMarginStart(dp(5));
-        line.addView(sym, sylp);
-        return line;
-    }
+    // — query —
 
     private View key(String label, final Runnable action) {
-        TextView k = new TextView(this);
-        k.setText(label);
-        k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        k.setTextColor(0xFFF5F7FA);
-        k.setGravity(Gravity.CENTER);
-        k.setFocusable(true);
-        k.setClickable(true);
-        k.setBackground(face(false));
-        k.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean focused) {
-                v.setBackground(face(focused));
-            }
-        });
-        k.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { action.run(); }
-        });
-        if (firstKey == null) firstKey = k;
-        return k;
-    }
-
-    private int nextLettersLayout(int current) {
-        if (current == LAYOUT_RU) return LAYOUT_EN;
-        if (current == LAYOUT_EN) return LAYOUT_AR;
-        return LAYOUT_RU;
-    }
-
-    private String langLabel() {
-        int next = layout == LAYOUT_SYM ? lastLetters : nextLettersLayout(layout);
-        if (next == LAYOUT_EN) return "EN";
-        if (next == LAYOUT_AR) return "AR";
-        return "RU";
-    }
-
-    private String symLabel() {
-        if (layout == LAYOUT_SYM) {
-            if (lastLetters == LAYOUT_EN) return "ABC";
-            if (lastLetters == LAYOUT_AR) return "أبج";
-            return "АБВ";
-        }
-        return "?!#";
-    }
-
-    private void toggleLang() {
-        if (layout == LAYOUT_SYM) {
-            layout = lastLetters;
-        } else {
-            layout = nextLettersLayout(layout);
-            lastLetters = layout;
-        }
-        buildKeyboard();
-        if (firstKey != null) firstKey.requestFocus();
-    }
-
-    private void toggleSym() {
-        if (layout == LAYOUT_SYM) {
-            layout = lastLetters;
-        } else {
-            lastLetters = layout;
-            layout = LAYOUT_SYM;
-        }
-        buildKeyboard();
-        if (firstKey != null) firstKey.requestFocus();
+        return TvKeyboard.keyButton(this, prefs, label, action);
     }
 
     private void append(String s) {

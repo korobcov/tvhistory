@@ -53,15 +53,7 @@ public class MainActivity extends Activity {
     private final List<Shelf> shelves = new ArrayList<>();
     private final Map<String, View> blocks = new HashMap<>();
     private final Map<String, List<View>> shelfCards = new HashMap<>();
-    private View gearView;
-    private View searchView;
-    private View tvInputsView;
-    private View systemSettingsView;
-    private TextView clockView;
-    private TextView dateView;
-    private TextView weatherView;
-    private TextView weatherSubView;
-    private boolean weatherAsked;
+    private HeaderBar headerBar;
     private Panel details;
     private View headerView;
     private TextView appBadge;
@@ -98,10 +90,6 @@ public class MainActivity extends Activity {
         }
     };
     private FrameLayout frame;
-    private ScrollView menuHost;
-    private LinearLayout menuList;
-    private boolean menuOpen;
-    private View menuReturn;
     /** Where the focus must land after a rebuild: the card that was opened. */
     private String returnShelfId;
     private int returnIndex = -1;
@@ -208,7 +196,7 @@ public class MainActivity extends Activity {
             };
     private final Runnable listingsReload = new Runnable() {
         @Override public void run() {
-            if (!resumed || movePkg != null || menuOpen) return;
+            if (!resumed || movePkg != null) return;
             View cur = getCurrentFocus();
             if (cur != null && cur.getTag() instanceof String && appTiles.containsKey(cur.getTag())) {
                 focusAppPkg = (String) cur.getTag();
@@ -316,7 +304,44 @@ public class MainActivity extends Activity {
             }
         });
         details.placeAbove(scroller);
-        final View header = buildHeader();
+        headerBar = new HeaderBar(this, prefs, new HeaderBar.Actions() {
+            @Override public void onSearch() {
+                markReturnToAppsTile();
+                skipRebuildOnce = true;
+                startActivity(new Intent(MainActivity.this, SearchActivity.class));
+            }
+            @Override public void onTvInputs() { openLiveTv(); }
+            @Override public void onSystemSettings() { openSystemSettings(); }
+            @Override public void onSettings() {
+                markReturnToAppsTile();
+                skipRebuildOnce = true;
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+            @Override public void onButtonFocused() {
+                if (pendingSelect != null) {
+                    clockHandler.removeCallbacks(pendingSelect);
+                    pendingSelect = null;
+                }
+                if (details != null) details.hide();
+            }
+            @Override public void onHeightChanged() {
+                if (headerView != null && scroller != null) {
+                    headerView.post(new Runnable() {
+                        @Override public void run() {
+                            int h = headerView.getHeight();
+                            if (h > 0 && scroller.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) scroller.getLayoutParams();
+                                if (lp.topMargin != h) {
+                                    lp.topMargin = h;
+                                    scroller.setLayoutParams(lp);
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        });
+        final View header = headerBar.root;
         headerView = header;
         // Soft top scrim: scrolled shelves are already clipped at scrollerLp.topMargin, so the
         // right side of the header stays translucent and lets the backdrop shine behind the pills.
@@ -376,7 +401,7 @@ public class MainActivity extends Activity {
         if (!hasFocus || initialFocusDone || firstCard == null) return;
         initialFocusDone = true;
         View cur = getCurrentFocus();
-        if (cur == null || cur == tvInputsView || cur == systemSettingsView || cur == gearView) {
+        if (cur == null || (headerBar != null && headerBar.isButton(cur))) {
             restoreFocus(firstCard, selectedPkg, false);
         }
     }
@@ -421,105 +446,6 @@ public class MainActivity extends Activity {
 
     // — model —
 
-    private void buildShelfMenu() {
-        menuHost = new ScrollView(this);
-        menuHost.setBackgroundColor(0xE617161A);
-        menuHost.setFocusable(false);
-        menuHost.setVisibility(View.GONE);
-        menuHost.setClipChildren(false);
-        menuHost.setClipToPadding(false);
-
-        menuList = new LinearLayout(this);
-        menuList.setOrientation(LinearLayout.VERTICAL);
-        menuList.setPadding(0, dp(16), 0, dp(16));
-        menuHost.addView(menuList, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        menuHost.setTranslationX(-dp(220));
-    }
-
-    /** Left on the first card of a row: the list of shelves, so a long collection stays reachable. */
-    private void openShelfMenu(String shelfId) {
-        if (menuOpen) return;
-        menuReturn = getCurrentFocus();
-        menuList.removeAllViews();
-        View focus = null;
-        for (final Shelf shelf : shelves) {
-            TextView item = new TextView(this);
-            item.setText(shelf.title);
-            item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            item.setTextColor(0xFFE8E8EC);
-            item.setMaxLines(2);
-            item.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            item.setPadding(dp(20), dp(12), dp(16), dp(12));
-            item.setFocusable(true);
-            item.setClickable(true);
-            item.setBackground(menuFace(false));
-            item.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-                @Override public void onFocusChange(View v, boolean focused) {
-                    v.setBackground(menuFace(focused));
-                }
-            });
-            item.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    closeShelfMenu(false);
-                    focusShelf(shelf.id);
-                }
-            });
-            item.setOnKeyListener(new View.OnKeyListener() {
-                @Override public boolean onKey(View v, int code, KeyEvent e) {
-                    if (code == KeyEvent.KEYCODE_DPAD_RIGHT && e.getAction() == KeyEvent.ACTION_DOWN) {
-                        closeShelfMenu(true);
-                        return true;
-                    }
-                    return false;
-                }
-            });
-            menuList.addView(item, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            if (shelf.id.equals(shelfId)) focus = item;
-        }
-        menuOpen = true;
-        menuHost.setVisibility(View.VISIBLE);
-        menuHost.animate().translationX(0f).setDuration(180).start();
-        if (focus != null) {
-            final View target = focus;
-            target.post(new Runnable() {
-                @Override public void run() { target.requestFocus(); }
-            });
-        }
-    }
-
-    private void closeShelfMenu(boolean restoreFocus) {
-        if (!menuOpen) return;
-        menuOpen = false;
-        menuHost.animate().translationX(-dp(220)).setDuration(160).withEndAction(new Runnable() {
-            @Override public void run() { menuHost.setVisibility(View.GONE); }
-        }).start();
-        if (restoreFocus && menuReturn != null) {
-            final View target = menuReturn;
-            target.post(new Runnable() {
-                @Override public void run() { target.requestFocus(); }
-            });
-        }
-        menuReturn = null;
-    }
-
-    private void focusShelf(String id) {
-        List<View> cards = shelfCards.get(id);
-        if (cards == null || cards.isEmpty()) return;
-        final View first = cards.get(0);
-        // The menu is still sliding out; take the focus once it is gone, or it stays there.
-        first.postDelayed(new Runnable() {
-            @Override public void run() { first.requestFocus(); }
-        }, 220);
-    }
-
-    private GradientDrawable menuFace(boolean focused) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(focused ? 0x1AFFFFFF : 0x00000000);
-        return d;
-    }
-
     private static boolean isOkKey(int code) {
         return code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
                 || code == android.view.KeyEvent.KEYCODE_ENTER
@@ -550,7 +476,7 @@ public class MainActivity extends Activity {
         if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
                 && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
             View focus = getCurrentFocus();
-            if (focus == tvInputsView || focus == systemSettingsView || focus == gearView) {
+            if (headerBar != null && headerBar.isButton(focus)) {
                 if (pendingSelect != null) {
                     clockHandler.removeCallbacks(pendingSelect);
                     pendingSelect = null;
@@ -654,10 +580,6 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (movePkg != null) {
             endMove();
-            return;
-        }
-        if (menuOpen) {
-            closeShelfMenu(true);
             return;
         }
         // As a home screen there is nothing behind this activity: Back must not leave a black screen.
@@ -1898,219 +1820,20 @@ public class MainActivity extends Activity {
 
     // — chrome —
 
-    /** The launcher header: a big clock, the date and the weather, and the system shortcuts. */
-    private View buildHeader() {
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(dp(48), dp(24), dp(48), dp(6));
-
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.TOP);
-
-        clockView = new TextView(this);
-        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 52);
-        clockView.setTextColor(0xFFFFFFFF);
-        clockView.setIncludeFontPadding(false);
-        clockView.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
-        clockView.setShadowLayer(dp(6), 0, dp(2), 0xAA000000);
-        topRow.addView(clockView, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setGravity(Gravity.TOP);
-        searchView = pill("🔍", T.of("Поиск"), new Runnable() {
-            @Override public void run() {
-                markReturnToAppsTile();
-                skipRebuildOnce = true;
-                startActivity(new Intent(MainActivity.this, SearchActivity.class));
-            }
-        }, false);
-        buttons.addView(searchView);
-        tvInputsView = pill("▣", T.of("ТВ и входы"), new Runnable() {
-            @Override public void run() { openLiveTv(); }
-        }, true);
-        buttons.addView(tvInputsView);
-        systemSettingsView = pill("⚙", T.of("Настройки ТВ"), new Runnable() {
-            @Override public void run() { openSystemSettings(); }
-        }, true);
-        buttons.addView(systemSettingsView);
-        TextView gear = pill("◆", "Lura", new Runnable() {
-            @Override public void run() {
-                markReturnToAppsTile();
-                skipRebuildOnce = true;
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-            }
-        }, true);
-        buttons.addView(gear);
-        gearView = gear;
-        topRow.addView(buttons);
-        header.addView(topRow, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(0, dp(6), 0, 0);
-        dateView = new TextView(this);
-        dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        dateView.setTextColor(0xFFF1F5F9);
-        dateView.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
-        dateView.setShadowLayer(dp(4), 0, dp(1), 0xD9000000);
-        line.addView(dateView);
-        weatherView = new TextView(this);
-        weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        weatherView.setTextColor(0xFFF1F5F9);
-        weatherView.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
-        weatherView.setShadowLayer(dp(4), 0, dp(1), 0xD9000000);
-        weatherView.setSingleLine(true);
-        weatherView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        weatherView.setPadding(dp(12), 0, dp(16), 0);
-        line.addView(weatherView);
-        header.addView(line, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        weatherSubView = new TextView(this);
-        weatherSubView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        weatherSubView.setTextColor(0xFFE2E8F0);
-        weatherSubView.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
-        weatherSubView.setShadowLayer(dp(4), 0, dp(1), 0xD9000000);
-        weatherSubView.setSingleLine(true);
-        weatherSubView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        weatherSubView.setPadding(0, dp(2), 0, 0);
-        weatherSubView.setVisibility(View.GONE);
-        header.addView(weatherSubView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        updateHeaderPrefs();
-        updateClock();
-        showWeather();
-        return header;
+    private TextView pill(String glyph, String label, final Runnable action, boolean spaced) {
+        return HeaderBar.pill(this, prefs, glyph, label, action, spaced, null);
     }
 
     private void updateHeaderPrefs() {
-        boolean showSearch = prefs.showSearch();
-        if (searchView != null) {
-            if (searchView instanceof TextView) {
-                ((TextView) searchView).setText("🔍  " + T.of("Поиск"));
-            }
-            searchView.setVisibility(showSearch ? View.VISIBLE : View.GONE);
-        }
-        boolean showTv = false;
-        if (tvInputsView != null) {
-            String mode = prefs.tvInputsMode();
-            showTv = Prefs.TV_INPUTS_SHOW.equals(mode)
-                    || (!Prefs.TV_INPUTS_HIDE.equals(mode) && hasTuner());
-            if (tvInputsView instanceof TextView) {
-                ((TextView) tvInputsView).setText("▣  " + T.of("ТВ и входы"));
-            }
-            tvInputsView.setVisibility(showTv ? View.VISIBLE : View.GONE);
-            if (tvInputsView.getLayoutParams() instanceof LinearLayout.LayoutParams) {
-                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) tvInputsView.getLayoutParams();
-                lp.leftMargin = showSearch ? dp(10) : 0;
-                tvInputsView.setLayoutParams(lp);
-            }
-        }
-        if (systemSettingsView != null) {
-            if (systemSettingsView instanceof TextView) {
-                ((TextView) systemSettingsView).setText("⚙  " + T.of("Настройки ТВ"));
-            }
-            if (systemSettingsView.getLayoutParams() instanceof LinearLayout.LayoutParams) {
-                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) systemSettingsView.getLayoutParams();
-                lp.leftMargin = (showSearch || showTv) ? dp(10) : 0;
-                systemSettingsView.setLayoutParams(lp);
-            }
-        }
+        if (headerBar != null) headerBar.updatePrefs();
     }
 
-    /** A rounded frosted-glass capsule with a glyph and a label, matching the reference header. */
-    private TextView pill(String glyph, String label, final Runnable action, boolean spaced) {
-        TextView b = new TextView(this);
-        b.setText(glyph.isEmpty() ? label : (glyph + "  " + label));
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        b.setTextColor(0xFFEDF1F7);
-        b.setPadding(dp(14), dp(7), dp(14), dp(7));
-        b.setFocusable(true);
-        b.setClickable(true);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(dp(20));
-        shape.setColor(0x73161A22);
-        shape.setStroke(dp(1), 0x2EFFFFFF);
-        b.setBackground(shape);
-        if (spaced) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.leftMargin = dp(10);
-            b.setLayoutParams(lp);
-        }
-        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean focused) {
-                if (focused) {
-                    if (pendingSelect != null) {
-                        clockHandler.removeCallbacks(pendingSelect);
-                        pendingSelect = null;
-                    }
-                    if (details != null) details.hide();
-                }
-                GradientDrawable shape = new GradientDrawable();
-                shape.setCornerRadius(dp(20));
-                shape.setColor(focused ? 0xBF1E2936 : 0x73161A22);
-                shape.setStroke(dp(focused ? 2 : 1), focused ? Ui.accent(prefs) : 0x2EFFFFFF);
-                v.setBackground(shape);
-            }
-        });
-        b.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { action.run(); }
-        });
-        return b;
+    private void updateClock() {
+        if (headerBar != null) headerBar.updateClock();
     }
 
-    private TextView chip(String label, final Runnable action) {
-        return chip(label, action, false);
-    }
-
-    private TextView chip(String label, final Runnable action, boolean spaced) {
-        TextView b = new TextView(this);
-        b.setText(label);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        b.setTextColor(0xFFCAC4CE);
-        b.setPadding(dp(14), dp(8), dp(14), dp(8));
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setBackground(face(false));
-        if (spaced) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.leftMargin = dp(10);
-            b.setLayoutParams(lp);
-        }
-        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean focused) {
-                v.setBackground(face(focused));
-            }
-        });
-        b.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { action.run(); }
-        });
-        return b;
-    }
-
-    /** True when the box has live TV at all: sticks and most boxes do not. */
-    private boolean hasTuner() {
-        try {
-            android.media.tv.TvInputManager tim =
-                    (android.media.tv.TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
-            if (tim == null) return false;
-            for (android.media.tv.TvInputInfo info : tim.getTvInputList()) {
-                if (info == null) continue;
-                if (info.isPassthroughInput()) return true;
-                String id = info.getId();
-                if (id != null && id.matches(".*/HW\\d+$")) return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
+    private void showWeather() {
+        if (headerBar != null) headerBar.showWeather();
     }
 
     private void markReturnToAppsTile() {
@@ -2142,69 +1865,6 @@ public class MainActivity extends Activity {
 
     private void paintWallpaper() {
         Wallpaper.apply(this, wallpaperView, wallpaperScrim, prefs);
-    }
-
-    private void updateClock() {
-        if (clockView == null) return;
-        long now = System.currentTimeMillis();
-        clockView.setText(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.forLanguageTag(T.code()))
-                .format(new java.util.Date(now)));
-        String date = new java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.forLanguageTag(T.code()))
-                .format(new java.util.Date(now));
-        if (date.length() > 0) date = date.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag(T.code())) + date.substring(1);
-        dateView.setText(date);
-    }
-
-    private void showWeather() {
-        if (weatherView == null) return;
-        if (!prefs.showWeather()) {
-            weatherView.setVisibility(View.GONE);
-            if (weatherSubView != null) weatherSubView.setVisibility(View.GONE);
-            return;
-        }
-        weatherView.setVisibility(View.VISIBLE);
-        String cached = Weather.cached(this);
-        if (cached != null) {
-            applyWeather(cached);
-            return;
-        }
-        if (weatherAsked) return;
-        weatherAsked = true;
-        Weather.load(this, new Weather.Callback() {
-            @Override public void onResult(String line) {
-                weatherAsked = false;
-                if (line != null && weatherView != null && prefs.showWeather()) applyWeather(line);
-            }
-        });
-    }
-
-    private void applyWeather(String raw) {
-        String[] parts = raw.split("\n", 2);
-        weatherView.setText(parts[0]);
-        if (weatherSubView != null) {
-            String sub = parts.length > 1 ? parts[1].trim() : "";
-            if (!sub.isEmpty()) {
-                weatherSubView.setText(sub);
-                weatherSubView.setVisibility(View.VISIBLE);
-            } else {
-                weatherSubView.setText("");
-                weatherSubView.setVisibility(View.GONE);
-            }
-        }
-        if (headerView != null && scroller != null) {
-            headerView.post(new Runnable() {
-                @Override public void run() {
-                    int h = headerView.getHeight();
-                    if (h > 0 && scroller.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) scroller.getLayoutParams();
-                        if (lp.topMargin != h) {
-                            lp.topMargin = h;
-                            scroller.setLayoutParams(lp);
-                        }
-                    }
-                }
-            });
-        }
     }
 
     private void askMenu(final Card.Item item, final Shelf shelf) {
