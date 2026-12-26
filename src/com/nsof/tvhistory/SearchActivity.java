@@ -472,12 +472,16 @@ public class SearchActivity extends Activity {
         });
     }
 
+    private static String foldYo(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT).replace('ё', 'е');
+    }
+
     private void renderMediaSection() {
-        String q = query.trim().toLowerCase(Locale.ROOT);
+        String q = foldYo(query.trim());
         List<Card.Item> hits = new ArrayList<>();
         for (Card.Item item : media) {
-            String t = item.title == null ? "" : item.title.toLowerCase(Locale.ROOT);
-            String a = item.app == null ? "" : item.app.toLowerCase(Locale.ROOT);
+            String t = foldYo(item.title);
+            String a = foldYo(item.app);
             if (t.contains(q) || a.contains(q)) hits.add(item);
         }
         if (hits.isEmpty()) return;
@@ -491,10 +495,10 @@ public class SearchActivity extends Activity {
     }
 
     private void renderAppsSection() {
-        String q = query.trim().toLowerCase(Locale.ROOT);
+        String q = foldYo(query.trim());
         List<AppList.App> hits = new ArrayList<>();
         for (AppList.App app : apps) {
-            if (app.label != null && app.label.toLowerCase(Locale.ROOT).contains(q)) hits.add(app);
+            if (app.label != null && foldYo(app.label).contains(q)) hits.add(app);
         }
         if (hits.isEmpty()) return;
         results.addView(sectionHeader(T.of("Приложения")));
@@ -555,11 +559,11 @@ public class SearchActivity extends Activity {
                 Set<String> seen = new HashSet<>();
                 for (Card.Item it : ProgramStore.read(SearchActivity.this, ProgramStore.WATCH_NEXT,
                         ProgramStore.PREVIEW_COLS, false, false, null, true, null)) {
-                    if (it.title != null && seen.add(it.title.toLowerCase(Locale.ROOT))) loadedMedia.add(it);
+                    if (it.title != null && seen.add(foldYo(it.title))) loadedMedia.add(it);
                 }
                 for (Card.Item it : ProgramStore.read(SearchActivity.this, ProgramStore.PREVIEW,
                         ProgramStore.PREVIEW_COLS, false, false, null, false, null)) {
-                    if (it.title != null && seen.add(it.title.toLowerCase(Locale.ROOT))) loadedMedia.add(it);
+                    if (it.title != null && seen.add(foldYo(it.title))) loadedMedia.add(it);
                 }
                 runOnUiThread(new Runnable() {
                     @Override public void run() {

@@ -116,7 +116,7 @@ final class Kinopoisk {
     /** Lowercase and drop punctuation so "Бриджит Джонс: …" matches "Бриджит Джонс. …". */
     static String normalizeTitle(String s) {
         if (s == null) return "";
-        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return s.toLowerCase(Locale.ROOT).replace('ё', 'е').replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
     private Kinopoisk() {}
