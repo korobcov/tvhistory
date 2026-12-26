@@ -1,16 +1,12 @@
 package com.nsof.tvhistory;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -40,8 +36,7 @@ final class Card extends LinearLayout {
     private String trimmedTitle = "";
     private boolean titleTruncated;
     private int collapsedTitleHeight;
-    private ObjectAnimator titleScrollAnim;
-    private Runnable titleScrollTask;
+    private Choreographer.FrameCallback titleFrameCallback;
     private final int widthPx;
     private View ring;
 
@@ -325,7 +320,11 @@ final class Card extends LinearLayout {
         });
     }
 
-    /** Smooth GPU-accelerated vertical marquee for long truncated titles while the card holds focus. */
+    /**
+     * Smooth VSync-driven vertical marquee for long truncated titles while the card holds focus.
+     * Uses Choreographer instead of ValueAnimator so it still scrolls smoothly when the user has
+     * disabled system animations (animator_duration_scale = 0, very common on Android TV).
+     */
     private void startTitleScroll() {
         if (!titleTruncated || titleBox == null || titleView == null || collapsedTitleHeight <= 0) return;
         cancelTitleAnim();
@@ -343,62 +342,47 @@ final class Card extends LinearLayout {
                 final float maxY = titleView.getMeasuredHeight() - collapsedTitleHeight;
                 if (maxY <= dp(2)) return;
                 titleView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-                scheduleScrollDown(maxY, mine, 900);
+                final long pauseTopMs = 900L;
+                final long scrollDownMs = Math.max(1400L, (long) (maxY / getResources().getDisplayMetrics().density * 45f));
+                final long pauseBottomMs = 1300L;
+                final long scrollUpMs = 550L;
+                final long cycleMs = pauseTopMs + scrollDownMs + pauseBottomMs + scrollUpMs;
+                final long[] startNs = { -1L };
+                titleFrameCallback = new Choreographer.FrameCallback() {
+                    @Override public void doFrame(long frameTimeNanos) {
+                        if (mine != titleToken || !isFocused() || titleView == null) {
+                            titleFrameCallback = null;
+                            return;
+                        }
+                        if (startNs[0] < 0L) startNs[0] = frameTimeNanos;
+                        long elapsedMs = (frameTimeNanos - startNs[0]) / 1_000_000L;
+                        long pos = elapsedMs % cycleMs;
+                        float y;
+                        if (pos < pauseTopMs) {
+                            y = 0f;
+                        } else if (pos < pauseTopMs + scrollDownMs) {
+                            float t = (float) (pos - pauseTopMs) / (float) scrollDownMs;
+                            y = -maxY * t;
+                        } else if (pos < pauseTopMs + scrollDownMs + pauseBottomMs) {
+                            y = -maxY;
+                        } else {
+                            float t = (float) (pos - pauseTopMs - scrollDownMs - pauseBottomMs) / (float) scrollUpMs;
+                            float ease = 0.5f - 0.5f * (float) Math.cos(Math.PI * t);
+                            y = -maxY * (1f - ease);
+                        }
+                        titleView.setTranslationY(y);
+                        Choreographer.getInstance().postFrameCallback(this);
+                    }
+                };
+                Choreographer.getInstance().postFrameCallback(titleFrameCallback);
             }
         });
     }
 
-    private void scheduleScrollDown(final float maxY, final int mine, long delayMs) {
-        titleScrollTask = new Runnable() {
-            @Override public void run() {
-                if (mine != titleToken || !isFocused() || titleView == null) return;
-                long durMs = Math.max(1400L, (long) (maxY / getResources().getDisplayMetrics().density * 45f));
-                titleScrollAnim = ObjectAnimator.ofFloat(titleView, View.TRANSLATION_Y, 0f, -maxY);
-                titleScrollAnim.setDuration(durMs);
-                titleScrollAnim.setInterpolator(new LinearInterpolator());
-                titleScrollAnim.addListener(new AnimatorListenerAdapter() {
-                    private boolean canceled;
-                    @Override public void onAnimationCancel(Animator a) { canceled = true; }
-                    @Override public void onAnimationEnd(Animator a) {
-                        if (canceled || mine != titleToken || !isFocused()) return;
-                        scheduleScrollReset(maxY, mine);
-                    }
-                });
-                titleScrollAnim.start();
-            }
-        };
-        postDelayed(titleScrollTask, delayMs);
-    }
-
-    private void scheduleScrollReset(final float maxY, final int mine) {
-        titleScrollTask = new Runnable() {
-            @Override public void run() {
-                if (mine != titleToken || !isFocused() || titleView == null) return;
-                titleScrollAnim = ObjectAnimator.ofFloat(titleView, View.TRANSLATION_Y, -maxY, 0f);
-                titleScrollAnim.setDuration(550);
-                titleScrollAnim.setInterpolator(new AccelerateDecelerateInterpolator());
-                titleScrollAnim.addListener(new AnimatorListenerAdapter() {
-                    private boolean canceled;
-                    @Override public void onAnimationCancel(Animator a) { canceled = true; }
-                    @Override public void onAnimationEnd(Animator a) {
-                        if (canceled || mine != titleToken || !isFocused()) return;
-                        scheduleScrollDown(maxY, mine, 900);
-                    }
-                });
-                titleScrollAnim.start();
-            }
-        };
-        postDelayed(titleScrollTask, 1300);
-    }
-
     private void cancelTitleAnim() {
-        if (titleScrollTask != null) {
-            removeCallbacks(titleScrollTask);
-            titleScrollTask = null;
-        }
-        if (titleScrollAnim != null) {
-            titleScrollAnim.cancel();
-            titleScrollAnim = null;
+        if (titleFrameCallback != null) {
+            Choreographer.getInstance().removeFrameCallback(titleFrameCallback);
+            titleFrameCallback = null;
         }
     }
 
