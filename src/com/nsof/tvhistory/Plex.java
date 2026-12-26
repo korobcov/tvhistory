@@ -180,15 +180,7 @@ final class Plex {
     }
 
     private static int parseYear(String s) {
-        if (s == null) return 0;
-        String t = s.trim();
-        if (t.length() >= 4) t = t.substring(0, 4);
-        try {
-            int y = Integer.parseInt(t);
-            return (y >= 1900 && y <= 2100) ? y : 0;
-        } catch (Exception e) {
-            return 0;
-        }
+        return Kinopoisk.parseYear(s);
     }
 
     private static String http(String urlStr) {
@@ -198,7 +190,6 @@ final class Plex {
     }
 
     private static String norm(String s) {
-        if (s == null) return "";
-        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return Kinopoisk.normalizeTitle(s);
     }
 }

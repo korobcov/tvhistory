@@ -768,102 +768,12 @@ public class DetailActivity extends Activity {
      *  provider returns neither year nor original title), cross-check via JustWatch by exact TMDB id. */
     private void queryKinopoisk(final String q, final String year, final String original,
                                 final String tmdbId, final boolean series) {
-        if (q == null || q.trim().isEmpty()) return;
         if (!hasApp(SearchApps.PKG_KINOPOISK) || !SearchApps.isEnabled(this, prefs, SearchApps.PKG_KINOPOISK)) return;
-        final String want = q.trim();
-        final String wantOriginal = original == null ? "" : normTitle(original);
-        final boolean foreign = !wantOriginal.isEmpty() && !wantOriginal.equals(normTitle(want));
-        final boolean ambiguousRussian = !foreign && !normTitle(want).contains(" ");
-        if (ambiguousRussian && tmdbId != null && !tmdbId.isEmpty()) {
-            JustWatch.lookup(this, want, tmdbId, series, new JustWatch.Callback() {
-                @Override public void onResult(JustWatch.Result r) {
-                    if (isFinishing() || r == null || r.kinopoisk == null) return;
-                    addKinopoiskButton("kpatv://film?filmId=" + r.kinopoisk);
-                }
-            });
-            return;
-        }
-        final String qy = (year != null && !year.trim().isEmpty()) ? want + " " + year.trim() : want;
-        new Thread(new Runnable() {
-            @Override public void run() {
-                android.database.Cursor c = null;
-                String link = null;
-                try {
-                    c = getContentResolver().query(
-                            android.net.Uri.parse("content://ru.kinopoisk.tv.search.kinopoisk.tv/search_suggest_query"),
-                            null, " ?", new String[]{qy}, null);
-                    if (c == null) return;
-                    int i1 = c.getColumnIndex("suggest_text_1");
-                    int i2 = c.getColumnIndex("suggest_text_2");
-                    int id = c.getColumnIndex("suggest_intent_data");
-                    int iYear = c.getColumnIndex("suggest_production_year");
-                    if (i1 < 0 || id < 0) return;
-                    int wantYear = parseYear(year);
-                    String nearLink = null;
-                    String noYearLink = null;
-                    int noYearCount = 0;
-                    while (c.moveToNext()) {
-                        String t = c.getString(i1);
-                        String t2 = i2 >= 0 ? c.getString(i2) : null;
-                        String data = c.getString(id);
-                        String py = iYear >= 0 ? c.getString(iYear) : null;
-                        if (t == null || data == null || !data.startsWith("kpatv://")) continue;
-                        if (!normTitle(t).equals(normTitle(want))) continue;
-                        String gotOriginal = t2 == null ? "" : normTitle(t2);
-                        boolean ok = foreign ? gotOriginal.equals(wantOriginal) : gotOriginal.isEmpty();
-                        if (!ok) continue;
-                        int gotYear = parseYear(py);
-                        if (wantYear > 0 && gotYear > 0) {
-                            int diff = Math.abs(gotYear - wantYear);
-                            if (diff == 0) { link = data; break; }
-                            if (diff == 1 && nearLink == null) nearLink = data;
-                        } else {
-                            if (noYearLink == null) noYearLink = data;
-                            noYearCount++;
-                        }
-                    }
-                    if (link == null) link = nearLink != null ? nearLink : (noYearCount == 1 ? noYearLink : null);
-                } catch (Throwable ignored) {
-                } finally {
-                    if (c != null) try { c.close(); } catch (Throwable ignored) { }
-                }
-                final String deep = link;
-                if (deep != null) {
-                    runOnUiThread(new Runnable() {
-                        @Override public void run() {
-                            if (!isFinishing()) addKinopoiskButton(deep);
-                        }
-                    });
-                } else if (tmdbId != null && !tmdbId.isEmpty()) {
-                    // Provider had ambiguous duplicates — fall back to exact TMDB id check via JustWatch.
-                    JustWatch.lookup(DetailActivity.this, want, tmdbId, series, new JustWatch.Callback() {
-                        @Override public void onResult(JustWatch.Result r) {
-                            if (!isFinishing() && r != null && r.kinopoisk != null) {
-                                addKinopoiskButton("kpatv://film?filmId=" + r.kinopoisk);
-                            }
-                        }
-                    });
-                }
+        Kinopoisk.lookup(this, q, year, original, tmdbId, series, new Kinopoisk.Callback() {
+            @Override public void onResult(String deepLink) {
+                if (!isFinishing() && deepLink != null) addKinopoiskButton(deepLink);
             }
-        }).start();
-    }
-
-    private static int parseYear(String s) {
-        if (s == null) return 0;
-        String t = s.trim();
-        if (t.length() >= 4) t = t.substring(0, 4);
-        try {
-            int y = Integer.parseInt(t);
-            return (y >= 1900 && y <= 2100) ? y : 0;
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
-    /** Lowercase and drop punctuation so "Бриджит Джонс: …" matches "Бриджит Джонс. …". */
-    private static String normTitle(String s) {
-        if (s == null) return "";
-        return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        });
     }
 
     private void addKinopoiskButton(final String deepLink) {

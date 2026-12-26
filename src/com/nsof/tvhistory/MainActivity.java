@@ -39,8 +39,6 @@ import java.util.TreeMap;
 public class MainActivity extends Activity {
 
     private static final String PERM = "android.permission.READ_TV_LISTINGS";
-    private static final String WATCH_NEXT = "content://android.media.tv/watch_next_program";
-    private static final String PREVIEW = "content://android.media.tv/preview_program";
     private static final String CONTINUE_ID = "continue";
 
     private Prefs prefs;
@@ -346,8 +344,8 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
         try {
             ContentResolver cr = getContentResolver();
-            cr.registerContentObserver(Uri.parse(WATCH_NEXT), true, listingsObserver);
-            cr.registerContentObserver(Uri.parse(PREVIEW), true, listingsObserver);
+            cr.registerContentObserver(Uri.parse(ProgramStore.WATCH_NEXT), true, listingsObserver);
+            cr.registerContentObserver(Uri.parse(ProgramStore.PREVIEW), true, listingsObserver);
         } catch (Throwable ignored) {}
     }
 
@@ -745,14 +743,10 @@ public class MainActivity extends Activity {
     private void loadRows() {
         shelves.clear();
 
-        List<Card.Item> cont = read(WATCH_NEXT, false, true, new String[]{
-                "title", "package_name", "type", "poster_art_uri", "thumbnail_uri", "intent_uri", "watch_next_type",
-                "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
-                "season_display_number", "episode_display_number", "episode_title"});
-        List<Card.Item> favs = read(PREVIEW, true, false, new String[]{
-                "title", "package_name", "type", "poster_art_uri", "thumbnail_uri", "intent_uri",
-                "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
-                "season_display_number", "episode_display_number", "episode_title"});
+        List<Card.Item> cont = ProgramStore.read(this, ProgramStore.WATCH_NEXT, ProgramStore.WATCH_NEXT_COLS,
+                true, false, hideStore, true, appCache);
+        List<Card.Item> favs = ProgramStore.read(this, ProgramStore.PREVIEW, ProgramStore.PREVIEW_COLS,
+                true, prefs.hideKinopoiskAds(), hideStore, false, appCache);
 
         if (prefs.showContinue()) {
             shelves.add(new Shelf(CONTINUE_ID, T.of("Продолжить просмотр"), cont, true));
@@ -1443,73 +1437,6 @@ public class MainActivity extends Activity {
 
     // — data —
 
-    private List<Card.Item> read(String uri, boolean groupByApp, boolean fromContinue, String[] cols) {
-        List<Card.Item> list = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        ContentResolver cr = getContentResolver();
-        Cursor c = null;
-        try {
-            c = cr.query(Uri.parse(uri), cols, null, null, null);
-            if (c == null) return list;
-            while (c.moveToNext()) {
-                String pkg = str(c, "package_name");
-                if (pkg != null && NOISE.contains(pkg)) continue;
-                ApplicationInfo ai = appInfo(pkg);
-                // A missing package name is not a dead app: some services publish rows without it,
-                // and dropping them lost perfectly good entries. Only a package that is installed-
-                // nowhere counts as dead.
-                if (pkg != null && !pkg.isEmpty() && ai == null) continue;
-                String title = str(c, "title");
-                String channel = null;
-                // YouTube appends the channel handle to the title; keep it on the card instead of dropping it.
-                if (title != null && ai != null && ai.packageName != null
-                        && ai.packageName.contains("youtube")) {
-                    channel = Youtube.channelFromTitle(title);
-                    title = Youtube.stripChannel(title);
-                }
-                String intent = str(c, "intent_uri");
-                if (title == null && intent == null) continue;
-                String key = title == null ? "id:" + intent : title.trim().toLowerCase();
-                if (!seen.add(key)) continue;
-                String art = str(c, "poster_art_uri");
-                if (art == null) art = str(c, "thumbnail_uri");
-                int type = (int) num(c, "type");
-                long duration = num(c, "duration_millis");
-                boolean series = type == 1 || type == 2 || type == 4
-                        || (duration > 0 && duration < 45L * 60L * 1000L);
-                Card.Item item = new Card.Item(title, art, intent,
-                        num(c, "last_playback_position_millis"), duration,
-                        ai == null ? T.of("Другое") : label(ai), series,
-                        (int) num(c, "season_display_number"), (int) num(c, "episode_display_number"),
-                        str(c, "episode_title"), pkg);
-                item.channel = channel;
-                if (groupByApp && prefs.hideKinopoiskAds() && isPromo(intent)) continue;
-                item.engagement = num(c, "last_engagement_time_utc_millis");
-                if (hideStore.isHidden(item, fromContinue)) continue;
-                list.add(item);
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (c != null) c.close();
-        }
-        return list;
-    }
-
-    private static boolean isPromo(String intent) {
-        if (intent == null) return false;
-        if (intent.contains("ad_vendor=") || intent.contains("ad_type=")) return true;
-        if (intent.contains("scheme=kpatv") || intent.startsWith("kpatv://")) {
-            return !intent.contains("filmId=");
-        }
-        return false;
-    }
-
-    private static final Set<String> NOISE = new HashSet<>(java.util.Arrays.asList(
-            "com.google.android.tvlauncher",
-            "com.google.android.tvrecommendations",
-            "com.google.android.videos",
-            "com.android.vending"));
-
     /** Shelf ids and labels the provider knows right now — used by the settings screen. */
     static List<String[]> shelfInventory(android.content.Context ctx) {
         List<String[]> out = new ArrayList<>();
@@ -1518,12 +1445,12 @@ public class MainActivity extends Activity {
                 java.text.Collator.getInstance(new java.util.Locale("ru", "RU")));
         Cursor c = null;
         try {
-            c = ctx.getContentResolver().query(Uri.parse(PREVIEW),
+            c = ctx.getContentResolver().query(Uri.parse(ProgramStore.PREVIEW),
                     new String[]{"package_name"}, null, null, null);
             while (c != null && c.moveToNext()) {
-                String pkg = str(c, "package_name");
-                if (pkg == null || NOISE.contains(pkg) || apps.containsKey(pkg)) continue;
-                ApplicationInfo ai = appInfoIn(ctx, pkg);
+                String pkg = ProgramStore.str(c, "package_name");
+                if (pkg == null || ProgramStore.NOISE.contains(pkg) || apps.containsKey(pkg)) continue;
+                ApplicationInfo ai = ProgramStore.appInfo(ctx.getPackageManager(), pkg, null);
                 if (ai == null) continue;
                 CharSequence name = ctx.getPackageManager().getApplicationLabel(ai);
                 apps.put(pkg, name == null ? pkg : name.toString());
@@ -1536,45 +1463,6 @@ public class MainActivity extends Activity {
             out.add(new String[]{"app:" + e.getKey(), T.of("Избранное · ") + e.getValue()});
         }
         return out;
-    }
-
-    private static ApplicationInfo appInfoIn(android.content.Context ctx, String pkg) {
-        try {
-            ApplicationInfo ai = ctx.getPackageManager().getApplicationInfo(pkg, 0);
-            return ai.enabled ? ai : null;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private ApplicationInfo appInfo(String pkg) {
-        if (pkg == null || pkg.isEmpty()) return null;
-        if (appCache.containsKey(pkg)) return appCache.get(pkg);
-        ApplicationInfo ai;
-        try {
-            ai = getPackageManager().getApplicationInfo(pkg, 0);
-            if (!ai.enabled) ai = null;
-        } catch (Exception e) {
-            ai = null;
-        }
-        appCache.put(pkg, ai);
-        return ai;
-    }
-
-    private String label(ApplicationInfo ai) {
-        if (ai == null) return null;
-        CharSequence cs = getPackageManager().getApplicationLabel(ai);
-        return cs == null ? null : cs.toString();
-    }
-
-    private static String str(Cursor c, String col) {
-        int i = c.getColumnIndex(col);
-        return i < 0 || c.isNull(i) ? null : c.getString(i);
-    }
-
-    private static long num(Cursor c, String col) {
-        int i = c.getColumnIndex(col);
-        return i < 0 || c.isNull(i) ? 0L : c.getLong(i);
     }
 
     private void open(Card.Item item) {

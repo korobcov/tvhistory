@@ -45,19 +45,6 @@ public class SearchActivity extends Activity {
     private static final int LAYOUT_RU = 0, LAYOUT_EN = 1, LAYOUT_AR = 2, LAYOUT_SYM = 3;
     private static final int REQ_RECORD_AUDIO = 2;
 
-    private static final String WATCH_NEXT = "content://android.media.tv/watch_next_program";
-    private static final String PREVIEW = "content://android.media.tv/preview_program";
-    private static final String[] MEDIA_COLS = {
-            "title", "package_name", "type", "poster_art_uri", "thumbnail_uri", "intent_uri",
-            "last_engagement_time_utc_millis", "last_playback_position_millis", "duration_millis",
-            "season_display_number", "episode_display_number", "episode_title"
-    };
-    private static final Set<String> NOISE = new HashSet<>(java.util.Arrays.asList(
-            "com.google.android.tvlauncher",
-            "com.google.android.tvrecommendations",
-            "com.google.android.videos",
-            "com.android.vending"));
-
     private static final String[] DIGITS = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
     private static final String[][] ROWS_RU = {
             {"Й", "Ц", "У", "К", "Е", "Н", "Г", "Ш", "Щ", "З", "Х", "Ъ"},
@@ -717,10 +704,12 @@ public class SearchActivity extends Activity {
                 final List<AppList.App> loadedApps = AppList.launchers(SearchActivity.this);
                 final List<Card.Item> loadedMedia = new ArrayList<>();
                 Set<String> seen = new HashSet<>();
-                for (Card.Item it : loadMedia(WATCH_NEXT)) {
+                for (Card.Item it : ProgramStore.read(SearchActivity.this, ProgramStore.WATCH_NEXT,
+                        ProgramStore.PREVIEW_COLS, false, false, null, true, null)) {
                     if (it.title != null && seen.add(it.title.toLowerCase(Locale.ROOT))) loadedMedia.add(it);
                 }
-                for (Card.Item it : loadMedia(PREVIEW)) {
+                for (Card.Item it : ProgramStore.read(SearchActivity.this, ProgramStore.PREVIEW,
+                        ProgramStore.PREVIEW_COLS, false, false, null, false, null)) {
                     if (it.title != null && seen.add(it.title.toLowerCase(Locale.ROOT))) loadedMedia.add(it);
                 }
                 runOnUiThread(new Runnable() {
@@ -740,48 +729,6 @@ public class SearchActivity extends Activity {
                 });
             }
         });
-    }
-
-    private List<Card.Item> loadMedia(String uri) {
-        List<Card.Item> out = new ArrayList<>();
-        ContentResolver cr = getContentResolver();
-        Cursor c = null;
-        try {
-            c = cr.query(Uri.parse(uri), MEDIA_COLS, null, null, null);
-            if (c == null) return out;
-            while (c.moveToNext()) {
-                String pkg = str(c, "package_name");
-                if (pkg != null && NOISE.contains(pkg)) continue;
-                ApplicationInfo ai = appInfo(pkg);
-                if (pkg != null && !pkg.isEmpty() && ai == null) continue;
-                String title = str(c, "title");
-                String channel = null;
-                if (title != null && ai != null && ai.packageName != null
-                        && ai.packageName.contains("youtube")) {
-                    channel = Youtube.channelFromTitle(title);
-                    title = Youtube.stripChannel(title);
-                }
-                String intent = str(c, "intent_uri");
-                if (title == null && intent == null) continue;
-                String art = str(c, "poster_art_uri");
-                if (art == null) art = str(c, "thumbnail_uri");
-                int type = (int) num(c, "type");
-                long duration = num(c, "duration_millis");
-                boolean series = type == 1 || type == 2 || type == 4
-                        || (duration > 0 && duration < 45L * 60L * 1000L);
-                Card.Item item = new Card.Item(title, art, intent,
-                        num(c, "last_playback_position_millis"), duration,
-                        ai == null ? T.of("Другое") : label(ai), series,
-                        (int) num(c, "season_display_number"), (int) num(c, "episode_display_number"),
-                        str(c, "episode_title"), pkg);
-                item.channel = channel;
-                out.add(item);
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (c != null) c.close();
-        }
-        return out;
     }
 
     private Row mediaShelf(List<Card.Item> items, boolean resolveTmdb) {
@@ -949,32 +896,6 @@ public class SearchActivity extends Activity {
     }
 
     // — helpers —
-
-    private ApplicationInfo appInfo(String pkg) {
-        if (pkg == null || pkg.isEmpty()) return null;
-        try {
-            ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
-            return ai.enabled ? ai : null;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private String label(ApplicationInfo ai) {
-        if (ai == null) return null;
-        CharSequence cs = getPackageManager().getApplicationLabel(ai);
-        return cs == null ? null : cs.toString();
-    }
-
-    private static String str(Cursor c, String col) {
-        int i = c.getColumnIndex(col);
-        return i < 0 || c.isNull(i) ? null : c.getString(i);
-    }
-
-    private static long num(Cursor c, String col) {
-        int i = c.getColumnIndex(col);
-        return i < 0 || c.isNull(i) ? 0L : c.getLong(i);
-    }
 
     private Bitmap toBitmap(Drawable drawable, int size) {
         if (drawable == null) return null;

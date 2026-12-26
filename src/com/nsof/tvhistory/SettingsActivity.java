@@ -1643,16 +1643,7 @@ public class SettingsActivity extends Activity {
     }
 
     private int countRows(String uri) {
-        android.database.Cursor c = null;
-        try {
-            c = getContentResolver().query(android.net.Uri.parse(uri),
-                    new String[]{"package_name"}, null, null, null);
-            return c == null ? -1 : c.getCount();
-        } catch (Exception e) {
-            return -1;
-        } finally {
-            if (c != null) c.close();
-        }
+        return ProgramStore.countRows(this, uri);
     }
 
     private String versionName() {
